@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/AEO-Engine
 product: AEO-Engine
-as_of: 2026-11-29
-head: 0d54262
+as_of: 2026-12-01
+head: d1f5068
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
