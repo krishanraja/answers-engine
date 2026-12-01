@@ -5,6 +5,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-01
+
+- reconciled at `d1f5068`: one commit since `0d54262`, Control Center's North Star number refresh (2.5% against 10.8%, U4; only the state line in `NOW.md` changed), no further documentation consequence; `head` and `as_of` advanced. The audit's `north_star_check` warning (check dated 2026-11-15, limit 7 days) stays: only a session that re-read the North Star can write `holds`. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
+
 ## 2026-11-26
 
 - reconciled at `0d54262`: one commit since `3762a6e`, the canon block sync to v2026.11.25.2 (#69), no documentation consequence beyond the release named in `NOW.md`; `head` and `as_of` advanced. The audit's `north_star_check` warning (check dated 2026-11-15, limit 7 days) stays: the line was not re-dated, because only a session that re-read the North Star can write `holds`. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
