@@ -86,6 +86,8 @@ GET-GOING Steps 1 and 9, and the part of the North Star that says "the week each
 
 ## Built, not proven
 
+- **The Exa retrieval check** (2026-12-08, `src/protocol/exaCheck.ts`, `.github/workflows/exa-check.yml`, `tests/exa-check.test.ts`). Daily, whether Exa returns each shipped or target page for its question, through the research desk's `search`. Built and tested offline only. It does not run: `AEO_EXA_CHECK` is unset, and Control Center offers this engine `index_check` only, so even when switched on it holds until Control Center opens `search` to `aeo-engine`. Never counted in the North Star share.
+
 "Proven" in this section means proven offline by the tests named. The research workflow, the clients and the protocol loop have run live (above), so for them "not proven" means no check of their live output against a ledger or a live packet is recorded in this repository.
 
 - The pipeline end to end (`src/pipeline/00-context.ts` to `70-ship.ts`, composed in `run.ts`), proven only against `tests/fixtures` by `tests/cli.test.ts`, which runs the CLI offline and compares the venture packet to `tests/fixtures/expected/packet.ctrl.json` on every field but `run_id` and `generated_at`. The comparison takes `--week` so the fixture's `week_start` stays fixed; before that fix it expired every Monday and had been failing since 2026-09-14 unnoticed.
