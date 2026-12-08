@@ -165,7 +165,7 @@ export class GrowthEngineHttp {
    * check (src/protocol/indexCheck.ts) and the Exa check
    * (src/protocol/exaCheck.ts) use it.
    */
-  async postResearch(requests: Array<{ request_id: string; kind: string; subject_ref: string; query: string; why: string }>): Promise<ResearchRowOut[]> {
+  async postResearch(requests: Array<{ request_id: string; kind: string; subject_ref: string | null; query: string; why: string }>): Promise<ResearchRowOut[]> {
     if (requests.length < 1 || requests.length > 10) throw new ProtocolError('research_batch_size', 0)
     const r = await this.call('research', '/research', { method: 'POST', body: { requests } })
     if (!r.ok) throw new ProtocolError(codeFor('research', r), r.status)
@@ -189,17 +189,18 @@ export class GrowthEngineHttp {
 }
 
 /**
- * A research row. `results` (a `search` answer's list, protocol 1.6.0) is
+ * A research row. `evidence` (a `search` answer's results, protocol 1.6.0,
+ * as Control Center's ResearchRow stores them) is
  * kept only when the desk sent one, so the Exa check can tell a list it read
  * from one it never got; nothing here logs it.
  */
-export interface ResearchRowOut { request_id: string; kind: string; status: string; requested_at: string; results?: unknown[] }
+export interface ResearchRowOut { request_id: string; kind: string; status: string; requested_at: string; evidence?: unknown[] }
 
 function researchRows(json: unknown): ResearchRowOut[] {
   const j = asRecord(json)
   if (j.ok !== true || !Array.isArray(j.research)) throw new ProtocolError('research_invalid', 0)
   return asArray(j.research).map(asRecord).filter(x => typeof x.request_id === 'string').map(x => ({
     request_id: x.request_id as string, kind: asString(x.kind), status: asString(x.status), requested_at: asString(x.requested_at),
-    ...(Array.isArray(x.results) ? { results: x.results as unknown[] } : {}),
+    ...(Array.isArray(x.evidence) ? { evidence: x.evidence as unknown[] } : {}),
   }))
 }

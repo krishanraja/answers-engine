@@ -13,7 +13,7 @@
  *
  * Control Center holds the Exa key and runs the search through the research
  * desk's `search` kind (protocol 1.6.0: up to five results, each
- * `{ title, url, snippet, published }`); this engine holds no key and only
+ * `{ title, url, snippet, published }`, in the row's `evidence`); this engine holds no key and only
  * decides what to look up. Two locks before anything is spent: the workflow
  * step runs only when the repository variable AEO_EXA_CHECK is `on`
  * (Krish's yes), and the check holds until Control Center offers `search` to
@@ -132,7 +132,7 @@ export function planExaChecks(requests: readonly AnswerRequest[], now: Date): Ex
       request: {
         request_id: `aeo:exa:${dayOf(now)}:${sha256Hex(key).slice(0, 16)}`,
         kind: EXA_CHECK_KIND,
-        subject_ref: `product:${product}`,
+        subject_ref: null,
         query: question,
         why: source === 'shipped'
           ? 'Whether Exa, which many AI agents search instead of Google, retrieves the page we shipped for this buyer question'
@@ -145,15 +145,15 @@ export function planExaChecks(requests: readonly AnswerRequest[], now: Date): Ex
   return out
 }
 
-/** The result URLs in one desk answer, in Exa's order, or null when the answer carries no result list. */
+/** The result URLs in one desk answer (its `evidence`, as Control Center stores a search's results), in Exa's order, or null when the answer carries no list. */
 export function resultUrls(answer: unknown): string[] | null {
   const a = rec(answer)
-  if (!Array.isArray(a.results)) return null
-  return a.results.map(x => rec(x).url).filter((u): u is string => typeof u === 'string')
+  if (!Array.isArray(a.evidence)) return null
+  return a.evidence.map(x => rec(x).url).filter((u): u is string => typeof u === 'string')
 }
 
 export interface ExaDesk extends ResearchDesk {
-  postResearch(requests: ResearchRequest[]): Promise<Array<{ request_id: string; kind: string; status: string; results?: unknown }>>
+  postResearch(requests: ResearchRequest[]): Promise<Array<{ request_id: string; kind: string; status: string; evidence?: unknown }>>
 }
 
 export async function runExaChecks(desk: ExaDesk, requests: readonly AnswerRequest[], now: Date): Promise<ExaCheckOutcome> {
@@ -172,7 +172,7 @@ export async function runExaChecks(desk: ExaDesk, requests: readonly AnswerReque
   const send = plan.slice(0, room)
   out.skipped_cap = plan.length - send.length
   if (!send.length) return { ...out, status: 'cap_reached' }
-  let answers: Array<{ request_id: string; status: string; results?: unknown }>
+  let answers: Array<{ request_id: string; status: string; evidence?: unknown }>
   try { answers = await desk.postResearch(send.map(p => p.request)) } catch { return { ...out, status: 'failed', failed: send.length } }
   out.asked = send.length
   out.usd_estimate = Math.round(send.length * EXA_USD_PER_SEARCH * 10000) / 10000

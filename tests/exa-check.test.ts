@@ -18,11 +18,11 @@ const req = (over: Partial<AnswerRequest> = {}): AnswerRequest => ({
   questions: ['how should a media company plan for AI agents?'], requested_at: '2026-12-01T00:00:00Z', ...over,
 })
 
-type Answer = { status: string; results?: unknown }
+type Answer = { status: string; evidence?: unknown }
 
 class Desk implements ExaDesk {
   posted: ResearchRequest[] = []
-  constructor(public caps: unknown, public rows: ResearchRow[] = [], public answer: (r: ResearchRequest) => Answer = () => ({ status: 'answered', results: [] })) {}
+  constructor(public caps: unknown, public rows: ResearchRow[] = [], public answer: (r: ResearchRequest) => Answer = () => ({ status: 'answered', evidence: [] })) {}
   async getCapabilities() { return this.caps }
   async listResearch() { return this.rows }
   async postResearch(reqs: ResearchRequest[]) {
@@ -65,7 +65,7 @@ test('the plan asks shipped pages first, newest first, then targets, with the qu
     ['shipped', 'https://mindmake.co/old', 'older shipped question here?'],
     ['target', 'https://mindmake.co/target', 'a target question for the page?'],
   ])
-  assert.ok(plan.every(p => p.request.kind === 'search' && p.request.subject_ref === 'product:mindmake'))
+  assert.ok(plan.every(p => p.request.kind === 'search' && p.request.subject_ref === null))
   assert.ok(plan.every(p => /^aeo:exa:2026-12-08:[0-9a-f]{16}$/.test(p.request.request_id)))
   assert.ok(plan.every(p => !p.request.query.includes('https://')))
 })
@@ -87,9 +87,9 @@ test('counts each answer, and a missing result list is unknown, never not retrie
   const pages = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']
   const shipped = pages.map((p, i) => ({ question: `buyer question number ${p}?`, url: `https://mindmake.co/${p}`, shipped_at: `2026-12-0${i + 1}T00:00:00Z` }))
   const desk = new Desk(offered(), [], r => {
-    if (r.query.includes('p1')) return { status: 'answered', results: results('https://mindmake.co/p1') }
-    if (r.query.includes('p2')) return { status: 'answered', results: results('https://mindmake.co/other') }
-    if (r.query.includes('p3')) return { status: 'answered', results: results('https://other.com/x') }
+    if (r.query.includes('p1')) return { status: 'answered', evidence: results('https://mindmake.co/p1') }
+    if (r.query.includes('p2')) return { status: 'answered', evidence: results('https://mindmake.co/other') }
+    if (r.query.includes('p3')) return { status: 'answered', evidence: results('https://other.com/x') }
     if (r.query.includes('p4')) return { status: 'answered' }
     if (r.query.includes('p5')) return { status: 'empty' }
     return { status: 'failed' }
@@ -133,6 +133,11 @@ test('when today\'s count cannot be read, nothing is sent: an unknown count is n
   assert.equal(desk.posted.length, 0)
 })
 
+test('every request carries a null subject_ref, the only kind of ref the desk takes besides a contact, target or event', () => {
+  const plan = planExaChecks([req({ target_urls: [{ question: 'a target question for the page?', url: 'https://mindmake.co/t' }] })], NOW)
+  assert.ok(plan.length && plan.every(p => p.request.subject_ref === null))
+})
+
 test('with nothing shipped or targeted it asks nothing', async () => {
   const desk = new Desk(offered())
   const out = await runExaChecks(desk, [req()], NOW)
@@ -141,6 +146,7 @@ test('with nothing shipped or targeted it asks nothing', async () => {
 })
 
 test('resultUrls reads a search answer\'s list, and no list is null', () => {
-  assert.deepEqual(resultUrls({ results: results('https://a.com/x', 'https://b.com/y') }), ['https://a.com/x', 'https://b.com/y'])
+  assert.deepEqual(resultUrls({ evidence: results('https://a.com/x', 'https://b.com/y') }), ['https://a.com/x', 'https://b.com/y'])
   assert.equal(resultUrls({ status: 'answered' }), null)
+  assert.equal(resultUrls({ results: results('https://a.com/x') }), null, 'Control Center sends evidence, never results')
 })

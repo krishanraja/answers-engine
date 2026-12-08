@@ -86,6 +86,7 @@ GET-GOING Steps 1 and 9, and the part of the North Star that says "the week each
 
 ## Built, not proven
 
+- **The research desk's subject ref** (2026-12-08). Both the Brave index check and the Exa check sent `subject_ref: product:<slug>`, which Control Center's desk refuses for the whole batch (it takes `contact:`, `target:`, `event:` or null; `api/_growthResearch.ts`, `SUBJECT`), so every index check it ran was refused and counted as failed in the log. Both now send null, and the Exa check reads a search's results from the row's `evidence`, the field Control Center sends. Tested offline against Control Center's own row shape; not yet seen live.
 - **The Exa retrieval check** (2026-12-08, `src/protocol/exaCheck.ts`, `.github/workflows/exa-check.yml`, `tests/exa-check.test.ts`). Daily, whether Exa returns each shipped or target page for its question, through the research desk's `search`. Built and tested offline only. It does not run: `AEO_EXA_CHECK` is unset, and Control Center offers this engine `index_check` only, so even when switched on it holds until Control Center opens `search` to `aeo-engine`. Never counted in the North Star share.
 
 "Proven" in this section means proven offline by the tests named. The research workflow, the clients and the protocol loop have run live (above), so for them "not proven" means no check of their live output against a ledger or a live packet is recorded in this repository.
