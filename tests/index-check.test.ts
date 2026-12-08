@@ -26,7 +26,7 @@ class Desk implements ResearchDesk {
   constructor(public caps: unknown, public rows: ResearchRow[] = [], public status = 'answered') {}
   async getCapabilities() { return this.caps }
   async listResearch() { return this.rows }
-  async postResearch(reqs: Array<{ request_id: string; kind: string; subject_ref: string; query: string; why: string }>) {
+  async postResearch(reqs: Array<{ request_id: string; kind: string; subject_ref: string | null; query: string; why: string }>) {
     this.posted.push(...reqs)
     return reqs.map(r => ({ request_id: r.request_id, kind: r.kind, status: this.status, answer: 'ranked 3 of 20' }))
   }
@@ -50,6 +50,7 @@ test('the plan asks one check per kit with an https page, top kits first, dedupl
   assert.deepEqual(plan.map(p => p.query), ['https://mindmake.co/p1 | how do I do thing 1?', 'https://mindmake.co/p2 | how do I do thing 2?'])
   assert.ok(plan.every(p => p.kind === 'index_check' && p.request_id.startsWith('aeo:index:2026-11-22:')))
   assert.ok(plan.every(p => p.query.length <= 400))
+  assert.ok(plan.every(p => p.subject_ref === null), 'the desk refuses a product ref, and would fail the whole batch')
 })
 
 test('never more than 10 a day, even when Control Center offers more', async () => {
