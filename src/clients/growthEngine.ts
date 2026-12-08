@@ -161,10 +161,11 @@ export class GrowthEngineHttp {
 
   /**
    * The research desk (protocol 1.6.0): up to ten requests in one POST, each
-   * answered once (the same request_id replays its stored answer). Only the
-   * index check uses it here (src/protocol/indexCheck.ts).
+   * answered once (the same request_id replays its stored answer). The index
+   * check (src/protocol/indexCheck.ts) and the Exa check
+   * (src/protocol/exaCheck.ts) use it.
    */
-  async postResearch(requests: Array<{ request_id: string; kind: string; subject_ref: string; query: string; why: string }>): Promise<Array<{ request_id: string; kind: string; status: string; requested_at: string }>> {
+  async postResearch(requests: Array<{ request_id: string; kind: string; subject_ref: string; query: string; why: string }>): Promise<ResearchRowOut[]> {
     if (requests.length < 1 || requests.length > 10) throw new ProtocolError('research_batch_size', 0)
     const r = await this.call('research', '/research', { method: 'POST', body: { requests } })
     if (!r.ok) throw new ProtocolError(codeFor('research', r), r.status)
@@ -172,7 +173,7 @@ export class GrowthEngineHttp {
   }
 
   /** This engine's own research requests, as the desk keeps them. */
-  async listResearch(): Promise<Array<{ request_id: string; kind: string; status: string; requested_at: string }>> {
+  async listResearch(): Promise<ResearchRowOut[]> {
     const r = await this.call('research', '/research')
     if (!r.ok) throw new ProtocolError(codeFor('research', r), r.status)
     return researchRows(r.json)
@@ -187,10 +188,18 @@ export class GrowthEngineHttp {
   }
 }
 
-function researchRows(json: unknown): Array<{ request_id: string; kind: string; status: string; requested_at: string }> {
+/**
+ * A research row. `results` (a `search` answer's list, protocol 1.6.0) is
+ * kept only when the desk sent one, so the Exa check can tell a list it read
+ * from one it never got; nothing here logs it.
+ */
+export interface ResearchRowOut { request_id: string; kind: string; status: string; requested_at: string; results?: unknown[] }
+
+function researchRows(json: unknown): ResearchRowOut[] {
   const j = asRecord(json)
   if (j.ok !== true || !Array.isArray(j.research)) throw new ProtocolError('research_invalid', 0)
   return asArray(j.research).map(asRecord).filter(x => typeof x.request_id === 'string').map(x => ({
     request_id: x.request_id as string, kind: asString(x.kind), status: asString(x.status), requested_at: asString(x.requested_at),
+    ...(Array.isArray(x.results) ? { results: x.results as unknown[] } : {}),
   }))
 }

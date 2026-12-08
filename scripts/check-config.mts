@@ -156,6 +156,22 @@ try {
   failures.push(`${directiveWorkflow} is missing`)
 }
 
+// The Exa retrieval check's wall: its workflow holds no paid key, never calls
+// the research CLI, is contents: read, and runs only when Krish has set
+// AEO_EXA_CHECK to on (his yes to its spend). Control Center runs the search.
+const exaWorkflow = '.github/workflows/exa-check.yml'
+try {
+  const wf = readFileSync(exaWorkflow, 'utf8')
+  for (const paid of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'PERPLEXITY_API_KEY', 'XAI_API_KEY', 'GEMINI_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'EXA_API_KEY', 'AEO_ENGINE_SECRET']) {
+    if (wf.includes(paid)) failures.push(`${exaWorkflow} names ${paid}; the Exa check holds no paid key`)
+  }
+  if (/npm run (--silent )?run\b|src\/index\.ts/.test(wf)) failures.push(`${exaWorkflow} calls the research CLI; the Exa check never probes`)
+  if (!/if:\s*\$\{\{\s*vars\.AEO_EXA_CHECK\s*==\s*'on'\s*\}\}/.test(wf)) failures.push(`${exaWorkflow} must run only when vars.AEO_EXA_CHECK is 'on'`)
+  if (!/permissions:\s*\n\s*contents:\s*read/.test(wf)) failures.push(`${exaWorkflow} must be contents: read`)
+} catch {
+  failures.push(`${exaWorkflow} is missing`)
+}
+
 // One home for Control Center's URL (audit seams-12): the repository
 // variable. A workflow that reads a secret of that name again has two homes
 // for one URL, which drift without anyone noticing.
