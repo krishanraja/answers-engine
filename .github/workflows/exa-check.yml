@@ -1,0 +1,47 @@
+# The Exa retrieval check (src/protocol/exaCheck.ts): once a day, whether Exa,
+# the search engine many AI agents use instead of Google, returns the pages
+# the ventures shipped (or target) for the buyer question each was built to
+# win. A fast signal between the fortnightly research runs; it is never
+# counted in the North Star share.
+#
+# Two locks before any lookup is paid for:
+# 1. This job runs only when the repository variable AEO_EXA_CHECK is `on`.
+#    Setting it is Krish's yes to the spend: at most 20 searches a UTC day,
+#    about 0.05 USD at Control Center's measured 0.0025 a search.
+# 2. The check holds until Control Center offers the research desk's `search`
+#    kind to this engine (today it offers `index_check` only).
+#
+# Control Center holds the Exa key and runs the search. This workflow holds no
+# paid key and never calls the research CLI. Counts only in the log.
+
+name: Exa retrieval check
+
+on:
+  schedule:
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exa-check
+  cancel-in-progress: false
+
+jobs:
+  exa-check:
+    if: ${{ vars.AEO_EXA_CHECK == 'on' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Ask Exa about our pages
+        env:
+          CONTROL_CENTER_URL: ${{ vars.CONTROL_CENTER_URL }}
+          CONTROL_CENTER_ENGINE_TOKEN: ${{ secrets.CONTROL_CENTER_ENGINE_TOKEN }}
+        run: npm run --silent protocol -- exa-check

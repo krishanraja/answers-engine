@@ -32,7 +32,13 @@ export const INDEX_CHECK_MAX_PER_DAY = Math.floor(INDEX_CHECK_MAX_USD_PER_DAY / 
 export const INDEX_CHECK_KIND = 'index_check'
 const QUERY_MAX = 400
 
-export interface ResearchRequest { request_id: string; kind: string; subject_ref: string; query: string; why: string }
+/**
+ * One research request. `subject_ref` is null here: the desk accepts only
+ * `contact:`, `target:` or `event:` refs, or null, and refuses the whole batch
+ * for anything else (Control Center `api/_growthResearch.ts`, `SUBJECT`), so a
+ * product ref would fail every check.
+ */
+export interface ResearchRequest { request_id: string; kind: string; subject_ref: string | null; query: string; why: string }
 export interface ResearchRow { request_id: string; kind: string; status: string; requested_at: string; answer?: string | null }
 
 /** The research desk, as GrowthEngineHttp opens it (and a test's stand-in). */
@@ -91,7 +97,7 @@ export function planIndexChecks(summaries: readonly RunSummary[], now: Date): Re
     out.push({
       request_id: `aeo:index:${dayOf(now)}:${k.query_id.slice(0, 12)}`,
       kind: INDEX_CHECK_KIND,
-      subject_ref: `product:${k.product_slug}`,
+      subject_ref: null,
       query,
       why: 'Whether Brave, which Claude\'s search draws on, ranks the kit\'s page for its question',
     })
