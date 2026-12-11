@@ -159,6 +159,26 @@ export class GrowthEngineHttp {
     }))
   }
 
+  /**
+   * The research desk (protocol 1.6.0): up to ten requests in one POST, each
+   * answered once (the same request_id replays its stored answer). The index
+   * check (src/protocol/indexCheck.ts) and the Exa check
+   * (src/protocol/exaCheck.ts) use it.
+   */
+  async postResearch(requests: Array<{ request_id: string; kind: string; subject_ref: string | null; query: string; why: string }>): Promise<ResearchRowOut[]> {
+    if (requests.length < 1 || requests.length > 10) throw new ProtocolError('research_batch_size', 0)
+    const r = await this.call('research', '/research', { method: 'POST', body: { requests } })
+    if (!r.ok) throw new ProtocolError(codeFor('research', r), r.status)
+    return researchRows(r.json)
+  }
+
+  /** This engine's own research requests, as the desk keeps them. */
+  async listResearch(): Promise<ResearchRowOut[]> {
+    const r = await this.call('research', '/research')
+    if (!r.ok) throw new ProtocolError(codeFor('research', r), r.status)
+    return researchRows(r.json)
+  }
+
   async getDecisions(since: string): Promise<Decision[]> {
     const r = await this.call('decisions', `/decisions?since=${encodeURIComponent(since)}`)
     if (!r.ok) throw new ProtocolError(codeFor('decisions', r), r.status)
@@ -166,4 +186,21 @@ export class GrowthEngineHttp {
     if (j.ok !== true) throw new ProtocolError('decisions_invalid', r.status)
     return parseDecisions(asArray(j.decisions))
   }
+}
+
+/**
+ * A research row. `evidence` (a `search` answer's results, protocol 1.6.0,
+ * as Control Center's ResearchRow stores them) is
+ * kept only when the desk sent one, so the Exa check can tell a list it read
+ * from one it never got; nothing here logs it.
+ */
+export interface ResearchRowOut { request_id: string; kind: string; status: string; requested_at: string; evidence?: unknown[] }
+
+function researchRows(json: unknown): ResearchRowOut[] {
+  const j = asRecord(json)
+  if (j.ok !== true || !Array.isArray(j.research)) throw new ProtocolError('research_invalid', 0)
+  return asArray(j.research).map(asRecord).filter(x => typeof x.request_id === 'string').map(x => ({
+    request_id: x.request_id as string, kind: asString(x.kind), status: asString(x.status), requested_at: asString(x.requested_at),
+    ...(Array.isArray(x.evidence) ? { evidence: x.evidence as unknown[] } : {}),
+  }))
 }

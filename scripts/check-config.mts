@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { CAPS, DEFAULT_MAX_USD_PER_RUN, ENGINES, HARD_MAX_USD_PER_RUN, PRICE_USD_PER_CALL, resolveEngines, SUBSCRIPTION_KINDS, type CostKind } from '../src/config/run.js'
 import { parseOwnDomains } from '../src/config/ownDomains.js'
 import { parseSubjectsConfig } from '../src/config/subjects.js'
-import { SITE_FETCH, SITE_USER_AGENT } from '../src/clients/site.js'
+import { PAGE_ACCEPT, SITE_FETCH, SITE_USER_AGENT } from '../src/clients/site.js'
 import { CHILD_ENV_KEYS, childEnv } from '../src/clients/claudeCode.js'
 import { ENGINES_ALL, GATED_ENGINES } from '../src/schema/packet.js'
 import { VERIFY_HARD_MAX_USD } from '../src/schema/verify.js'
@@ -83,13 +83,16 @@ try {
 // The site reader fetches and never runs a page (src/clients/site.ts): no
 // browser automation package anywhere in package.json, redirects by hand, a
 // positive budget, and an honest User-Agent that names no crawler or browser.
-const BROWSER_PACKAGES = ['playwright', 'playwright-core', '@playwright/test', 'puppeteer', 'puppeteer-core', 'jsdom', 'happy-dom', 'linkedom', 'selenium-webdriver', 'webdriverio', 'chrome-remote-interface', '@sparticuz/chromium', 'chromium', 'nightmare', 'zombie', 'phantomjs', 'phantomjs-prebuilt', 'cypress']
+// An anti-detection browser (Camoufox and its wrappers) is refused by name and
+// by pattern: its purpose is to pass bot checks a page puts in front of an
+// automated reader, which this reader never does (BUILD-LOG, 2026-11-15).
+const BROWSER_PACKAGES = ['playwright', 'playwright-core', '@playwright/test', 'puppeteer', 'puppeteer-core', 'jsdom', 'happy-dom', 'linkedom', 'selenium-webdriver', 'webdriverio', 'chrome-remote-interface', '@sparticuz/chromium', 'chromium', 'nightmare', 'zombie', 'phantomjs', 'phantomjs-prebuilt', 'cypress', 'camoufox', 'camoufox-js', 'camofox-browser', '@askjo/camofox-browser']
 try {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as Record<string, unknown>
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies']) {
     const deps = pkg[field]
     const names = Array.isArray(deps) ? deps.map(String) : deps && typeof deps === 'object' ? Object.keys(deps) : []
-    for (const n of names) if (BROWSER_PACKAGES.includes(n) || /playwright|puppeteer|selenium|headless|chromium/i.test(n)) failures.push(`package.json ${field} names ${n}; the site reader fetches only and never runs a page`)
+    for (const n of names) if (BROWSER_PACKAGES.includes(n) || /playwright|puppeteer|selenium|headless|chromium|camou?fox|stealth/i.test(n)) failures.push(`package.json ${field} names ${n}; the site reader fetches only and never runs a page`)
   }
 } catch (e) {
   failures.push(`package.json could not be read: ${(e as Error).message}`)
@@ -102,6 +105,8 @@ if (SITE_FETCH.minGapMs < 1000) failures.push('SITE_FETCH.minGapMs must keep req
 if (SITE_FETCH.maxHops > 3) failures.push('SITE_FETCH.maxHops may not exceed 3')
 if (CAPS.THIRD_PARTY_MAX_PAGES_PER_SUBJECT > 15 || CAPS.THIRD_PARTY_MAX_PAGES_PER_HOST > 3) failures.push('third-party pages: at most 15 a subject and 3 a host')
 if (!/^AEO-Engine\/\d+\.\d+ \(\+https:\/\/github\.com\/krishanraja\/AEO-Engine; fetch-only audit\)$/.test(SITE_USER_AGENT) || /bot|mozilla|chrome|safari|gecko/i.test(SITE_USER_AGENT)) failures.push('SITE_USER_AGENT must name this engine honestly, never a crawler or a browser')
+// A page read asks for HTML only: every page fact is read from HTML, and a server that negotiates answers Markdown or plain text when the header lists them (BUILD-LOG, 2026-11-15).
+if (!/^text\/html\b/.test(PAGE_ACCEPT) || /markdown|text\/plain|json|\*\//i.test(PAGE_ACCEPT)) failures.push('PAGE_ACCEPT must ask for HTML only: never Markdown, plain text, JSON or a wildcard')
 const httpSrc = readFileSync('src/clients/http.ts', 'utf8')
 const requestTextSrc = httpSrc.slice(httpSrc.indexOf('export async function requestText'), httpSrc.indexOf('/** Throws HttpError unless'))
 if (!/redirect: 'manual'/.test(requestTextSrc)) failures.push('src/clients/http.ts requestText must fetch with redirect: manual')
@@ -141,7 +146,7 @@ for (const root of ['src', '.github/workflows']) {
 const directiveWorkflow = '.github/workflows/cc-growth-directive.yml'
 try {
   const wf = readFileSync(directiveWorkflow, 'utf8')
-  for (const paid of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'PERPLEXITY_API_KEY', 'XAI_API_KEY', 'GEMINI_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'FIREFLIES_API_KEY', 'EXA_API_KEY', 'AEO_ENGINE_SECRET']) {
+  for (const paid of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'PERPLEXITY_API_KEY', 'XAI_API_KEY', 'GEMINI_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'EXA_API_KEY', 'AEO_ENGINE_SECRET']) {
     if (wf.includes(paid)) failures.push(`${directiveWorkflow} names ${paid}; the directive path must hold no paid key`)
   }
   if (/npm run (--silent )?run\b|src\/index\.ts/.test(wf)) failures.push(`${directiveWorkflow} calls the research CLI; a directive never starts paid research`)
@@ -149,6 +154,22 @@ try {
   if (!/permissions:\s*\n\s*contents:\s*read/.test(wf)) failures.push(`${directiveWorkflow} must be contents: read`)
 } catch {
   failures.push(`${directiveWorkflow} is missing`)
+}
+
+// The Exa retrieval check's wall: its workflow holds no paid key, never calls
+// the research CLI, is contents: read, and runs only when Krish has set
+// AEO_EXA_CHECK to on (his yes to its spend). Control Center runs the search.
+const exaWorkflow = '.github/workflows/exa-check.yml'
+try {
+  const wf = readFileSync(exaWorkflow, 'utf8')
+  for (const paid of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'PERPLEXITY_API_KEY', 'XAI_API_KEY', 'GEMINI_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'EXA_API_KEY', 'AEO_ENGINE_SECRET']) {
+    if (wf.includes(paid)) failures.push(`${exaWorkflow} names ${paid}; the Exa check holds no paid key`)
+  }
+  if (/npm run (--silent )?run\b|src\/index\.ts/.test(wf)) failures.push(`${exaWorkflow} calls the research CLI; the Exa check never probes`)
+  if (!/if:\s*\$\{\{\s*vars\.AEO_EXA_CHECK\s*==\s*'on'\s*\}\}/.test(wf)) failures.push(`${exaWorkflow} must run only when vars.AEO_EXA_CHECK is 'on'`)
+  if (!/permissions:\s*\n\s*contents:\s*read/.test(wf)) failures.push(`${exaWorkflow} must be contents: read`)
+} catch {
+  failures.push(`${exaWorkflow} is missing`)
 }
 
 // One home for Control Center's URL (audit seams-12): the repository

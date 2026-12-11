@@ -17,17 +17,19 @@ import { CapReached, Ledger } from '../src/lib/cost.js'
 const ROOT = join(import.meta.dirname, '..')
 const TSX = join(ROOT, 'node_modules', '.bin', 'tsx')
 
-test('the hard ceiling is 30 and the default is 25, inside Krish\'s 25 to 30', () => {
+// Ruling (Krish, 2026-11-14): the per-run cap for 22 November is 30, the top
+// of his 25 to 30, built in so it holds whether or not the variable is set.
+test('the hard ceiling is 30 and so is the default, so the cap holds with the variable unset', () => {
   assert.equal(HARD_MAX_USD_PER_RUN, 30)
-  assert.equal(DEFAULT_MAX_USD_PER_RUN, 25)
+  assert.equal(DEFAULT_MAX_USD_PER_RUN, 30)
 })
 
 test('AEO_MAX_USD_PER_RUN is read, and clamped to the hard ceiling', () => {
-  assert.equal(runCapUsd(undefined), 25)
-  assert.equal(runCapUsd(''), 25)
-  assert.equal(runCapUsd('0'), 25)
-  assert.equal(runCapUsd('-4'), 25)
-  assert.equal(runCapUsd('nonsense'), 25)
+  assert.equal(runCapUsd(undefined), 30)
+  assert.equal(runCapUsd(''), 30)
+  assert.equal(runCapUsd('0'), 30)
+  assert.equal(runCapUsd('-4'), 30)
+  assert.equal(runCapUsd('nonsense'), 30)
   assert.equal(runCapUsd('12.5'), 12.5)
   assert.equal(runCapUsd('30'), 30)
   assert.equal(runCapUsd('31'), 30)
@@ -87,4 +89,53 @@ test('the research workflow clamps the run\'s total to the hard ceiling and floo
   assert.match(wf, /HARD_MAX_USD_PER_RUN=30\b/)
   assert.match(wf, /Math\.min\(Number\(process\.argv\[1\]\),\s*Number\(process\.argv\[2\]\)\)/)
   assert.match(wf, /Math\.floor\(Number\(process\.argv\[1\]\)\s*\/\s*Number\(process\.argv\[2\]\)\s*\*\s*100\)\s*\/\s*100/)
+})
+
+// The paid rehearsal of 14 November (AEO weekly run 43622644403, one subject)
+// proved two holes: the subject step's retry ran a second process with a
+// fresh ledger at the full share, and Control Center's meter priced the
+// probes above their estimates. Its figures stay in Control Center
+// (docs/NEVER-PUBLISH.md: spend is Krish's to disclose); the estimates were
+// raised above what the meter read.
+
+test('the price table holds the estimates raised after the paid rehearsal', async () => {
+  const { PRICE_USD_PER_CALL } = await import('../src/config/run.js')
+  assert.equal(PRICE_USD_PER_CALL.chatgpt, 0.10)
+  assert.equal(PRICE_USD_PER_CALL.claude, 0.15)
+  assert.equal(PRICE_USD_PER_CALL.gemini, 0.015)
+  assert.equal(PRICE_USD_PER_CALL.digest, 0.14)
+  assert.equal(PRICE_USD_PER_CALL.perplexity, 0.01)
+})
+
+test('the research workflow falls back to 30, never to 25', () => {
+  const wf = readFileSync(join(ROOT, '.github', 'workflows', 'aeo-weekly.yml'), 'utf8')
+  assert.doesNotMatch(wf, /AEO_MAX_USD_PER_RUN:-25|\|\| '25'|total=25\b/)
+  assert.match(wf, /total="\$\{AEO_MAX_USD_PER_RUN:-30\}"/)
+  assert.match(wf, /vars\.AEO_MAX_USD_PER_RUN \|\| '30'/)
+})
+
+test('a run writes what its ledger charged to AEO_SPENT_FILE, on success and on failure', async () => {
+  const { mkdtempSync, readFileSync: read } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const dir = mkdtempSync(join(tmpdir(), 'aeo-spent-'))
+  const ok = spawnSync(TSX, ['src/index.ts', '--offline', '--dry', '--subject', 'ctrl', '--out', 'out/test-spent.json', '--cap-usd', '0.5'], {
+    cwd: ROOT, encoding: 'utf8', env: { ...process.env, XAI_API_KEY: '', AEO_MAX_USD_PER_RUN: '', AEO_SPENT_FILE: join(dir, 'ok') },
+  })
+  assert.equal(ok.status, 0, ok.stderr)
+  const report = JSON.parse(ok.stdout) as { ledger: { total_usd: number } }
+  assert.equal(Number(read(join(dir, 'ok'), 'utf8')), report.ledger.total_usd)
+  assert.ok(report.ledger.total_usd > 0)
+  const bad = spawnSync(TSX, ['src/index.ts', '--offline', '--dry', '--subject', 'nope', '--out', 'out/test-spent-bad.json'], {
+    cwd: ROOT, encoding: 'utf8', env: { ...process.env, XAI_API_KEY: '', AEO_MAX_USD_PER_RUN: '', AEO_SPENT_FILE: join(dir, 'bad') },
+  })
+  assert.notEqual(bad.status, 0)
+  assert.ok(Number(read(join(dir, 'bad'), 'utf8')) >= 0)
+})
+
+test('the subject step\'s retry gets only what the first attempt left of the share, and none below 0.50', () => {
+  const wf = readFileSync(join(ROOT, '.github', 'workflows', 'aeo-weekly.yml'), 'utf8')
+  assert.match(wf, /AEO_SPENT_FILE="\$spent_file"/)
+  assert.match(wf, /left=\$\(node -e/)
+  assert.match(wf, /--cap-usd "\$left"/)
+  assert.match(wf, /no budget left for a retry/)
 })

@@ -18,6 +18,14 @@
  *       verify, the verify run's report instead (src/protocol/verify.ts):
  *       its closing event, its panel moves and one line of counts.
  *
+ *   tsx src/protocol/cli.ts exa-check
+ *       The Exa retrieval check (src/protocol/exaCheck.ts): reads the
+ *       directive (a free GET) for the pages the ventures shipped or target,
+ *       and asks the research desk's `search` whether Exa returns each for
+ *       its question. Holds until Control Center offers `search`; at most 20
+ *       a UTC day. Counts only in the log. Run by exa-check.yml, only when the
+ *       repository variable AEO_EXA_CHECK is on.
+ *
  * Reads CONTROL_CENTER_URL and CONTROL_CENTER_ENGINE_TOKEN (and, for
  * research-report, AEO_ENGINE_SECRET and GITHUB_RUN_ID to open the
  * summaries). A missing one is named and the exit code is 2; no value is
@@ -35,6 +43,8 @@ import { unseal } from '../lib/seal.js'
 import { ID_RE } from '../schema/report.js'
 import { finishResearch, finishVerify, runDirective, startResearch } from './loop.js'
 import { HARD_MAX_USD_PER_RUN } from '../config/run.js'
+import { runIndexChecks } from './indexCheck.js'
+import { runExaChecks } from './exaCheck.js'
 import { parseVerifyPayload, type VerifyPayload } from '../schema/verify.js'
 import type { RunSummary } from './measure.js'
 
@@ -121,11 +131,11 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
   let parsed: ReturnType<typeof parseFlags>
   try { parsed = parseFlags(argv) } catch (e) { log('protocol_usage', { error: errText(e) }); return 2 }
   const { command, flags } = parsed
-  if (!['directive', 'research-start', 'research-report'].includes(command)) {
-    log('protocol_usage', { error: `unknown command "${command}"; use directive, research-start or research-report` })
+  if (!['directive', 'research-start', 'research-report', 'index-check', 'exa-check'].includes(command)) {
+    log('protocol_usage', { error: `unknown command "${command}"; use directive, research-start, research-report, index-check or exa-check` })
     return 2
   }
-  const required = ['CONTROL_CENTER_URL', 'CONTROL_CENTER_ENGINE_TOKEN', ...(command === 'research-report' ? ['AEO_ENGINE_SECRET'] : [])]
+  const required = ['CONTROL_CENTER_URL', 'CONTROL_CENTER_ENGINE_TOKEN', ...(command === 'research-report' || command === 'index-check' ? ['AEO_ENGINE_SECRET'] : [])]
   const absent = missingEnv(env, required)
   if (absent.length) {
     // Names only. The job fails so a missing secret is never a green run.
@@ -150,6 +160,31 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
       const date = new Date().toISOString().slice(0, 10)
       const out = await runDirective(client, { mode: mode(flags), revision, attemptId: `aeo:${date}:directive:${runRef}`, wake: runRef, evidenceUrl })
       return out.status === 'succeeded' ? 0 : 1
+    }
+
+    if (command === 'index-check') {
+      // After the research report: the kits' pages on Brave, at most 10 a
+      // day (src/protocol/indexCheck.ts). Counts only in the log.
+      const { summaries } = readSummaries(flags.summaries ?? 'summaries', env.AEO_ENGINE_SECRET ?? '', env.GITHUB_RUN_ID || 'local')
+      const out = await runIndexChecks(client, summaries, new Date())
+      log('index_check', { ...out })
+      return out.status === 'failed' ? 1 : 0
+    }
+
+    if (command === 'exa-check') {
+      // The pages ours to win with come from the directive's answer requests
+      // (features.answer_requests_v2). A directive that cannot be read holds
+      // the check; it never fails the day. Counts only in the log.
+      let requests: Awaited<ReturnType<GrowthEngineHttp['getDirective']>>['directive']['answer_requests'] = []
+      try {
+        requests = (await client.getDirective()).directive.answer_requests ?? []
+      } catch (e) {
+        log('exa_check', { status: 'held', reason: e instanceof ProtocolError ? e.code : 'directive_unavailable' })
+        return 0
+      }
+      const out = await runExaChecks(client, requests, new Date())
+      log('exa_check', { ...out })
+      return out.status === 'failed' ? 1 : 0
     }
 
     const ids = { attemptId: need(flags, 'attempt-id', ID_RE), runId: need(flags, 'run-id', ID_RE), startedAt: need(flags, 'started-at') }
