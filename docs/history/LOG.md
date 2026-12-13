@@ -5,6 +5,13 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-13
+
+- reconciled at `8c0927c`: three commits since `50856dc` (a North Star number refresh and two canon block syncs, v2026.12.10.9 and v2026.12.11.3), no documentation consequence beyond the canon release named in `NOW.md`; `head` and `as_of` advanced. Three "What changed recently" bullets older than 30 days rolled out of `NOW.md`, verbatim below. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
+- rolled from NOW.md: Krish, 2026-11-12: "make sure everything's a cohesive system and that the project documentation is 100% up to date with absolutely nothing old or misleading left in there". (2026-11-12)
+- rolled from NOW.md: **An instruction is told when the research will reach it, and the calls cover the fortnight.** Why: Control Center carries an instruction for 7 days and the research runs fortnightly, and the daily run's ack said "press Run now", a press no Control Center page draws; one given in an off week would have lapsed unanswered. The same pass found that a seven-day calls window had left the off week's calls unread since the run went fortnightly, that the daily report on a research Sunday named the run a fortnight on before GitHub had started that day's, and that the docs still said nothing of 1.20.0 being live. `src/protocol/reports.ts`, `src/protocol/measure.ts`, `src/config/run.ts`, `docs/BUILD-LOG.md`. (2026-11-12)
+- rolled from NOW.md: Ruling (Krish, 2026-11-11): every growth engine's state, priorities, obsessions, next steps and outstanding items are live on every place, and Krish instructs each engine through the one door and it starts at once. Each daily wake's run_id now ends in the workflow run and attempt, so a second wake the same day is not refused as a conflict. (2026-11-11)
+
 ## 2026-12-01
 
 - reconciled at `d1f5068`: one commit since `0d54262`, Control Center's North Star number refresh (2.5% against 10.8%, U4; only the state line in `NOW.md` changed), no further documentation consequence; `head` and `as_of` advanced. The audit's `north_star_check` warning (check dated 2026-11-15, limit 7 days) stays: only a session that re-read the North Star can write `holds`. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
