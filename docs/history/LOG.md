@@ -5,6 +5,11 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-14
+
+- reconciled at `8c0927c`: no non-steward commit since the last run; `as_of` advanced. One "What changed recently" bullet older than 30 days rolled out of `NOW.md` to meet the audit, verbatim below. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
+- rolled from NOW.md: AEO-Engine became the specialist the growth engines call: honest first-citation measurement, every venture, win kits, verify runs and outcomes (Krish, 13 November). (2026-11-13)
+
 ## 2026-12-13
 
 - reconciled at `8c0927c`: three commits since `50856dc` (a North Star number refresh and two canon block syncs, v2026.12.10.9 and v2026.12.11.3), no documentation consequence beyond the canon release named in `NOW.md`; `head` and `as_of` advanced. Three "What changed recently" bullets older than 30 days rolled out of `NOW.md`, verbatim below. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.

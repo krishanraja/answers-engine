@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/AEO-Engine
 product: AEO-Engine
-as_of: 2026-12-13
+as_of: 2026-12-14
 head: 8c0927c
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ AEO-Engine is the fortnightly answer-engine research machine for Krish Raja's ve
 
 Krish reads the digest on Monday and acts the same week. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-13)
+## Where it is right now (as of 2026-12-14)
 
 <!-- north-star-state {"week_of":"2026-12-07","week_target":15.7,"current":0,"current_as_of":"2026-12-06","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 0% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 0%, against 15.7% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
@@ -44,7 +44,6 @@ Krish reads the digest on Monday and acts the same week. The packet answers, per
 - 2026-11-15 Branch sweep added, then taught to delete approved branches only at their reviewed commit (#58, #59); Krish took the hand run off the next step (#62).
 - 2026-11-15 Camoufox was weighed for the site reader and refused after a bounded comparison; check:config now refuses it (#60).
 - 2026-11-15 Page reads ask for HTML only (#61, Ruling, Krish, 2026-11-15).
-- 2026-11-13 AEO-Engine became the specialist the growth engines call: honest first-citation measurement, every venture, win kits, verify runs and outcomes (Krish, 13 November).
 
 ## What is next and what is waiting on Krish
 
