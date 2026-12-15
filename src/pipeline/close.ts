@@ -19,8 +19,9 @@
  *   daily checks stay inside 30 USD by construction (src/config/run.ts).
  * - No site read, no model call, no transcripts, no kits.
  * - Results go only to Control Center, as a verify run does: a packet with
- *   `run_kind: verify` when its context lists the run_kind feature (never
- *   counted in the share), and the sealed counts-only summary. Logs carry
+ *   `run_kind: verify` (never counted in the share), and the sealed
+ *   counts-only summary. When the context does not list the run_kind
+ *   feature, nothing is asked and nothing is spent (close_held). Logs carry
  *   counts only, never a question or a query id.
  */
 import { DAILY_CLOSE_MAX_USD, SUBSCRIPTION_KINDS } from '../config/run.js'
@@ -130,6 +131,13 @@ export function closeEngines(engines: readonly EngineClient[], questions: number
 export async function runCloseAll(deps: RunDeps, opts: RunOpts, date: string): Promise<RunResult & { questions: number }> {
   const { ctx, selected } = await loadContext(deps.cc, opts.subject)
   deps.usage.acceptBilling(ctx.packet_features)
+  // Without run_kind listed a close check's packet could not be posted (it
+  // would read as a research week), so its answers would reach no one: ask
+  // nothing rather than spend for a summary alone.
+  if (!packetFeatures(ctx.packet_features).includes('run_kind')) {
+    log('close_held', { reason: 'run_kind_not_listed', selected: selected.length })
+    return { results: [], failures: [], questions: 0 }
+  }
   const ids = closeQuestionIds(selected, CLOSE_MAX_QUESTIONS)
   const owners = verifyOwners(ctx.subjects, ids)
   deps.ledger = new Ledger(Math.min(deps.ledger.capUsd, DAILY_CLOSE_MAX_USD))

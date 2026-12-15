@@ -82,11 +82,18 @@ test('end to end, offline: close questions re-asked inside 0.50, a sealed verify
   try {
     cpSync(join(ROOT, 'tests', 'fixtures'), join(dir, 'fx'), { recursive: true })
     const ctxFile = join(dir, 'fx', 'context.all.json')
-    const ctx = JSON.parse(readFileSync(ctxFile, 'utf8')) as { subjects: Array<{ slug: string; prior?: { queries: Array<Record<string, unknown>> } }> }
+    const ctx = JSON.parse(readFileSync(ctxFile, 'utf8')) as { packet_features?: string[]; subjects: Array<{ slug: string; prior?: { queries: Array<Record<string, unknown>> } }> }
     const ctrl = ctx.subjects.find(s => s.slug === 'ctrl')
     assert.ok(ctrl?.prior && ctrl.prior.queries.length >= 2)
     ctrl.prior.queries[0].panel = { state: 'contested', first_seen: null, last_asked: '2026-11-30', won_at: null, lost_at: null, streak: 1 }
     ctrl.prior.queries[1].diagnosis = { gap_class: 'cited_not_first' }
+    writeFileSync(ctxFile, JSON.stringify(ctx))
+    const envHeld = { ...process.env, XAI_API_KEY: '', GEMINI_API_KEY: '', AEO_ENGINE_SECRET: 'synthetic-engine-secret', GITHUB_RUN_ID: '901', GITHUB_RUN_ATTEMPT: '1' }
+    const held = spawnSync(TSX, ['src/index.ts', '--offline', '--fixtures', join(dir, 'fx'), '--mode', 'close', '--dry', '--out', join(dir, 'held.json')], { cwd: ROOT, encoding: 'utf8', env: envHeld })
+    assert.equal(held.status, 0, held.stderr)
+    assert.match(held.stderr, /"event":"close_held","reason":"run_kind_not_listed"/, 'without run_kind listed nothing is asked')
+    assert.ok(!held.stderr.includes('"event":"close_start"'))
+    ctx.packet_features = ['run_kind']
     writeFileSync(ctxFile, JSON.stringify(ctx))
     const env = { ...process.env, XAI_API_KEY: '', GEMINI_API_KEY: '', AEO_ENGINE_SECRET: 'synthetic-engine-secret', GITHUB_RUN_ID: '902', GITHUB_RUN_ATTEMPT: '1' }
     const args = ['src/index.ts', '--offline', '--fixtures', join(dir, 'fx'), '--mode', 'close', '--dry', '--out', join(dir, 'close.json'), '--summary-out', join(dir, 'summary.json')]
