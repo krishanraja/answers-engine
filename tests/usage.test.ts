@@ -156,7 +156,7 @@ test('once it does: Anthropic API rows with their searches, subscription tokens,
   m.recordProvider('openai', 'aeo-probe', 'gpt-5', { input_tokens: 10, output_tokens: 4 })
   m.recordProvider('openai', 'aeo-probe', 'gpt-5', undefined, true)
   m.recordProvider('google', 'aeo-probe', 'gemini-3.6-flash', { promptTokenCount: 9, candidatesTokenCount: 5 })
-  m.recordProvider('xai', 'aeo-probe', 'grok-4', undefined)
+  m.recordProvider('xai', 'aeo-probe', 'grok-4.7', undefined)
   m.acceptBilling(['probe_detail', 'meter_billing'])
   const rows = m.postRows() as Array<Record<string, unknown>>
   assert.deepEqual(rows.map(r => [r.provider, r.billing, r.agent, r.model, r.calls, r.failed, r.search_calls ?? null, r.input_tokens ?? null, r.output_tokens ?? null]), [
@@ -193,10 +193,10 @@ test('a metered engine records its provider\'s tokens, counts a throw as a faile
 
 // ---------- search calls billed per call by the other providers (audit ai-cost-6) ----------
 
-test('providerSearchCalls: OpenAI tool calls, xAI sources used, Gemini queries; Perplexity never', () => {
+test('providerSearchCalls: OpenAI tool calls, xAI web search calls, Gemini queries; Perplexity never', () => {
   assert.equal(providerSearchCalls('openai', { search_calls: 3 }), 3)
   assert.equal(providerSearchCalls('openai', {}), 0)
-  assert.equal(providerSearchCalls('xai', { usage: { num_sources_used: 7 } }), 7)
+  assert.equal(providerSearchCalls('xai', { search_calls: 7, usage: { num_sources_used: 9 } }), 7, 'the web search calls the Responses API bills, never the sources read')
   assert.equal(providerSearchCalls('google', { fan_out: ['a', 'b'] }), 2)
   assert.equal(providerSearchCalls('perplexity', { search_calls: 4, usage: { num_search_queries: 2 } }), 0, 'its request fee is priced per call already')
 })

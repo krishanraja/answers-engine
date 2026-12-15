@@ -1,0 +1,8 @@
+{
+  "_url": "https://ctrl.mindmake.co/llms.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "text": "# CTRL (synthetic fixture)\n\n> Synthetic llms.txt for the offline tests.\n\n## Answers\n\n- [What is a personal AI writing style?](https://ctrl.mindmake.co/answers/personal-ai-writing-style)\n"
+}

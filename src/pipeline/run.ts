@@ -35,7 +35,7 @@ import { diagnoseAll, type Diagnosis } from './52-diagnose.js'
 import { buildKits, gapCounts, kitCandidate, withEvidence, type Kit } from './62-kits.js'
 import { askBrandChecks, brandChecksOf, brandSummary, type BrandSummary } from './42-brand.js'
 import { annotateOffSite, buildSheet, checkMentions, sheetCounts, transitions, type CitedPagesCounts, type Sheet } from './48-cited-pages.js'
-import { outcomeCounts, outcomeLine, outcomesFor, outcomeTargets, readSignals, type OutcomeCounts, type PacketOutcome } from './63-outcomes.js'
+import { crawlerLine, outcomeCounts, outcomeLine, outcomesFor, outcomeTargets, readSignals, type OutcomeCounts, type PacketOutcome } from './63-outcomes.js'
 import { KIT_BACKUPS_MAX, type SubjectDiagnosis } from '../schema/kit.js'
 import { withFallback } from './stage.js'
 import { writeDigest } from './60-digest.js'
@@ -414,8 +414,13 @@ export async function runSubject(subject: ContextSubject, shared: Shared, deps: 
     outcomes = outcomesFor(pagesTracked, signals, deps.now, domains)
     more.outcomes = outcomeCounts(outcomes, signals, domains)
     const read = outcomes
-    kits = annotated.map(k => { const o = read.get(k.query_id); return o ? withEvidence(k, outcomeLine(o), subject.never_say ?? []) : k })
-    log('outcomes', { subject: subject.slug, pages: more.outcomes.pages, gsc: more.outcomes.served.gsc, bing: more.outcomes.served.bing, ga4: more.outcomes.served.ga4, clarity: more.outcomes.served.clarity })
+    kits = annotated.map(k => {
+      const o = read.get(k.query_id)
+      // AI crawler fetches of the tracked page: never_fetched_by_ai, or the fetches per bot family.
+      const page = pagesTracked.get(k.query_id)?.url
+      return withEvidence(k, [o ? outcomeLine(o) : null, page ? crawlerLine(page, signals, deps.now) : null], subject.never_say ?? [])
+    })
+    log('outcomes', { subject: subject.slug, pages: more.outcomes.pages, gsc: more.outcomes.served.gsc, bing: more.outcomes.served.bing, ga4: more.outcomes.served.ga4, clarity: more.outcomes.served.clarity, ai_crawlers: !!signals.crawlers, never_fetched_by_ai: [...pagesTracked.values()].filter(t => crawlerLine(t.url, signals, deps.now)?.startsWith('never_fetched_by_ai') ?? false).length })
   }
   const top = kits[0] ? await withFallback('kit_render', () => kitCandidate(kits[0]), null, { subject: subject.slug }) : null
   const backups = top ? await withFallback('kit_render', () => kits.slice(1, 1 + KIT_BACKUPS_MAX).map(kitCandidate), [], { subject: subject.slug }) : []

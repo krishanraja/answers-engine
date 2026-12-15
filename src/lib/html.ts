@@ -39,6 +39,11 @@ export interface PageFacts {
    * its bytes. Evidence of client rendering, read only beside a low word count.
    */
   app_shell: boolean
+  /**
+   * The href of the page's Markdown copy: a <link rel="alternate"
+   * type="text/markdown">, as written (relative ones too), or null.
+   */
+  markdown_alternate: string | null
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: ',', ndash: ',', hellip: '...', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"' }
@@ -212,7 +217,74 @@ export function extractPage(html: string): PageFacts {
     json_ld: jsonLdOf(src),
     visible_date: visibleDateOf(src),
     app_shell: appShellOf(src),
+    markdown_alternate: markdownAlternateOf(src),
   }
+}
+
+/** The first <link rel="alternate" type="text/markdown" href> in the page, as written, or null. */
+export function markdownAlternateOf(html: string): string | null {
+  for (const t of allTags(String(html ?? ''), 'link')) {
+    const rel = (attr(t, 'rel') ?? '').toLowerCase().split(/\s+/)
+    const type = (attr(t, 'type') ?? '').toLowerCase().split(';')[0].trim()
+    const href = attr(t, 'href')
+    if (rel.includes('alternate') && (type === 'text/markdown' || type === 'text/x-markdown') && href) return href.slice(0, 2000)
+  }
+  return null
+}
+
+/**
+ * A Markdown document's words as a reader sees them rendered: code fences,
+ * images, link targets, autolinks, heading and list markers, emphasis and
+ * table rules out; a link's text kept. Whitespace collapsed.
+ */
+export function markdownTextOf(md: string): string {
+  return decodeEntities(String(md ?? '')
+    .replace(/^\s*(```|~~~)[^\n]*$/gm, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, ' $1 ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, ' $1 ')
+    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, ' $1 ')
+    .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, ' ')
+    .replace(/<https?:\/\/[^>\s]+>/g, ' ')
+    .replace(/<[^<>]*>/g, ' ')
+    .replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, ' ')
+    .replace(/^\s*[-*_=|:\s]{3,}$/gm, ' ')
+    .replace(/[*_`~|]+/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** A text's distinct words, lower-cased letters and digits only. */
+export function wordSetOf(text: string): Set<string> {
+  return new Set((String(text ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []))
+}
+
+/** The share of a's distinct words found in b, and of b's in a: 0 for an empty side. */
+export function wordOverlap(a: string, b: string): { a_in_b: number; b_in_a: number } {
+  const A = wordSetOf(a)
+  const B = wordSetOf(b)
+  let both = 0
+  for (const w of A) if (B.has(w)) both++
+  return { a_in_b: A.size ? both / A.size : 0, b_in_a: B.size ? both / B.size : 0 }
+}
+
+/** A Markdown copy carries the page's words when each side holds at least this share of the other's distinct words. */
+export const SAME_WORDS_MIN = 0.8
+
+/** Whether a page's visible text and its Markdown copy carry the same words, both ways (SAME_WORDS_MIN). */
+export function sameWords(pageText: string, markdown: string): boolean {
+  const o = wordOverlap(pageText, markdownTextOf(markdown))
+  return o.a_in_b >= SAME_WORDS_MIN && o.b_in_a >= SAME_WORDS_MIN
+}
+
+/** Every absolute http(s) URL an llms.txt lists (Markdown links and bare URLs), each once, at most `max`. */
+export function llmsTxtUrls(text: string, max = 2000): string[] {
+  const out: string[] = []
+  for (const m of String(text ?? '').matchAll(/https?:\/\/[^\s)<>\]"']+/g)) {
+    const u = m[0].replace(/[.,;:!?]+$/, '')
+    if (!out.includes(u)) out.push(u.slice(0, 2000))
+    if (out.length >= max) break
+  }
+  return out
 }
 
 const MOUNT_IDS = new Set(['root', 'app', '__next', '__nuxt', '___gatsby', 'svelte', 'main-app'])

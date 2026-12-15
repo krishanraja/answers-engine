@@ -6,7 +6,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { CAPS, DEFAULT_MAX_USD_PER_RUN, ENGINES, HARD_MAX_USD_PER_RUN, PRICE_USD_PER_CALL, resolveEngines, SUBSCRIPTION_KINDS, type CostKind } from '../src/config/run.js'
+import { CAPS, CLOSE_CHECKS_PER_FORTNIGHT, DAILY_CLOSE_MAX_USD, DEFAULT_MAX_USD_PER_RUN, ENGINES, HARD_MAX_USD_PER_RUN, RESEARCH_HARD_MAX_USD, PRICE_USD_PER_CALL, resolveEngines, SUBSCRIPTION_KINDS, type CostKind } from '../src/config/run.js'
 import { parseOwnDomains } from '../src/config/ownDomains.js'
 import { parseSubjectsConfig } from '../src/config/subjects.js'
 import { PAGE_ACCEPT, SITE_FETCH, SITE_USER_AGENT } from '../src/clients/site.js'
@@ -19,9 +19,15 @@ const failures: string[] = []
 const knownEngines = [...ENGINES_ALL, ...GATED_ENGINES] as readonly string[]
 for (const e of [...ENGINES, ...resolveEngines({ XAI_API_KEY: 'x', GEMINI_API_KEY: 'x' })]) if (!knownEngines.includes(e)) failures.push(`ENGINES carries unknown engine "${e}"`)
 if (!ENGINES.length) failures.push('ENGINES is empty')
-// Ruling (Krish, 2026-11-14): the 22 November run's cap is $25 to $30.
-if (!(DEFAULT_MAX_USD_PER_RUN >= 25 && HARD_MAX_USD_PER_RUN <= 30 && DEFAULT_MAX_USD_PER_RUN <= HARD_MAX_USD_PER_RUN)) failures.push(`the run's cap must sit inside 25 to 30: default ${DEFAULT_MAX_USD_PER_RUN}, hard ${HARD_MAX_USD_PER_RUN}`)
-if (CAPS.MAX_USD_PER_RUN > HARD_MAX_USD_PER_RUN) failures.push(`CAPS.MAX_USD_PER_RUN ${CAPS.MAX_USD_PER_RUN} is above the hard ceiling ${HARD_MAX_USD_PER_RUN}`)
+// Ruling (Krish, 2026-11-14): the fortnight's cap is 30. Ruling (Krish,
+// 2026-12-15): daily close checks run inside it, so the research run plus
+// fourteen daily checks at their most never pass 30.
+if (HARD_MAX_USD_PER_RUN > 30) failures.push(`the fortnight's cap is at most 30, got ${HARD_MAX_USD_PER_RUN}`)
+if (!(DAILY_CLOSE_MAX_USD > 0 && DAILY_CLOSE_MAX_USD <= 0.5)) failures.push(`DAILY_CLOSE_MAX_USD must be positive and at most 0.50, got ${DAILY_CLOSE_MAX_USD}`)
+if (CLOSE_CHECKS_PER_FORTNIGHT < 14) failures.push('CLOSE_CHECKS_PER_FORTNIGHT must allow one check a day, fourteen a fortnight')
+if (RESEARCH_HARD_MAX_USD + CLOSE_CHECKS_PER_FORTNIGHT * DAILY_CLOSE_MAX_USD > HARD_MAX_USD_PER_RUN + 1e-9) failures.push(`research ${RESEARCH_HARD_MAX_USD} plus ${CLOSE_CHECKS_PER_FORTNIGHT} daily checks at ${DAILY_CLOSE_MAX_USD} is over the fortnight's ${HARD_MAX_USD_PER_RUN}`)
+if (!(DEFAULT_MAX_USD_PER_RUN > 0 && DEFAULT_MAX_USD_PER_RUN <= RESEARCH_HARD_MAX_USD)) failures.push(`the research run's default cap ${DEFAULT_MAX_USD_PER_RUN} must be positive and at most ${RESEARCH_HARD_MAX_USD}`)
+if (CAPS.MAX_USD_PER_RUN > RESEARCH_HARD_MAX_USD) failures.push(`CAPS.MAX_USD_PER_RUN ${CAPS.MAX_USD_PER_RUN} is above the research run's hard ceiling ${RESEARCH_HARD_MAX_USD}`)
 for (const [k, v] of Object.entries(CAPS)) if (!(typeof v === 'number' && v > 0)) failures.push(`CAPS.${k} must be a positive number, got ${String(v)}`)
 // A subscription kind is counted and never charged, so its price is exactly
 // 0; every other kind is a dollar estimate the cap counts against.
@@ -107,6 +113,17 @@ if (CAPS.THIRD_PARTY_MAX_PAGES_PER_SUBJECT > 15 || CAPS.THIRD_PARTY_MAX_PAGES_PE
 if (!/^AEO-Engine\/\d+\.\d+ \(\+https:\/\/github\.com\/krishanraja\/AEO-Engine; fetch-only audit\)$/.test(SITE_USER_AGENT) || /bot|mozilla|chrome|safari|gecko/i.test(SITE_USER_AGENT)) failures.push('SITE_USER_AGENT must name this engine honestly, never a crawler or a browser')
 // A page read asks for HTML only: every page fact is read from HTML, and a server that negotiates answers Markdown or plain text when the header lists them (BUILD-LOG, 2026-11-15).
 if (!/^text\/html\b/.test(PAGE_ACCEPT) || /markdown|text\/plain|json|\*\//i.test(PAGE_ACCEPT)) failures.push('PAGE_ACCEPT must ask for HTML only: never Markdown, plain text, JSON or a wildcard')
+// The Markdown copies have their own small share of a host's requests, read
+// after the pages (src/pipeline/15-site.ts, markdownCopies): robots.txt, every
+// sitemap, every page, /llms.txt and every mirror fit inside the host's budget,
+// so reading the copies never costs a page (Ruling, Krish, 2026-12-15).
+if (!(CAPS.SITE_MAX_MIRRORS_PER_HOST >= 1 && CAPS.SITE_MAX_MIRRORS_PER_HOST <= 5)) failures.push('CAPS.SITE_MAX_MIRRORS_PER_HOST must be 1 to 5')
+const hostRequests = 1 + CAPS.SITE_MAX_SITEMAPS_PER_HOST + CAPS.SITE_MAX_PAGES_PER_HOST + 1 + CAPS.SITE_MAX_MIRRORS_PER_HOST
+if (hostRequests > CAPS.SITE_MAX_REQUESTS_PER_HOST) failures.push(`robots.txt, sitemaps, pages, llms.txt and mirrors are ${hostRequests} requests a host, over SITE_MAX_REQUESTS_PER_HOST ${CAPS.SITE_MAX_REQUESTS_PER_HOST}`)
+const auditSrc = readFileSync('src/pipeline/15-site.ts', 'utf8')
+const copiesSrc = auditSrc.slice(auditSrc.indexOf('export async function markdownCopies'))
+if (!copiesSrc || /html:\s*true/.test(copiesSrc.slice(0, copiesSrc.indexOf('\n}\n')))) failures.push('src/pipeline/15-site.ts markdownCopies must read llms.txt and mirrors with the generic Accept, never as a page read')
+if (!/allowed\(llmsUrl\)/.test(copiesSrc) || !/allowed\(mirror\)/.test(copiesSrc)) failures.push('src/pipeline/15-site.ts markdownCopies must ask robots.txt before llms.txt and before each mirror')
 const httpSrc = readFileSync('src/clients/http.ts', 'utf8')
 const requestTextSrc = httpSrc.slice(httpSrc.indexOf('export async function requestText'), httpSrc.indexOf('/** Throws HttpError unless'))
 if (!/redirect: 'manual'/.test(requestTextSrc)) failures.push('src/clients/http.ts requestText must fetch with redirect: manual')
@@ -171,6 +188,31 @@ try {
 } catch {
   failures.push(`${exaWorkflow} is missing`)
 }
+
+// The daily close check's wall (src/pipeline/close.ts): it runs only when
+// Krish has set AEO_CLOSE_CHECK to on, shares the research run's concurrency
+// group, runs the close mode at most at DAILY_CLOSE_MAX_USD, is contents:
+// read, holds no Anthropic API key (no model call and no API lane), and is
+// not the key-free directive workflow.
+const closeWorkflow = '.github/workflows/aeo-close-daily.yml'
+try {
+  const wf = readFileSync(closeWorkflow, 'utf8')
+  if (!/if:\s*\$\{\{\s*vars\.AEO_CLOSE_CHECK\s*==\s*'on'\s*\}\}/.test(wf)) failures.push(`${closeWorkflow} must run only when vars.AEO_CLOSE_CHECK is 'on'`)
+  if (!/concurrency:\s*\n\s*group:\s*aeo-weekly\s*\n/.test(wf)) failures.push(`${closeWorkflow} must share the aeo-weekly concurrency group`)
+  if (!/permissions:\s*\n\s*contents:\s*read/.test(wf)) failures.push(`${closeWorkflow} must be contents: read`)
+  const cron = wf.match(/cron:\s*'([^']+)'/)?.[1] ?? ''
+  if (!cron || /^0\s/.test(cron)) failures.push(`${closeWorkflow} must run daily off the hour`)
+  if (!/npm run --silent run -- --mode close\b/.test(wf)) failures.push(`${closeWorkflow} must run the close mode`)
+  const cap = Number(wf.match(/--cap-usd\s+([0-9.]+)/)?.[1] ?? NaN)
+  if (!(cap > 0 && cap <= DAILY_CLOSE_MAX_USD)) failures.push(`${closeWorkflow} must pass --cap-usd at most ${DAILY_CLOSE_MAX_USD}`)
+  for (const k of ['ANTHROPIC_API_KEY', 'XAI_API_KEY', 'GEMINI_API_KEY', 'EXA_API_KEY']) if (wf.includes(k)) failures.push(`${closeWorkflow} names ${k}; the close check asks only the Claude Code lane, Perplexity and ChatGPT`)
+  for (const step of wf.split(/\n(?=\s*- (?:name|uses):)/).filter(st => st.includes('actions/upload-artifact'))) {
+    if (!/path:\s*summary\/\s*$/m.test(step)) failures.push(`${closeWorkflow} uploads something other than the sealed summary`)
+  }
+} catch {
+  failures.push(`${closeWorkflow} is missing`)
+}
+if (/--mode close/.test(readFileSync(directiveWorkflow, 'utf8'))) failures.push(`${directiveWorkflow} runs the close check; the directive path stays key-free`)
 
 // One home for Control Center's URL (audit seams-12): the repository
 // variable. A workflow that reads a secret of that name again has two homes
@@ -245,4 +287,4 @@ if (failures.length) {
   for (const f of failures) console.error(`- ${f}`)
   process.exit(1)
 }
-console.log(`check:config passed: engines ${ENGINES.join(', ')}; caps positive; subscription kinds at 0; Gemini inside its free tier on one attempt a job; childEnv an allowlist; ${ownDomainsFile} and ${subjectsFile} valid; the site reader fetches only (no browser package, redirect manual, a budget, an honest User-Agent); no em dash in src/, docs/ or config/; no permission-skipping flag and no search key in src/ or the workflows; the directive workflow holds no paid key or token; the research workflow uploads no packet, reads our hosts once in its site job, pins the CLI and runs it on the Node it needs; the verify lane is capped at ${CAPS.VERIFY_MAX_USD} dollars (at most 5), runs once and names no secret the research job does not hold.`)
+console.log(`check:config passed: engines ${ENGINES.join(', ')}; caps positive; subscription kinds at 0; Gemini inside its free tier on one attempt a job; childEnv an allowlist; ${ownDomainsFile} and ${subjectsFile} valid; the site reader fetches only (no browser package, redirect manual, a budget, an honest User-Agent); no em dash in src/, docs/ or config/; no permission-skipping flag and no search key in src/ or the workflows; the directive workflow holds no paid key or token; the research workflow uploads no packet, reads our hosts once in its site job, pins the CLI and runs it on the Node it needs; the verify lane is capped at ${CAPS.VERIFY_MAX_USD} dollars (at most 5), runs once and names no secret the research job does not hold; research ${RESEARCH_HARD_MAX_USD} plus ${CLOSE_CHECKS_PER_FORTNIGHT} daily close checks at ${DAILY_CLOSE_MAX_USD} stay inside ${HARD_MAX_USD_PER_RUN}, and the close workflow is gated on AEO_CLOSE_CHECK.`)

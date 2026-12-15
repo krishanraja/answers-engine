@@ -112,7 +112,19 @@ export function attachFeatures(packet: AeoPacket, i: FeatureInput): { packet: Ae
     // first (the higher priority, in the kits' order) goes.
     const kitIds = new Set<string>()
     // A kit's off-site mention fields go only with the cited_pages feature.
-    const shaped = i.kits.map(k => (has('cited_pages') ? k : { ...k, off_site: k.off_site.map(({ mention: _m, mention_ok: _o, ...o }) => o) }))
+    // Its url, route and why only with the off_site_routes feature.
+    const shaped = i.kits.map(k => ({
+      ...k,
+      off_site: k.off_site.map(o => {
+        const { mention, mention_ok, url, route, why, ...rest } = o
+        return {
+          ...rest,
+          ...(has('cited_pages') && mention !== undefined ? { mention } : {}),
+          ...(has('cited_pages') && mention_ok !== undefined ? { mention_ok } : {}),
+          ...(has('off_site_routes') && route !== undefined ? { url: url ?? null, route, ...(why ? { why } : {}) } : {}),
+        }
+      }),
+    }))
     const kits = shaped.filter(k => {
       const ok = kitErrors(k, ids, packet.engines, [...listed]).length === 0 && !kitIds.has(k.kit_id)
       if (!ok) kitsDropped++

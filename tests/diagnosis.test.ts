@@ -242,7 +242,7 @@ test('site audit: the hosts are ours, never a platform, at most three; gates pas
   assert.ok(!urls.some(u => u.includes('/account/')), 'a path robots.txt closes is not read')
   assert.ok(!urls.some(u => u.endsWith('.js')))
   const answer = audit.pages.find(p => p.url.endsWith('/personal-ai-writing-style'))!
-  assert.deepEqual({ ...answer, title: null, words: answer.words > 150 }, { url: 'https://ctrl.mindmake.co/answers/personal-ai-writing-style', status: 200, title: null, h1: 'What is a personal AI writing style?', h1_count: 1, h2_count: 2, words: true, has_answer_first: true, noindex: false, canonical_self: true, date_published: '2026-08-14', date_modified: '2026-09-01', client_rendered: false })
+  assert.deepEqual({ ...answer, title: null, words: answer.words > 150 }, { url: 'https://ctrl.mindmake.co/answers/personal-ai-writing-style', status: 200, title: null, h1: 'What is a personal AI writing style?', h1_count: 1, h2_count: 2, words: true, has_answer_first: true, noindex: false, canonical_self: true, date_published: '2026-08-14', date_modified: '2026-09-01', client_rendered: false, markdown_alternate: 'missing', in_llms_txt: true })
   const blog = audit.pages.find(p => p.url.includes('/blog/'))!
   assert.equal(blog.has_answer_first, false)
   assert.equal(blog.canonical_self, false)
@@ -432,7 +432,7 @@ test('site audit: robots.txt is asked before the home page and the sitemaps; a c
   // A robots.txt that closes only the sitemap: the home page is read, the sitemap is not, and its gate is left out.
   const part = pageTable({ 'https://part.example/robots.txt': { text: 'User-agent: *\nDisallow: /sitemap' }, 'https://part.example/': { text: `<h1>Home</h1><p>${'w '.repeat(200)}</p>` } })
   const c = await captureStderr(() => auditHost('part.example', part))
-  assert.deepEqual(part.asked, ['https://part.example/robots.txt', 'https://part.example/'])
+  assert.deepEqual(part.asked, ['https://part.example/robots.txt', 'https://part.example/', 'https://part.example/llms.txt'], 'then /llms.txt, which robots.txt leaves open, after the pages')
   assert.ok(!c.result.gates.some(g => g.gate === 'sitemap_present'))
   assert.equal(c.result.gates.find(g => g.gate === 'homepage_200')?.pass, true)
 })

@@ -69,7 +69,8 @@ export type BillingRow =
  * answer (audit ai-cost-6), so the meter can price them once it has a rate:
  *
  *   openai      each web_search_call output item (the client counts them)
- *   xai         usage.num_sources_used (Live Search bills per source used)
+ *   xai         the answer's web search calls (usage.server_side_tool_usage_details.web_search_calls,
+ *               read by the client into search_calls; the Responses API bills web search per call)
  *   google      the grounding search queries the answer ran (its fan_out)
  *   perplexity  0: its per-request search fee is priced per call already
  *               (content-engine PERPLEXITY_PRICES.request), and counting it
@@ -77,7 +78,7 @@ export type BillingRow =
  */
 export function providerSearchCalls(provider: OtherProvider, answer: { usage?: unknown; search_calls?: number; fan_out?: readonly string[] }): number {
   if (provider === 'openai') return num(answer.search_calls)
-  if (provider === 'xai') return num(((answer.usage || {}) as Record<string, unknown>).num_sources_used)
+  if (provider === 'xai') return num(answer.search_calls)
   if (provider === 'google') return Array.isArray(answer.fan_out) ? answer.fan_out.length : 0
   return 0
 }

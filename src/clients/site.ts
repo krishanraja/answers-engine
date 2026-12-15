@@ -108,6 +108,8 @@ export interface SiteFetcher {
   get(url: string, o?: GetOptions): Promise<SitePage | null>
   /** Counts only. */
   stats(): SiteStats
+  /** Requests this host may still be sent in this process, when the reader keeps a budget. */
+  budgetLeft?(host: string): number
 }
 
 /** One request as a transport makes it: no redirect followed, headers lower-cased. */
@@ -191,6 +193,12 @@ export class BudgetedSite implements SiteFetcher {
   }
 
   private refuse(): null { this.refused++; return null }
+
+  budgetLeft(host: string): number {
+    const h = String(host || '').toLowerCase()
+    if ((this.failing.get(h) ?? 0) >= this.maxErrors) return 0
+    return Math.max(0, this.maxPerHost - (this.perHost.get(h) ?? 0))
+  }
 
   async get(url: string, o: GetOptions = {}): Promise<SitePage | null> {
     let current: URL
@@ -304,4 +312,6 @@ export class CachedSite implements SiteFetcher {
   }
 
   stats(): SiteStats { return this.inner.stats() }
+
+  budgetLeft(host: string): number { return this.inner.budgetLeft ? this.inner.budgetLeft(host) : Number.POSITIVE_INFINITY }
 }
