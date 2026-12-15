@@ -28,9 +28,16 @@
  *              payload for another day than today (UTC), or when Control
  *              Center already stores a verify report for that day
  *              (verifyGuard).
+ *              close is the daily close-question check (src/pipeline/close.ts;
+ *              Ruling, Krish, 2026-12-15): at most ten questions the last
+ *              research left contested, cited or close, one sample on the
+ *              Claude Code lane, Perplexity and, within the day's budget,
+ *              ChatGPT; at most DAILY_CLOSE_MAX_USD; no model call, no site
+ *              read; results only to Control Center as a verify run and the
+ *              sealed summary. It asks nothing on a workflow re-run.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { attemptOf, CAPS, HARD_MAX_USD_PER_RUN, MODELS, PRICE_USD_PER_CALL, resolveClaudeLane, resolveEngines, type ClaudeLane } from './config/run.js'
+import { attemptOf, CAPS, DAILY_CLOSE_MAX_USD, RESEARCH_HARD_MAX_USD, MODELS, PRICE_USD_PER_CALL, resolveClaudeLane, resolveEngines, type ClaudeLane } from './config/run.js'
 import { AnthropicClient } from './clients/anthropic.js'
 import { ClaudeCodeEngine, type SpawnFn } from './clients/claudeCode.js'
 import { ControlCenterHttp } from './clients/controlCenter.js'
@@ -58,6 +65,7 @@ import type { AnswerRequest, Taste } from './schema/report.js'
 import { kitPlans, PLAN_OPEN_DAYS, type KitPlan, type PlanDecision } from './schema/kit.js'
 import { parseVerifyPayload, type VerifyPayload } from './schema/verify.js'
 import { runVerifyAll } from './pipeline/verify.js'
+import { runCloseAll } from './pipeline/close.js'
 import { verifyRunId } from './protocol/verify.js'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -73,7 +81,7 @@ export interface CliArgs {
   commandId: number | null
   capUsd: number
   fixtures: string
-  mode: 'research' | 'verify'
+  mode: 'research' | 'verify' | 'close'
   verifyPayload: string | null
 }
 
@@ -106,13 +114,13 @@ export function parseArgs(argv: readonly string[], now = new Date()): CliArgs {
         const n = Number(next())
         if (!(n > 0)) throw new Error('--cap-usd must be a positive number')
         // It can lower a run's cap; nothing lifts one run past the hard ceiling.
-        args.capUsd = Math.min(n, HARD_MAX_USD_PER_RUN)
+        args.capUsd = Math.min(n, RESEARCH_HARD_MAX_USD)
         break
       }
       case '--fixtures': args.fixtures = next(); break
       case '--mode': {
         const m = next()
-        if (m !== 'research' && m !== 'verify') throw new Error('--mode is research or verify')
+        if (m !== 'research' && m !== 'verify' && m !== 'close') throw new Error('--mode is research, verify or close')
         args.mode = m
         break
       }
@@ -123,6 +131,9 @@ export function parseArgs(argv: readonly string[], now = new Date()): CliArgs {
   if (args.rehearse && args.mode === 'verify') throw new Error('--rehearse is for a research run; a verify run spends only on an approved go-live')
   if (args.mode === 'verify' && !args.verifyPayload) throw new Error('--mode verify needs --verify-payload')
   if (args.mode !== 'verify' && args.verifyPayload) throw new Error('--verify-payload is for --mode verify only')
+  if (args.rehearse && args.mode === 'close') throw new Error('--rehearse is for a research run')
+  // A daily close check never spends more than its own ceiling (Ruling, Krish, 2026-12-15).
+  if (args.mode === 'close') args.capUsd = Math.min(args.capUsd, DAILY_CLOSE_MAX_USD)
   return args
 }
 
@@ -360,6 +371,7 @@ export async function readDirectiveInputs(env: NodeJS.ProcessEnv, client?: Pick<
 export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
   const args = parseArgs(argv)
   if (args.mode === 'verify') return verifyMain(args)
+  if (args.mode === 'close') return closeMain(args)
   const deps = buildDeps(args)
   recordSpend(deps.ledger)
   // Offline runs stay offline: fixtures carry no directive, so taste is
@@ -554,6 +566,75 @@ function writeSummary(args: CliArgs, deps: RunDeps, outcome: RunResult | null, e
   } catch (e) {
     log('summary_not_written', { reason: errText(e) })
   }
+}
+
+/** The close check's model: it makes no model call, so any ask is refused. */
+const NO_MODEL: ModelClient = {
+  classify: async () => { throw new Error('the close check makes no model call') },
+  writeJson: async () => { throw new Error('the close check makes no model call') },
+}
+
+/**
+ * The close check's own engines, cheapest first, built here so the daily job
+ * needs no Anthropic API key: the Claude Code lane on the subscription with
+ * no API fallback (a limit there skips Claude rather than spend 0.15),
+ * Perplexity and ChatGPT, each only when its key or token is set. Offline:
+ * the fixtures' engines, which runCloseAll then filters and orders.
+ */
+export function closeDeps(args: CliArgs, env: NodeJS.ProcessEnv, now: Date, overrides: DepsOverrides = {}): RunDeps {
+  if (args.offline) return buildDeps(args, env, now, overrides)
+  const usage = new UsageMeter()
+  const engines: EngineClient[] = []
+  if (env.CLAUDE_CODE_OAUTH_TOKEN) engines.push(claudeProbe('code', env, usage, overrides).main)
+  else log('close_engine_skipped', { engine: 'claude', reason: 'CLAUDE_CODE_OAUTH_TOKEN is not set' })
+  if (env.PERPLEXITY_API_KEY) engines.push(new MeteredEngine(new PerplexityClient(env.PERPLEXITY_API_KEY), 'perplexity', usage))
+  if (env.OPENAI_API_KEY) engines.push(new MeteredEngine(new OpenAIClient(env.OPENAI_API_KEY), 'openai', usage))
+  return {
+    cc: new ControlCenterHttp(env.CONTROL_CENTER_URL ?? '', env.AEO_ENGINE_SECRET ?? ''),
+    transcripts: null,
+    engines,
+    claudeLane: 'code',
+    countGated: [],
+    // No model work: a close check writes nothing but probes.
+    model: NO_MODEL,
+    site: null,
+    ledger: new Ledger(args.capUsd),
+    usage,
+    mintId: () => randomUUID(),
+    now,
+  }
+}
+
+/**
+ * The daily close check (`--mode close`). Refused on a workflow re-run, so a
+ * day is never paid for twice; one attempt, never retried.
+ */
+export async function closeMain(args: CliArgs, env: NodeJS.ProcessEnv = process.env, overrides: VerifyOverrides = {}): Promise<number> {
+  const attempt = String(env.GITHUB_RUN_ATTEMPT ?? '').trim()
+  if (attempt !== '' && attempt !== '1') { log('close_refused', { reason: 'rerun_attempt' }); return 1 }
+  const now = overrides.now ?? new Date()
+  const deps = closeDeps(args, env, now, overrides)
+  recordSpend(deps.ledger, env)
+  deps.site = null
+  const opts: RunOpts = { subject: args.subject, weekStart: args.week, dry: args.dry, outPath: args.out, commandId: null }
+  log('run_start', { mode: 'close', subject: args.subject, week_start: args.week, dry: args.dry, offline: args.offline, cap_usd: args.capUsd })
+  let failed: string | null = null
+  let outcome: RunResult | null = null
+  try {
+    const r = outcome = await runCloseAll(deps, opts, now.toISOString().slice(0, 10))
+    if (r.failures.length) failed = r.failures.map(f => `${f.slug}: ${f.error}`).join(' | ')
+  } catch (e) {
+    failed = errText(e)
+    log('run_failed', { error: failed })
+  }
+  const rows = deps.usage.postRows()
+  if (rows.length) {
+    const posted = await deps.cc.postUsage(rows, args.week)
+    log('usage_reported', { rows: rows.length, calls: deps.usage.calls, tokens: deps.usage.tokens, provider_calls: deps.usage.providerCalls, ok: posted.ok, error: posted.error })
+  }
+  if (deps.usage.subscriptionCalls) log('usage_subscription', { calls: deps.usage.subscriptionCalls, tokens: deps.usage.subscriptionTokens, posted: deps.usage.billingAccepted })
+  if (args.summaryOut) writeSummary(args, deps, outcome, env, 'verify')
+  return failed ? 1 : 0
 }
 
 const invokedDirectly = process.argv[1] && /src[\\/]index\.(ts|js)$/.test(process.argv[1])

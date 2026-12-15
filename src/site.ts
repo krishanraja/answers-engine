@@ -26,7 +26,7 @@ import type { ControlCenterClient } from './clients/types.js'
 import { errText, log } from './lib/log.js'
 import { seal, unseal } from './lib/seal.js'
 import { krishHitsDomains } from './pipeline/00-context.js'
-import { auditHost, auditHosts, failedGates, HOST_GATES, type AuditPage, type GateResult, type HostAuditResult } from './pipeline/15-site.js'
+import { auditHost, auditHosts, failedGates, HOST_GATES, MARKDOWN_ALTERNATE_STATES, type AuditPage, type GateResult, type HostAuditResult } from './pipeline/15-site.js'
 import { writePacket } from './pipeline/70-ship.js'
 import type { AeoContext } from './schema/context.js'
 
@@ -87,9 +87,18 @@ export function parseShared(raw: unknown): Map<string, HostAuditResult> {
     out.set(h.host, {
       host: h.host,
       gates: h.gates.filter(isGate),
-      pages: h.pages.filter(isPage).map(p => ({ ...p, client_rendered: p.client_rendered === true })),
+      pages: h.pages.filter(isPage).map(p => {
+        const { markdown_alternate: md, in_llms_txt: listed, ...rest } = p
+        return {
+          ...rest,
+          client_rendered: p.client_rendered === true,
+          ...((MARKDOWN_ALTERNATE_STATES as readonly unknown[]).includes(md) ? { markdown_alternate: md } : {}),
+          ...(typeof listed === 'boolean' ? { in_llms_txt: listed } : {}),
+        }
+      }),
       requests: 0,
       errors: 0,
+      llms_txt: h.llms_txt === 'present' || h.llms_txt === 'missing' ? h.llms_txt : null,
     })
   }
   return out

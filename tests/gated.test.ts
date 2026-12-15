@@ -39,6 +39,8 @@ const FIELDS: Record<string, (p: AeoPacket) => boolean> = {
   run_kind: p => 'run_kind' in p,
   outcome: p => p.queries.some(q => 'outcome' in q),
   cited_pages: p => 'cited_pages' in p || (p.kits ?? []).some(k => k.off_site.some(o => 'mention' in o)),
+  // A kit's off-site route rides inside kits, so it shows only beside the kits feature.
+  off_site_routes: p => (p.kits ?? []).some(k => k.off_site.some(o => 'route' in o)),
 }
 
 // ---------- the two golden packets ----------
@@ -78,8 +80,15 @@ test('each gated field goes only when its own feature is listed', async () => {
     const r = await featuredRun('ctrl', [f])
     assert.deepEqual(r.failures, [], f)
     const p = r.results[0].packet
-    for (const [g, has] of Object.entries(FIELDS)) assert.equal(has(p), g === f, `listed ${f}: ${g}`)
+    // off_site_routes rides inside a kit, so alone (no kits listed) it adds nothing.
+    for (const [g, has] of Object.entries(FIELDS)) assert.equal(has(p), g === f && f !== 'off_site_routes', `listed ${f}: ${g}`)
   }
+  // With the kits: each off-site place carries its page, its route and why, and nothing of cited_pages.
+  const routed = (await featuredRun('ctrl', ['kits', 'off_site_routes'])).results[0].packet
+  const places = (routed.kits ?? []).flatMap(k => k.off_site)
+  assert.ok(places.length > 0 && places.every(o => typeof o.route === 'string' && typeof o.why === 'string' && 'url' in o && !('mention' in o)))
+  const plain = (await featuredRun('ctrl', ['kits'])).results[0].packet
+  assert.ok((plain.kits ?? []).flatMap(k => k.off_site).every(o => !('route' in o) && !('url' in o) && !('why' in o)), 'never without off_site_routes')
   // An unknown feature name opens nothing.
   const odd = await featuredRun('ctrl', ['something_new'])
   assert.deepEqual(strip(odd.results[0].packet), strip(OFF()))

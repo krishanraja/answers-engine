@@ -185,12 +185,34 @@ test('anthropic: an answer with no search and no citation reads as not searched;
   assert.equal(fromCode.searched, true, 'dynamic filtering can search from code without a web_search block')
 })
 
-test('xai: live search parameters and citations', async () => {
+test('xai: the Responses API with the web_search tool, url_citation annotations and its sources', async () => {
   const x = new XaiClient('k')
-  const { result, calls } = await withFetch([{ status: 200, body: { choices: [{ message: { content: 'grok says' } }], citations: ['https://g.example'] } }], () => x.ask('q'))
-  assert.deepEqual(result, { text: 'grok says', citations: ['https://g.example'], retrieved: ['https://g.example'], searched: true })
-  const quiet = await withFetch([{ status: 200, body: { choices: [{ message: { content: 'memory' } }], usage: { num_sources_used: 0 } } }], () => x.ask('q'))
+  const reply = {
+    output: [
+      { type: 'web_search_call', action: { type: 'search', query: 'q terms' } },
+      { type: 'message', content: [{ type: 'output_text', text: 'grok says', annotations: [
+        { type: 'url_citation', url: 'https://b.example/2', start_index: 30, end_index: 40, title: '2' },
+        { type: 'url_citation', url: 'https://a.example/1', start_index: 3, end_index: 9, title: '1' },
+        { type: 'url_citation', url: 'https://a.example/1', start_index: 50, end_index: 60, title: '1' },
+      ] }] },
+    ],
+    citations: ['https://a.example/1', 'https://c.example/3'],
+    usage: { input_tokens: 900, output_tokens: 120, num_sources_used: 3, num_server_side_tools_used: 2, server_side_tool_usage_details: { web_search_calls: 2 } },
+  }
+  const { result, calls } = await withFetch([{ status: 200, body: reply }], () => x.ask('q'))
+  assert.equal(calls[0].url, 'https://api.x.ai/v1/responses')
+  assert.deepEqual(body(calls[0]).tools, [{ type: 'web_search' }])
+  assert.equal(body(calls[0]).input, 'q')
+  assert.equal(body(calls[0]).model, 'grok-4.7')
+  assert.equal(body(calls[0]).search_parameters, undefined, 'Live Search is retired')
+  assert.equal(result.text, 'grok says')
+  assert.deepEqual(result.citations, ['https://a.example/1', 'https://b.example/2'])
+  assert.deepEqual(result.retrieved, ['https://a.example/1', 'https://b.example/2', 'https://c.example/3'])
+  assert.equal(result.searched, true)
+  assert.deepEqual(result.fan_out, ['q terms'])
+  assert.equal(result.search_calls, 2, 'the billed web search calls, for the meter')
+  const quiet = await withFetch([{ status: 200, body: { output: [{ type: 'message', content: [{ type: 'output_text', text: 'memory', annotations: [] }] }], usage: { input_tokens: 5, output_tokens: 2 } } }], () => x.ask('q'))
   assert.equal(quiet.result.searched, false)
-  assert.deepEqual(body(calls[0]).search_parameters, { mode: 'auto', return_citations: true })
-  assert.equal(body(calls[0]).model, 'grok-4')
+  assert.deepEqual(quiet.result.citations, [])
+  assert.equal(quiet.result.search_calls, 0)
 })

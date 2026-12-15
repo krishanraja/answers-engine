@@ -18,6 +18,14 @@ export const SEARCH_BOTS = ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'
 export const USER_BOTS = ['ChatGPT-User', 'Claude-User', 'Perplexity-User'] as const
 export const BOT_TOKENS = [...SEARCH_BOTS, ...USER_BOTS] as const
 export type BotToken = (typeof BOT_TOKENS)[number]
+/**
+ * The training crawlers, by robots.txt token: informational only. The audit
+ * records no gate on them and never asks a site to open or close to them;
+ * a venture decides that. Google-Extended is a robots.txt token only and
+ * never appears in a request's user agent, so no visit count can carry it.
+ */
+export const TRAINING_BOTS = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot', 'Meta-ExternalAgent', 'Bytespider'] as const
+export type TrainingBot = (typeof TRAINING_BOTS)[number]
 
 export interface RobotsRule { allow: boolean; path: string }
 export interface RobotsGroup { agents: string[]; rules: RobotsRule[] }

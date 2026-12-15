@@ -9,7 +9,7 @@
 import { SOURCE_TYPES, type SourceType } from '../lib/sourceType.js'
 import { EMAIL_RE, EM_DASH_RE, HANDLE_RE } from '../lib/text.js'
 import { mondayOf } from '../lib/week.js'
-import { GAP_CLASSES, HOST_GATES, TARGET_KINDS, type GapClass, type HostGate, type Kit } from './kit.js'
+import { GAP_CLASSES, HOST_GATES, OFF_SITE_ROUTES, OFF_SITE_WHY_MAX, TARGET_KINDS, type GapClass, type HostGate, type Kit } from './kit.js'
 import { PANEL_STATES, SAMPLES_PER_CONTESTED, type Panel, type SampleCounts } from './panel.js'
 import { MENTIONS, type CitedPageRow } from './citedPages.js'
 
@@ -68,8 +68,10 @@ export function inPacket(e: ProbeEngine, open: readonly GatedEngine[] = []): boo
  *                  readings for the page a kit targets or a venture shipped
  *   cited_pages    cited_pages[]: the venture's cited-pages sheet, and a
  *                  kit's off_site mention and mention_ok
+ *   off_site_routes  a kit's off_site url, route and why (Ruling, Krish,
+ *                  2026-12-15): the page cited, how it can carry us, and why
  */
-export const PACKET_FEATURES = ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'engine_gemini', 'outcome', 'cited_pages'] as const
+export const PACKET_FEATURES = ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'engine_gemini', 'outcome', 'cited_pages', 'off_site_routes'] as const
 export type PacketFeature = (typeof PACKET_FEATURES)[number]
 
 /** The packet features a context lists that this engine knows, each once. Absent or misshapen: none. */
@@ -509,12 +511,15 @@ function checkKit(c: Checker, path: string, v: unknown, queryIds: ReadonlySet<st
   })
   if (c.arr(`${path}.off_site`, v.off_site, { max: 5 })) v.off_site.forEach((o, i) => {
     const p = `${path}.off_site[${i}]`
-    if (!c.obj(p, o, ['host', 'source_type', 'engines'], c.has('cited_pages') ? ['mention', 'mention_ok'] : [])) return
+    if (!c.obj(p, o, ['host', 'source_type', 'engines'], [...(c.has('cited_pages') ? ['mention', 'mention_ok'] : []), ...(c.has('off_site_routes') ? ['url', 'route', 'why'] : [])])) return
     c.str(`${p}.host`, o.host, { min: 1, max: 120 })
     c.oneOf(`${p}.source_type`, o.source_type, SOURCE_TYPES)
     if (c.arr(`${p}.engines`, o.engines, { max: 8 })) o.engines.forEach((e, j) => c.oneOf(`${p}.engines[${j}]`, e, c.engines))
     if ('mention' in o) c.oneOf(`${p}.mention`, o.mention, MENTIONS)
     if ('mention_ok' in o && o.mention_ok !== null) c.bool(`${p}.mention_ok`, o.mention_ok)
+    if ('url' in o && o.url !== null) c.str(`${p}.url`, o.url, { min: 1, max: 500 })
+    if ('route' in o) c.oneOf(`${p}.route`, o.route, OFF_SITE_ROUTES)
+    if ('why' in o) c.str(`${p}.why`, o.why, { min: 1, max: OFF_SITE_WHY_MAX })
   })
   if (c.obj(`${path}.verify`, v.verify, ['engines', 'samples', 'success', 'recheck', 'baseline'])) {
     const vf = v.verify

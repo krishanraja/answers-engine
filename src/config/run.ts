@@ -86,26 +86,39 @@ export function resolveClaudeLane(env: NodeJS.ProcessEnv, weekStart: string): La
 }
 
 /**
- * The research run's spend ceiling (Ruling, Krish, 2026-11-14: a per-run cap
- * of $25 to $30 for the 22 November run; $30, Ruling, Krish, 2026-11-14).
- * DEFAULT_MAX_USD_PER_RUN is the cap
- * when the repository variable AEO_MAX_USD_PER_RUN is unset; the variable may
- * lower it or raise it, and nothing (the variable, a dispatch's cap_usd, a
- * --cap-usd flag, a Ledger) lifts one run above HARD_MAX_USD_PER_RUN. The
- * workflow clamps to the same number (aeo-weekly.yml, tests/run-cap.test.ts).
+ * The fortnight's spend ceiling (Ruling, Krish, 2026-11-14: a per-run cap of
+ * $25 to $30; $30). HARD_MAX_USD_PER_RUN is that fortnight's 30 USD of
+ * estimates. Since Ruling (Krish, 2026-12-15), daily checks on close buyer
+ * questions run inside the same 30 USD: each may spend at most
+ * DAILY_CLOSE_MAX_USD, CLOSE_CHECKS_PER_FORTNIGHT of them a fortnight, so the
+ * research run itself is held to RESEARCH_HARD_MAX_USD (30 - 14 x 0.50 = 23)
+ * and research plus every daily check stays at or under 30 by construction
+ * (check:config proves the sum).
+ *
+ * DEFAULT_MAX_USD_PER_RUN is the research run's cap when the repository
+ * variable AEO_MAX_USD_PER_RUN is unset; the variable may lower it or raise
+ * it, and nothing (the variable, a dispatch's cap_usd, a --cap-usd flag, a
+ * Ledger) lifts one run above RESEARCH_HARD_MAX_USD. The workflow clamps to
+ * the same number (aeo-weekly.yml, tests/run-cap.test.ts).
  */
-export const DEFAULT_MAX_USD_PER_RUN = 30
 export const HARD_MAX_USD_PER_RUN = 30
+/** The most one daily close-question check may spend (src/pipeline/close.ts). */
+export const DAILY_CLOSE_MAX_USD = 0.5
+/** Daily close checks a fortnight can hold: one a day. */
+export const CLOSE_CHECKS_PER_FORTNIGHT = 14
+/** The research run's own hard ceiling: the fortnight's 30 less fourteen daily checks at their most. */
+export const RESEARCH_HARD_MAX_USD = HARD_MAX_USD_PER_RUN - CLOSE_CHECKS_PER_FORTNIGHT * DAILY_CLOSE_MAX_USD
+export const DEFAULT_MAX_USD_PER_RUN = RESEARCH_HARD_MAX_USD
 
-/** AEO_MAX_USD_PER_RUN read: a positive number, else the default, never above the hard ceiling. */
+/** AEO_MAX_USD_PER_RUN read: a positive number, else the default, never above the research run's hard ceiling. */
 export function runCapUsd(raw: string | undefined): number {
   const n = Number(raw)
-  return Math.min(n > 0 ? n : DEFAULT_MAX_USD_PER_RUN, HARD_MAX_USD_PER_RUN)
+  return Math.min(n > 0 ? n : DEFAULT_MAX_USD_PER_RUN, RESEARCH_HARD_MAX_USD)
 }
 
 /** One subject job's share of a run's cap, floored to the cent so the shares never add up past the run's cap. */
 export function perSubjectCapUsd(totalUsd: number, subjects: number): number {
-  const total = Math.min(totalUsd, HARD_MAX_USD_PER_RUN)
+  const total = Math.min(totalUsd, RESEARCH_HARD_MAX_USD)
   return Math.floor((total / Math.max(1, subjects)) * 100) / 100
 }
 
@@ -160,7 +173,7 @@ export const CAPS = {
   CLAUDE_API_SEARCH_MAX_USES: 2,
   MAX_CITATIONS: 8,
   ANSWER_SNAPSHOT_CHARS: 1800,
-  /** Spend ceiling for one run, all subjects: AEO_MAX_USD_PER_RUN, else 30, never above HARD_MAX_USD_PER_RUN. */
+  /** Spend ceiling for one research run, all subjects: AEO_MAX_USD_PER_RUN, else 23, never above RESEARCH_HARD_MAX_USD. */
   MAX_USD_PER_RUN: runCapUsd(process.env.AEO_MAX_USD_PER_RUN),
   /**
    * Transcript window: the last fourteen days ending now. The research runs
@@ -196,6 +209,13 @@ export const CAPS = {
   SITE_MAX_PAGES_PER_HOST: 25,
   SITE_MAX_SITEMAPS_PER_HOST: 8,
   SITE_MAX_SITEMAP_URLS_PER_HOST: 200,
+  /**
+   * The Markdown copies (src/pipeline/15-site.ts): /llms.txt once a host, and
+   * at most this many pages' Markdown mirrors a host, read after the pages so
+   * page coverage is never reduced. Pages, robots.txt, sitemaps, llms.txt and
+   * mirrors together fit inside SITE_MAX_REQUESTS_PER_HOST (check:config).
+   */
+  SITE_MAX_MIRRORS_PER_HOST: 5,
   /** The pages cited first for our questions (src/pipeline/45-pages.ts): per subject, and per host. Never their links. */
   THIRD_PARTY_MAX_PAGES_PER_SUBJECT: 15,
   THIRD_PARTY_MAX_PAGES_PER_HOST: 3,
@@ -231,7 +251,9 @@ export const MODELS = {
   anthropic: 'claude-sonnet-5',
   openai: 'gpt-5',
   perplexity: 'sonar',
-  xai: 'grok-4',
+  // The xAI Responses API with the web_search tool (src/clients/xai.ts); the
+  // flagship slug on docs.grok.com's models page, read 2026-12-15.
+  xai: 'grok-4.7',
   // Gemini API generateContent with google_search grounding (src/clients/gemini.ts).
   gemini: 'gemini-3.6-flash',
 } as const
@@ -275,7 +297,12 @@ export const PRICE_USD_PER_CALL: Record<CostKind, number> = {
   // Raised to 0.15 on 2026-11-14, above what the meter read for the paid
   // rehearsal's API probes (tokens and two searches).
   claude: 0.15,
-  grok: 0.05,
+  // Raised from 0.05 on 2026-12-15 with the move to the Responses API: xAI's
+  // pricing page (read that day) lists grok-4.7 at 2 USD a million input
+  // tokens and 6 a million output, and web search at 5 USD a thousand calls.
+  // A probe that searches two or three times and reads its results as input
+  // tokens is expected under 0.06; the estimate takes 0.08 until a ledger reads it.
+  grok: 0.08,
   // A Gemini probe's tokens; its grounding searches are inside the free tier
   // (CAPS.GEMINI_MAX_QUERIES_PER_JOB keeps them there). A small estimate, so
   // the cap still counts the calls.

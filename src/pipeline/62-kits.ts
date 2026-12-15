@@ -29,7 +29,7 @@ import { CLEAN, normaliseQuery, scrubPII, tokensOf } from '../lib/text.js'
 import { isHeld, ownerRepoOf, type SubjectsConfig } from '../config/subjects.js'
 import type { ProbeDetail } from '../lib/probeDetail.js'
 import type { ContextSubject } from '../schema/context.js'
-import type { CitedFeatures, Kit, KitBeat, KitCandidate, KitOffSite, KitSiteFix, KitTarget, TargetKind } from '../schema/kit.js'
+import { withRoute, type CitedFeatures, type Kit, type KitBeat, type KitCandidate, type KitOffSite, type KitSiteFix, type KitTarget, type TargetKind } from '../schema/kit.js'
 import type { PacketQuery } from '../schema/packet.js'
 import { auditHosts, failedGates, SERVER_RENDERED_MIN_WORDS, type AuditPage, type SiteAudit } from './15-site.js'
 import type { ProbeEvidence } from './40-probe.js'
@@ -67,6 +67,9 @@ const HOST_FIX: Record<string, string> = {
   sitemap_present: 'Publish a sitemap at /sitemap.xml and name it in robots.txt.',
 }
 
+/** The host fix when /llms.txt answers 4xx. */
+export const LLMS_TXT_FIX = 'Publish /llms.txt listing the answer pages, each HTML address with its Markdown copy beside it.'
+
 /** The target page's own checks, each with its fix, from the audit's record of it. */
 export function pageFixes(p: AuditPage): Array<{ gate: string; fix: string }> {
   const out: Array<{ gate: string; fix: string }> = []
@@ -78,6 +81,12 @@ export function pageFixes(p: AuditPage): Array<{ gate: string; fix: string }> {
   // Only with evidence of a script-filled shell: a short page served whole is short, not client-rendered.
   if (p.client_rendered) out.push({ gate: 'page_server_rendered', fix: `Render the page on the server: its HTML is a shell a script fills in, and ${p.words} words reach a fetcher that runs no script.` })
   if (!p.date_published && !p.date_modified) out.push({ gate: 'page_dated', fix: 'Date the page: datePublished and dateModified in JSON-LD, and a visible date.' })
+  // The Markdown copy (Ruling, Krish, 2026-12-15): generated from the same
+  // source as the page, the same words in the same order, never written for bots alone.
+  if (p.markdown_alternate === 'missing') out.push({ gate: 'page_markdown_alternate', fix: 'Serve a Markdown copy of the page at its .md address, generated from the same source, and link it from the page with <link rel="alternate" type="text/markdown">.' })
+  if (p.markdown_alternate === 'unreadable') out.push({ gate: 'page_markdown_alternate', fix: 'Make the page\'s Markdown copy readable: on the same host, open to robots.txt, answering 200 as text/markdown.' })
+  if (p.markdown_alternate === 'words_differ') out.push({ gate: 'page_markdown_same_words', fix: 'Regenerate the Markdown copy from the page\'s own source: it must carry the same words as the page people see, in the same order.' })
+  if (p.in_llms_txt === false) out.push({ gate: 'page_in_llms_txt', fix: 'List the page in /llms.txt, its HTML address with its Markdown copy beside it.' })
   return out
 }
 
@@ -123,9 +132,14 @@ export function h2sFrom(question: string, evidence: readonly ProbeEvidence[], ne
   return out
 }
 
-/** Up to five third-party hosts cited for the question, on any engine, where we are not: their type and the engines citing them. A competitor's own page (vendor) is not a place to be. */
+/**
+ * Up to five third-party hosts cited for the question, on any engine, where
+ * we are not: their type, the engines citing them, the page on each cited
+ * highest (url), and its route and why (withRoute). A competitor's own page
+ * (vendor) is not a place to be.
+ */
 export function offSiteFrom(evidence: readonly ProbeEvidence[], domains: readonly string[]): KitOffSite[] {
-  const byHost = new Map<string, { type: SourceType; engines: Set<string>; best: number; order: number }>()
+  const byHost = new Map<string, { type: SourceType; engines: Set<string>; best: number; order: number; url: string }>()
   let order = 0
   for (const ev of evidence) {
     for (const [i, raw] of ev.citations.entries()) {
@@ -134,9 +148,9 @@ export function offSiteFrom(evidence: readonly ProbeEvidence[], domains: readonl
       if (!url) continue
       const host = hostOf(url)
       if (!host) continue
-      const row = byHost.get(host) ?? { type: classifySource(url), engines: new Set<string>(), best: i + 1, order: order++ }
+      const row = byHost.get(host) ?? { type: classifySource(url), engines: new Set<string>(), best: i + 1, order: order++, url }
       row.engines.add(ev.engine)
-      row.best = Math.min(row.best, i + 1)
+      if (i + 1 < row.best) { row.best = i + 1; row.url = url }
       byHost.set(host, row)
     }
   }
@@ -144,7 +158,7 @@ export function offSiteFrom(evidence: readonly ProbeEvidence[], domains: readonl
     .filter(([, r]) => r.type !== 'vendor')
     .sort((a, b) => b[1].engines.size - a[1].engines.size || a[1].best - b[1].best || a[1].order - b[1].order)
     .slice(0, OFF_SITE_MAX)
-    .map(([host, r]) => ({ host, source_type: r.type, engines: [...r.engines] }))
+    .map(([host, r]) => withRoute({ host, source_type: r.type, engines: [...r.engines], url: r.url.slice(0, 500) }))
 }
 
 export interface KitInput {
@@ -209,7 +223,11 @@ export function buildKits(i: KitInput): Kit[] {
   const neverSay = i.subject.never_say ?? []
   const hosts = auditHosts(i.domains)
   const ourHost = i.audit.hosts[0]?.host ?? hosts[0] ?? null
-  const hostFixes: KitSiteFix[] = i.audit.hosts.flatMap(h => h.gates.filter(g => !g.pass).map(g => ({ gate: g.gate, host: h.host, url: null, fix: HOST_FIX[g.gate] ?? g.detail, owner_repo: ownerRepoOf(product, i.config, h.host) })))
+  const hostFixes: KitSiteFix[] = i.audit.hosts.flatMap(h => [
+    ...h.gates.filter(g => !g.pass).map(g => ({ gate: g.gate, host: h.host, url: null, fix: HOST_FIX[g.gate] ?? g.detail, owner_repo: ownerRepoOf(product, i.config, h.host) })),
+    // A free-string site fix, never a host gate: the packet's host gate list is closed.
+    ...(h.llms_txt === 'missing' ? [{ gate: 'llms_txt_present', host: h.host, url: null, fix: LLMS_TXT_FIX, owner_repo: ownerRepoOf(product, i.config, h.host) }] : []),
+  ])
   const kits: Kit[] = []
   for (const q of i.queries) {
     const d = i.diagnoses.get(q.query_id)
@@ -300,12 +318,18 @@ export function renderKit(k: Kit): string {
   if (k.h2s.length) lines.push('', 'Sections (H2s), from the searches the assistants ran:', ...k.h2s.map(h => `- ${h}`))
   if (k.beat.length) lines.push('', 'Pages to beat (cited first today):', ...k.beat.map((b, n) => `${n + 1}. ${b.url ?? `a page on ${b.host}`} (${b.host}, ${b.features.source_type}; ${b.engine} position ${b.position}): ${featureLine(b.features)}`))
   if (k.site_fixes.length) lines.push('', 'Site fixes:', ...k.site_fixes.map(f => `- [${f.gate}] ${f.url ?? f.host}: ${f.fix}${f.owner_repo ? ` Ships in ${f.owner_repo}.` : ''}`))
-  if (k.off_site.length) lines.push('', 'Off site, where the assistants look and we are absent:', ...k.off_site.map(o => `- ${o.host} (${o.source_type}), cited by ${o.engines.join(', ')}${offSiteMention(o)}`))
+  if (k.off_site.length) lines.push('', 'Off site, where the assistants look and we are absent:', ...k.off_site.map(o => `- ${o.host} (${o.source_type}), cited by ${o.engines.join(', ')}${offSiteMention(o)}${offSiteRouteLine(o)}`))
   lines.push('', `Verify: at the ${k.verify.recheck}, ask ${k.verify.engines.join(', ')} ${k.verify.samples} times each. Success: ${k.verify.success}. Baseline: ${k.verify.baseline}.`)
   if (k.evidence.length) lines.push('', 'Evidence:', ...k.evidence.map(e => `- ${e}`))
   lines.push('', 'AEO ships nothing. The product\'s build session or its growth engine ships this kit, and the next research run checks it.')
   const text = lines.join('\n').replace(/\u2014|\u2013/g, ',')
   return text.length <= PAYLOAD_MAX ? text : `${text.slice(0, PAYLOAD_MAX - 20).replace(/\n[^\n]*$/, '')}\n(cut to fit)`
+}
+
+/** The off-site route for the kit's text: the route, the page and why. Prepared up to the send; nothing is drafted or sent. */
+function offSiteRouteLine(o: KitOffSite): string {
+  if (!o.route) return ''
+  return `. Route: ${o.route}${o.url ? `, page ${o.url}` : ''} (${o.why ?? ''})`
 }
 
 /** What the cited-pages sheet says of an off-site place, for the kit's text: already mentioned (skip), refresh needed, or not yet. */
@@ -317,14 +341,14 @@ function offSiteMention(o: KitOffSite): string {
 }
 
 /**
- * A kit with one more evidence line (an outcome reading, src/pipeline/63-outcomes.ts),
- * cleaned like the rest; the line takes the last place when the evidence is full.
+ * A kit with more evidence lines (an outcome reading and an AI crawler
+ * reading, src/pipeline/63-outcomes.ts), cleaned like the rest; the new lines
+ * take the last places when the evidence is full, so none of them is lost.
  */
-export function withEvidence(k: Kit, line: string | null, neverSay: readonly string[] = []): Kit {
-  if (!line) return k
-  const clean = cleanLine(line, 200, neverSay)
-  if (!clean) return k
-  return { ...k, evidence: [...k.evidence.slice(0, EVIDENCE_MAX - 1), clean] }
+export function withEvidence(k: Kit, line: string | null | ReadonlyArray<string | null>, neverSay: readonly string[] = []): Kit {
+  const lines = (Array.isArray(line) ? line : [line]).filter((l): l is string => !!l).map(l => cleanLine(l, 200, neverSay)).filter(Boolean).slice(0, EVIDENCE_MAX)
+  if (!lines.length) return k
+  return { ...k, evidence: [...k.evidence.slice(0, EVIDENCE_MAX - lines.length), ...lines] }
 }
 
 export function kitCandidate(k: Kit): KitCandidate {

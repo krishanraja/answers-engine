@@ -33,6 +33,12 @@ export const SYNTHETIC_SIGNALS = {
     { landing_page: 'https://ctrl.mindmake.co/answers/personal-ai-writing-style', source: 'perplexity.ai', sessions: 2, date: '2026-09-11', via: 'clarity' },
     { landing_page: '/answers/personal-ai-writing-style', source: 'chatgpt.com', sessions: 9, date: '2026-07-01', via: 'ga4' },
   ],
+  // AI crawler visit counts (Ruling, Krish, 2026-12-15): one kit target fetched, the other never while its host is.
+  ai_crawlers: [
+    { bot: 'gptbot', page: 'https://ctrl.mindmake.co/answers/personal-ai-writing-style', hits: 6, from: '2026-08-17', to: '2026-09-13' },
+    { bot: 'claude-user', page: 'https://ctrl.mindmake.co/answers/personal-ai-writing-style', hits: 2, from: '2026-08-17', to: '2026-09-13' },
+    { bot: 'perplexitybot', page: 'https://ctrl.mindmake.co/pricing', hits: 4, from: '2026-08-17', to: '2026-09-13' },
+  ],
 }
 
 class FeaturedContext extends OfflineControlCenter {

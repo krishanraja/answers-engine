@@ -64,6 +64,8 @@ Read on 2026-11-12 from the reports Control Center holds (a read-only query; the
 
 - [x] **Step 10.** Make the 22 November run a proof, not a first attempt (fleet integration audit, 2026-11-14). Done 2026-11-14: the rehearsal (README, "The rehearsal"; `aeo-rehearsal.yml`, free) proved production's context lists all 12 features and production's ingest accepts the full-feature and v1 packets, with no row written (read back: zero probes, queries, digests and cited pages under the synthetic id); a dry AEO weekly dispatch with `cap_usd` is the paid one-subject rehearsal and runs only on Krish's yes. In the same pass the Claude probes keep the API behind the subscription by default (aeo-1), the meter rows carry each provider's billed search calls (ai-cost-6), and Gemini counts in the share only on Krish's ruling (aeo-8). Nothing in the daily report changes; the research report of 22 November is the first to show them.
 
+- [x] **Step 11.** Ruling (Krish, 2026-12-15): Markdown copies and llms.txt with the page's own words, AI crawler visit counts, daily checks on close buyer questions inside the fortnight's 30 USD, off-site citation routes up to the send, and Grok. Built 2026-12-15 and tested offline (README, "The site reader", "The daily close check"; docs/BUILD-LOG.md, 2026-12-15). Live once Krish sets `AEO_CLOSE_CHECK` to `on` and `XAI_API_KEY`, and Control Center lists `off_site_routes` and serves `ai_crawlers`.
+
 ## Checks
 
 `npm test`, `npm run typecheck`, `npm run check:config`. The daily workflow must keep holding no paid key.

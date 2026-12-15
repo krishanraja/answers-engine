@@ -45,7 +45,7 @@ test('404 unknown_subject is accepted; 400 lists the errors; 200 is unexpected',
 
 test('a dry rehearsal sends the copy, never the real subject, and writes nothing', async () => {
   const cc = ingest('unknown_subject')
-  const r = await ship(cc, packet(), { dry: true, outPath: null, rehearse: true, features: ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'outcome', 'cited_pages'] })
+  const r = await ship(cc, packet(), { dry: true, outPath: null, rehearse: true, features: ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'outcome', 'cited_pages', 'off_site_routes'] })
   assert.equal(r.mode, 'held')
   assert.equal(r.rehearsal, 'accepted')
   assert.equal(cc.sent.length, 1)
@@ -53,14 +53,14 @@ test('a dry rehearsal sends the copy, never the real subject, and writes nothing
 })
 
 test('a rejected or unexpected rehearsal fails the run', async () => {
-  const features = ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'outcome', 'cited_pages']
+  const features = ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'outcome', 'cited_pages', 'off_site_routes']
   await assert.rejects(ship(ingest('invalid'), packet(), { dry: true, outPath: null, rehearse: true, features }), /rehearsal: ingest rejected ctrl/)
   await assert.rejects(ship(ingest('ok'), packet(), { dry: true, outPath: null, rehearse: true, features }), /rehearsal: unexpected ingest answer/)
 })
 
 test('without --rehearse a dry run sends nothing', async () => {
   const cc = ingest('unknown_subject')
-  await ship(cc, packet(), { dry: true, outPath: null, features: ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'outcome', 'cited_pages'] })
+  await ship(cc, packet(), { dry: true, outPath: null, features: ['probe_detail', 'name_mentions', 'samples', 'panel', 'diagnosis', 'kits', 'site', 'run_kind', 'outcome', 'cited_pages', 'off_site_routes'] })
   assert.equal(cc.sent.length, 0)
 })
 

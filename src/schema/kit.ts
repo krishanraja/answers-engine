@@ -55,7 +55,75 @@ export interface KitBeat { url: string | null; host: string; engine: string; pos
  * already mention the venture, so its engine skips one that does; in the
  * packet only when Control Center lists the cited_pages feature.
  */
-export interface KitOffSite { host: string; source_type: SourceType; engines: string[]; mention?: Mention; mention_ok?: boolean | null }
+export interface KitOffSite {
+  host: string
+  source_type: SourceType
+  engines: string[]
+  mention?: Mention
+  mention_ok?: boolean | null
+  /**
+   * The off-site route (Ruling, Krish, 2026-12-15), in the packet only when
+   * Control Center lists the off_site_routes feature: the page on this host
+   * cited highest for the question (null when it cannot be carried), the
+   * route to it (offSiteRoute), and why, in one deterministic line. No
+   * contact is found and nothing is drafted: the route is prepared up to the
+   * send, which stays Krish's.
+   */
+  url?: string | null
+  route?: OffSiteRoute
+  why?: string
+}
+
+/** How a lost question's third-party page can carry us: the packet's off_site route enum. */
+export const OFF_SITE_ROUTES = ['comparison_inclusion', 'listing', 'guest_piece', 'correction', 'answer_thread', 'none'] as const
+export type OffSiteRoute = (typeof OFF_SITE_ROUTES)[number]
+export const OFF_SITE_WHY_MAX = 200
+
+/**
+ * The route for an off-site place, by a fixed table and in this order: a
+ * competitor's own page (vendor) is never a place to be (none); a page that
+ * mentions us with a phrase a brand check forbids asks for a correction; a
+ * page that already links to us needs nothing (none); a listicle (a ranked
+ * list or a comparison) asks for inclusion; a directory or a review site for
+ * a listing; news or a reference for a guest piece; a forum for an answer in
+ * the thread; anything else (video, unknown) has no route. Pure.
+ */
+export function offSiteRoute(o: Pick<KitOffSite, 'source_type' | 'mention' | 'mention_ok'>): OffSiteRoute {
+  if (o.source_type === 'vendor') return 'none'
+  if (o.mention_ok === false) return 'correction'
+  if (o.mention === 'link') return 'none'
+  switch (o.source_type) {
+    case 'listicle': return 'comparison_inclusion'
+    case 'directory': case 'review': return 'listing'
+    case 'news': case 'reference': return 'guest_piece'
+    case 'forum': return 'answer_thread'
+    default: return 'none'
+  }
+}
+
+const ROUTE_REASON: Record<OffSiteRoute, string> = {
+  comparison_inclusion: 'a ranked list or comparison: ask to be included',
+  listing: 'a directory or review site: be listed there',
+  guest_piece: 'an editorial or reference source: offer a piece or a sourced fact',
+  correction: 'it mentions us with a phrase a brand check forbids: ask for a correction',
+  answer_thread: 'a discussion thread: answer the question in it, in the open',
+  none: 'no route',
+}
+
+/** Why, in one deterministic line of at most OFF_SITE_WHY_MAX characters. Pure. */
+export function offSiteWhy(o: Pick<KitOffSite, 'source_type' | 'engines' | 'mention' | 'mention_ok'>, route: OffSiteRoute): string {
+  const reason = route !== 'none' ? ROUTE_REASON[route]
+    : o.source_type === 'vendor' ? 'a competitor\'s own page: out-argue it on our own pages'
+      : o.mention === 'link' && o.mention_ok !== false ? 'it already links to us: nothing to do'
+        : 'no route for this kind of page'
+  return `${o.source_type} page cited by ${o.engines.join(', ') || 'no engine'}; ${reason}`.slice(0, OFF_SITE_WHY_MAX)
+}
+
+/** An off-site place with its route and why worked out from what is known of it now. Pure. */
+export function withRoute(o: KitOffSite): KitOffSite {
+  const route = offSiteRoute(o)
+  return { ...o, route, why: offSiteWhy(o, route) }
+}
 
 /** A win kit (src/pipeline/62-kits.ts), the shape the packet's `kits[]` carries. */
 export interface Kit {
