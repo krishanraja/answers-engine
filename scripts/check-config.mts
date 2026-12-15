@@ -189,15 +189,16 @@ try {
   failures.push(`${exaWorkflow} is missing`)
 }
 
-// The daily close check's wall (src/pipeline/close.ts): it runs only when
-// Krish has set AEO_CLOSE_CHECK to on, shares the research run's concurrency
+// The daily close check's wall (src/pipeline/close.ts): it runs every day
+// unless AEO_CLOSE_CHECK is off (on by default since Krish switched it on,
+// Ruling, Krish, 2026-12-15), shares the research run's concurrency
 // group, runs the close mode at most at DAILY_CLOSE_MAX_USD, is contents:
 // read, holds no Anthropic API key (no model call and no API lane), and is
 // not the key-free directive workflow.
 const closeWorkflow = '.github/workflows/aeo-close-daily.yml'
 try {
   const wf = readFileSync(closeWorkflow, 'utf8')
-  if (!/if:\s*\$\{\{\s*vars\.AEO_CLOSE_CHECK\s*==\s*'on'\s*\}\}/.test(wf)) failures.push(`${closeWorkflow} must run only when vars.AEO_CLOSE_CHECK is 'on'`)
+  if (!/if:\s*\$\{\{\s*vars\.AEO_CLOSE_CHECK\s*!=\s*'off'\s*\}\}/.test(wf)) failures.push(`${closeWorkflow} must run unless vars.AEO_CLOSE_CHECK is 'off'`)
   if (!/concurrency:\s*\n\s*group:\s*aeo-weekly\s*\n/.test(wf)) failures.push(`${closeWorkflow} must share the aeo-weekly concurrency group`)
   if (!/permissions:\s*\n\s*contents:\s*read/.test(wf)) failures.push(`${closeWorkflow} must be contents: read`)
   const cron = wf.match(/cron:\s*'([^']+)'/)?.[1] ?? ''
@@ -287,4 +288,4 @@ if (failures.length) {
   for (const f of failures) console.error(`- ${f}`)
   process.exit(1)
 }
-console.log(`check:config passed: engines ${ENGINES.join(', ')}; caps positive; subscription kinds at 0; Gemini inside its free tier on one attempt a job; childEnv an allowlist; ${ownDomainsFile} and ${subjectsFile} valid; the site reader fetches only (no browser package, redirect manual, a budget, an honest User-Agent); no em dash in src/, docs/ or config/; no permission-skipping flag and no search key in src/ or the workflows; the directive workflow holds no paid key or token; the research workflow uploads no packet, reads our hosts once in its site job, pins the CLI and runs it on the Node it needs; the verify lane is capped at ${CAPS.VERIFY_MAX_USD} dollars (at most 5), runs once and names no secret the research job does not hold; research ${RESEARCH_HARD_MAX_USD} plus ${CLOSE_CHECKS_PER_FORTNIGHT} daily close checks at ${DAILY_CLOSE_MAX_USD} stay inside ${HARD_MAX_USD_PER_RUN}, and the close workflow is gated on AEO_CLOSE_CHECK.`)
+console.log(`check:config passed: engines ${ENGINES.join(', ')}; caps positive; subscription kinds at 0; Gemini inside its free tier on one attempt a job; childEnv an allowlist; ${ownDomainsFile} and ${subjectsFile} valid; the site reader fetches only (no browser package, redirect manual, a budget, an honest User-Agent); no em dash in src/, docs/ or config/; no permission-skipping flag and no search key in src/ or the workflows; the directive workflow holds no paid key or token; the research workflow uploads no packet, reads our hosts once in its site job, pins the CLI and runs it on the Node it needs; the verify lane is capped at ${CAPS.VERIFY_MAX_USD} dollars (at most 5), runs once and names no secret the research job does not hold; research ${RESEARCH_HARD_MAX_USD} plus ${CLOSE_CHECKS_PER_FORTNIGHT} daily close checks at ${DAILY_CLOSE_MAX_USD} stay inside ${HARD_MAX_USD_PER_RUN}, and the close workflow runs unless AEO_CLOSE_CHECK is off.`)

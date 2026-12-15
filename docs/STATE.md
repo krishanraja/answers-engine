@@ -89,7 +89,7 @@ GET-GOING Steps 1 and 9, and the part of the North Star that says "the week each
 Ruling (Krish, 2026-12-15): Markdown copies and llms.txt carrying the same words as the live page, AI crawler visit counts, daily checks on close buyer questions inside the fortnight's 30 USD, off-site citation routes prepared up to the send, and Grok. Built and tested offline with synthetic fixtures only (`tests/markdown-mirror.test.ts`, `tests/close.test.ts`, `tests/off-site-routes.test.ts`, `tests/crawlers.test.ts`, `tests/clients.test.ts`); none has run live.
 
 - The research run's hard ceiling is 23 USD (`RESEARCH_HARD_MAX_USD`), the fortnight's 30 less fourteen daily close checks at 0.50; a variable set to 30 is clamped to 23.
-- The daily close check runs only when the repository variable `AEO_CLOSE_CHECK` is `on`; until then it is built and idle.
+- The daily close check runs every day unless the repository variable `AEO_CLOSE_CHECK` is `off` (Ruling, Krish, 2026-12-15: switched on, on by default); no live run of it is recorded here yet.
 - `off_site_routes` reaches a packet only once Control Center lists it in `packet_features`; `ai_crawlers` is read only once Control Center serves it.
 - Grok on the Responses API (`grok-4.7`) is unproven: `XAI_API_KEY` is still unset, so no live answer has been read.
 
@@ -111,8 +111,7 @@ Ruling (Krish, 2026-12-15): Markdown copies and llms.txt carrying the same words
 
 ## Waiting
 
-- Repository secrets. Set, because the live runs could not have done what they did without them: `AEO_ENGINE_SECRET`, `CONTROL_CENTER_ENGINE_TOKEN` and the variable `CONTROL_CENTER_URL` (packets posted, reports delivered; since 2026-11-14 the only home of that URL, and the secret of the same name, no longer read, is Krish's to delete), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `PERPLEXITY_API_KEY` (each answered probes), `CLAUDE_CODE_OAUTH_TOKEN` (the steward, and from 2026-11-13 the research job's Claude probes; the research workflow passes it). Not set: `XAI_API_KEY` (Grok not asked; the client is on the Responses API since 2026-12-15), the variable `AEO_CLOSE_CHECK` (the daily close check idle), and `GEMINI_API_KEY` (new and optional; Gemini is not asked until Krish adds it). Unset as far as this repository can tell: the variable `AEO_CLAUDE_LANE` (empty means the dated default). Unknown: `EXA_API_KEY`, which no code reads yet, and the variable `AEO_MAX_USD_PER_RUN`, either unset or 25.
-- A target for `queries_cited_first`, which only Krish sets (`docs/GET-GOING.md`, Step 3).
+- Repository secrets. Set, because the live runs could not have done what they did without them: `AEO_ENGINE_SECRET`, `CONTROL_CENTER_ENGINE_TOKEN` and the variable `CONTROL_CENTER_URL` (packets posted, reports delivered; since 2026-11-14 the only home of that URL, and the secret of the same name, no longer read, is Krish's to delete), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `PERPLEXITY_API_KEY` (each answered probes), `CLAUDE_CODE_OAUTH_TOKEN` (the steward, and from 2026-11-13 the research job's Claude probes; the research workflow passes it). Not set: `XAI_API_KEY` (Grok not asked; the client is on the Responses API since 2026-12-15), the variable `AEO_CLOSE_CHECK` (unset means the daily close check runs; `off` stops it), and `GEMINI_API_KEY` (new and optional; Gemini is not asked until Krish adds it). Unset as far as this repository can tell: the variable `AEO_CLAUDE_LANE` (empty means the dated default). Unknown: `EXA_API_KEY`, which no code reads yet, and the variable `AEO_MAX_USD_PER_RUN`, either unset or 25.
 
 ## Known limits
 
