@@ -32,7 +32,7 @@ Krish reads the digest on Monday and acts the same week. The packet answers, per
 - **Contract.** `docs/packet.schema.json` is identical to Control Center's copy; the validator here also carries the rules Control Center enforces beyond the schema (a venture names its product slug, a Monday `week_start`, empty themes unless the status is ok, unique query ids).
 - **Aim.** `docs/NORTH_STAR.md` (Krish, 2026-10-18): by January 2027, Mindmake and its products are cited first on the buyer questions the ventures answer, and the engine can show the week each one was won. Not reached. The denominator is the questions asked that fortnight (1 of 100 = 1% on 8 Nov, recorded there); Control Center measures the share.
 - **Growth engine protocol and autonomy.** Registered as `aeo-engine` on 2026-10-18; a daily `cc-growth-directive` workflow and one report per research run. Ruled 2026-10-19: the engine proposes a plan, Krish approves, it builds up to go-live, and it goes live only on his approved go-live decision. The copy in `docs/control-center/` is Control Center's protocol bundle 1.38.0, copied byte for byte (`tests/bundle.test.ts` checks every file's sha256; version read from `bundle.json` 2026-11-17, bundle unchanged since per the 2026-12-02 digest); an instruction from Krish is acked `blocked` with when the research will reach it and is never an approval.
-- **Get going.** "Get going" runs the next unticked step of `docs/GET-GOING.md`. Steps 0, 1, 2, 4, 6, 7, 8, 9, 10 and 11 are ticked (1, 2 and 9 built offline 2026-11-13; the 22 November run that would prove them is not recorded here as read); Step 3, a target for `queries_cited_first`, is Krish's and is next.
+- **Get going.** "Get going" runs the next unticked step of `docs/GET-GOING.md`. Steps 0 to 4 and 6 to 11 are ticked (1, 2 and 9 built offline 2026-11-13; the 22 November run that would prove them is not recorded here as read; Step 3 decided 2026-12-15: the target is the North Star's weekly ladder); Step 5 is next.
 - **Spend and housekeeping.** A fortnight can never spend more than 30 USD of estimates (Ruling, Krish, 2026-11-14): since 2026-12-15 the research run is held to 23 (hard max in code, shared with a subject's retry) so fourteen daily close checks at 0.50 fit inside it (Ruling, Krish, 2026-12-15). Every page read asks for HTML only. A weekly branch sweep (Sunday 03:17 UTC) deletes branches already on main (Ruling, Krish, 2026-11-15); its approved-list hand run is off the next step.
 - **Waiting.** `XAI_API_KEY` is unset, so Grok is not asked; `EXA_API_KEY`, which no code reads yet, cannot be read from here (`docs/STATE.md`, Waiting).
 
@@ -50,7 +50,7 @@ Krish reads the digest on Monday and acts the same week. The packet answers, per
 ## What is next and what is waiting on Krish
 
 - Next (2026-12-15): Krish sets the repository variable `AEO_CLOSE_CHECK` to `on` (and `XAI_API_KEY` for Grok), then the first daily close log is read for counts that are not all failed.
-- Waiting on Krish: a target for `queries_cited_first` (`docs/GET-GOING.md`, Step 3); and whether Grok should be asked too, which needs `XAI_API_KEY` set (the live runs ask three assistants).
+- Waiting on Krish: whether Grok should be asked too, which needs `XAI_API_KEY` set (the live runs ask three assistants).
 - North Star check (2026-12-15): holds.
 
 ## Read next

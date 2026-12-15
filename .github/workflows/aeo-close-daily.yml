@@ -11,7 +11,8 @@
 # fourteen daily checks stay inside the fortnight's 30 USD by construction
 # (src/config/run.ts; check:config proves the sum).
 #
-# It runs only when the repository variable AEO_CLOSE_CHECK is `on`. It shares
+# It runs every day unless the repository variable AEO_CLOSE_CHECK is `off`
+# (on by default: Ruling, Krish, 2026-12-15, the check is switched on). It shares
 # the research run's concurrency group, so it never runs beside the research
 # run or a verify run. One attempt: a re-run of the workflow asks nothing
 # (closeMain refuses GITHUB_RUN_ATTEMPT past 1).
@@ -37,7 +38,7 @@ concurrency:
 
 jobs:
   close:
-    if: ${{ vars.AEO_CLOSE_CHECK == 'on' }}
+    if: ${{ vars.AEO_CLOSE_CHECK != 'off' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

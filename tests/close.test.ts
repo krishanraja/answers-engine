@@ -111,10 +111,10 @@ test('end to end, offline: close questions re-asked inside 0.50, a sealed verify
   }
 })
 
-test('the close workflow: daily off the hour, gated on AEO_CLOSE_CHECK, the research run\'s concurrency group, no Anthropic API key', () => {
+test('the close workflow: daily off the hour, on unless AEO_CLOSE_CHECK is off, the research run\'s concurrency group, no Anthropic API key', () => {
   const wf = readFileSync(join(ROOT, '.github', 'workflows', 'aeo-close-daily.yml'), 'utf8')
   assert.match(wf, /cron: '23 13 \* \* \*'/)
-  assert.match(wf, /if: \$\{\{ vars\.AEO_CLOSE_CHECK == 'on' \}\}/)
+  assert.match(wf, /if: \$\{\{ vars\.AEO_CLOSE_CHECK != 'off' \}\}/)
   assert.match(wf, /concurrency:\n {2}group: aeo-weekly\n/)
   assert.match(wf, /--mode close --cap-usd 0\.50/)
   assert.doesNotMatch(wf, /ANTHROPIC_API_KEY|XAI_API_KEY/)

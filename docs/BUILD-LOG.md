@@ -2,6 +2,23 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-15: the close check on by default, and the target is the ladder
+
+Why: Ruling (Krish, 2026-12-15): "do all the rest", approving the open
+AI-answers decisions. Two of them were this engine's. The daily close-question
+check is switched on, and the target for `queries_cited_first` is the North
+Star's own weekly ladder (linear to 50 percent by 2027-01-25), read live by
+Control Center.
+
+- `.github/workflows/aeo-close-daily.yml` now runs unless the repository
+  variable `AEO_CLOSE_CHECK` is `off`, so it is on with no variable set.
+  Without this, the check stayed idle until a variable he never had to set.
+  `check:config` and `tests/close.test.ts` assert the new gate; the money wall
+  is unchanged (0.50 USD a day, the research run held to 23, 30 a fortnight).
+- `docs/GET-GOING.md` Step 3 is ticked with no code change: the engine keeps no
+  target of its own, and Control Center's directive already takes the target
+  from `docs/NORTH_STAR.md`, so no fixed number is written here.
+
 ## 2026-12-15: Markdown copies, AI crawler counts, daily close checks, off-site routes and Grok
 
 Why: Ruling (Krish, 2026-12-15): "Markdown copies and llms.txt carrying the
