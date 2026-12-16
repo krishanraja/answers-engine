@@ -42,7 +42,7 @@ import { errText, log } from '../lib/log.js'
 import { unseal } from '../lib/seal.js'
 import { ID_RE } from '../schema/report.js'
 import { finishResearch, finishVerify, runDirective, startResearch } from './loop.js'
-import { HARD_MAX_USD_PER_RUN } from '../config/run.js'
+import { RESEARCH_HARD_MAX_USD } from '../config/run.js'
 import { runIndexChecks } from './indexCheck.js'
 import { runExaChecks } from './exaCheck.js'
 import { parseVerifyPayload, type VerifyPayload } from '../schema/verify.js'
@@ -200,7 +200,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
     if (scope !== 'all' && scope !== 'one') throw new Error('--scope is all or one')
     const totalCapRaw = Number(need(flags, 'total-cap-usd'))
     if (!(totalCapRaw > 0)) throw new Error('--total-cap-usd must be positive')
-    const totalCapUsd = Math.min(totalCapRaw, HARD_MAX_USD_PER_RUN)
+    const totalCapUsd = Math.min(totalCapRaw, RESEARCH_HARD_MAX_USD)
     const planError = flags['plan-error'] ? need(flags, 'plan-error', /^[a-z][a-z0-9_]{0,63}$/) : null
     const { summaries, unreadable } = readSummaries(flags.summaries ?? 'summaries', env.AEO_ENGINE_SECRET ?? '', env.GITHUB_RUN_ID || 'local')
     log('protocol_summaries', { read: summaries.length, unreadable, expected: subjects.length })

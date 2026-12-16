@@ -2,6 +2,87 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-15: the close check on by default, and the target is the ladder
+
+Why: Ruling (Krish, 2026-12-15): "do all the rest", approving the open
+AI-answers decisions. Two of them were this engine's. The daily close-question
+check is switched on, and the target for `queries_cited_first` is the North
+Star's own weekly ladder (linear to 50 percent by 2027-01-25), read live by
+Control Center.
+
+- `.github/workflows/aeo-close-daily.yml` now runs unless the repository
+  variable `AEO_CLOSE_CHECK` is `off`, so it is on with no variable set.
+  Without this, the check stayed idle until a variable he never had to set.
+  `check:config` and `tests/close.test.ts` assert the new gate; the money wall
+  is unchanged (0.50 USD a day, the research run held to 23, 30 a fortnight).
+- `docs/GET-GOING.md` Step 3 is ticked with no code change: the engine keeps no
+  target of its own, and Control Center's directive already takes the target
+  from `docs/NORTH_STAR.md`, so no fixed number is written here.
+
+## 2026-12-15: Markdown copies, AI crawler counts, daily close checks, off-site routes and Grok
+
+Why: Ruling (Krish, 2026-12-15): "Markdown copies and llms.txt carrying the
+same words as the live page, AI crawler visit counts, daily checks on close
+buyer questions inside the fortnight's 30 USD, off-site citation routes
+prepared up to the send, and Grok: build them all and merge to main." The
+North Star is at 0 percent (U4); each part either tells a venture what stands
+between a page and a first citation, or reads a win sooner.
+
+What would have failed without it: the site audit could not see whether a
+page's Markdown copy existed or said what the page says, so a copy written
+for bots alone (cloaking) would have gone unnoticed; a question one sample
+from a win waited a fortnight to be read again; a kit named a third-party
+host but not the page or the route; and Grok, once its key is set, would
+have been asked through chat completions with `search_parameters`, which
+xAI has retired.
+
+Mechanism:
+
+- The site reader (`src/pipeline/15-site.ts`, `markdownCopies`) reads
+  `/llms.txt` once a host and up to five answer-like pages' Markdown mirrors
+  (`<link rel="alternate" type="text/markdown">`, same host only), robots.txt
+  first, with the generic Accept, after the pages, inside the 40 requests a
+  host (check:config sums them). A copy is `ok` only when each side holds at
+  least 80 percent of the other's distinct words (`sameWords`,
+  `src/lib/html.ts`). Page reads still ask for HTML only (Ruling, Krish,
+  2026-11-15). Kits gain the page gates `page_markdown_alternate`,
+  `page_markdown_same_words` and `page_in_llms_txt`, and the host fix
+  `llms_txt_present` (a free-string site fix; the packet's host gate list is
+  closed and unchanged).
+- The daily close check (`src/pipeline/close.ts`, `--mode close`,
+  `.github/workflows/aeo-close-daily.yml`): at most ten contested, cited or
+  close questions, one sample, the Claude Code lane, Perplexity, then ChatGPT
+  only on as many questions as 0.50 USD leaves (`closeQuotas`), reported as a
+  verify run. `DAILY_CLOSE_MAX_USD` is 0.50 and the research run's hard ceiling
+  is now `RESEARCH_HARD_MAX_USD` = 30 - 14 x 0.50 = 23, so research and
+  fourteen daily checks never pass the fortnight's 30 (check:config and
+  `tests/run-cap.test.ts`). Gated on the repository variable
+  `AEO_CLOSE_CHECK`, in the aeo-weekly concurrency group.
+- Off-site routes (`src/schema/kit.ts`, `offSiteRoute`): per off-site host,
+  the page cited highest, a route by a fixed table and a deterministic why,
+  in the kit's text now and in the packet behind the new feature
+  `off_site_routes` (`docs/packet.schema.json`, `$defs` kit, `off_site` items:
+  optional `url`, `route`, `why`). No contact is found, nothing drafted.
+- AI crawler counts: `subject.search_signals.ai_crawlers` (optional, read
+  loosely) gives a kit's evidence the fetches of its target page per bot
+  family, or `never_fetched_by_ai` when the page had none while other pages on
+  its host had some (`src/pipeline/63-outcomes.ts`). Missing is unknown.
+  `TRAINING_BOTS` in `src/lib/robots.ts` is informational.
+- Grok (`src/clients/xai.ts`) moved to the xAI Responses API. Read from xAI's
+  official documentation on 2026-12-15 (docs.x.ai now redirects to
+  docs.grok.com): the web search guide gives `POST https://api.x.ai/v1/responses`
+  with `{"model": "grok-4.7", "input": ..., "tools": [{"type": "web_search"}]}`;
+  the citations guide shows `output` message items whose `output_text` parts
+  carry `url_citation` annotations (url, start_index, end_index, title) and a
+  top-level `citations` list of every source; the Responses API reference
+  shows `usage.num_sources_used`, `usage.num_server_side_tools_used` and
+  `server_side_tool_usage_details.web_search_calls`; the models page names
+  `grok-4.7` the flagship; the pricing page lists `grok-4.7` at 2 USD a
+  million input tokens and 6 a million output (under 200k prompt tokens) and
+  web search at 5 USD a thousand calls. `MODELS.xai` is `grok-4.7`, the price
+  estimate 0.08 a probe, and the meter counts the web search calls. Grok
+  stays in `ENGINES_ALL`: asked and counted once `XAI_API_KEY` is set.
+
 ## 2026-11-15: a page is read as HTML only
 
 Why: Ruling (Krish, 2026-11-15): page reads ask for HTML only, and a page

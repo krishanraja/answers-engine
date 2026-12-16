@@ -270,15 +270,17 @@ jobs:
             list=$(printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const v=(j.subjects||[]).map(x=>x.slug);if(!v.length){console.error("no active subjects");process.exit(1)}process.stdout.write(JSON.stringify(v))})')
             count=$(printf '%s' "$list" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(String(JSON.parse(s).length)))')
           fi
-          # The run's hard ceiling (Ruling, Krish, 2026-11-14: $25 to $30 for
-          # 22 November; HARD_MAX_USD_PER_RUN in src/config/run.ts). The
-          # variable can lower it or raise it up to here, never past it.
-          HARD_MAX_USD_PER_RUN=30
-          total="${AEO_MAX_USD_PER_RUN:-30}"
+          # The research run's hard ceiling (RESEARCH_HARD_MAX_USD in
+          # src/config/run.ts): the fortnight's 30 USD (Ruling, Krish,
+          # 2026-11-14) less fourteen daily close checks at 0.50 each (Ruling,
+          # Krish, 2026-12-15), so research plus every daily check stays at or
+          # under 30. The variable can lower it or raise it up to here, never past it.
+          RESEARCH_HARD_MAX_USD=23
+          total="${AEO_MAX_USD_PER_RUN:-23}"
           if ! printf '%s' "$total" | grep -Eq '^[0-9]{1,4}(\.[0-9]{1,2})?$' || [ "$(node -e 'process.stdout.write(String(Number(process.argv[1])>0))' "$total")" != "true" ]; then
-            total=30
+            total=23
           fi
-          total=$(node -e 'process.stdout.write(String(Math.min(Number(process.argv[1]),Number(process.argv[2]))))' "$total" "$HARD_MAX_USD_PER_RUN")
+          total=$(node -e 'process.stdout.write(String(Math.min(Number(process.argv[1]),Number(process.argv[2]))))' "$total" "$RESEARCH_HARD_MAX_USD")
           # The dispatch's cap_usd, when given, lowers the ceiling for this
           # run only and never raises it (a rehearsal: one subject, about 3).
           if [ -n "${CAP_IN:-}" ]; then
@@ -530,7 +532,7 @@ jobs:
           STARTED_AT: ${{ needs.plan.outputs.started_at }}
           SUBJECTS: ${{ needs.plan.outputs.subjects }}
           SCOPE: ${{ needs.plan.outputs.scope }}
-          TOTAL: ${{ needs.plan.outputs.total || vars.AEO_MAX_USD_PER_RUN || '30' }}
+          TOTAL: ${{ needs.plan.outputs.total || vars.AEO_MAX_USD_PER_RUN || '23' }}
           PLAN_RESULT: ${{ needs.plan.result }}
           KIND: ${{ needs.plan.outputs.kind }}
           VERIFY_PAYLOAD: ${{ needs.plan.outputs.verify_payload }}

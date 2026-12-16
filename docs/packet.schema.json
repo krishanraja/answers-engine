@@ -148,7 +148,10 @@
               "source_type": { "$ref": "#/$defs/source_type" },
               "engines": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/engine" } },
               "mention": { "$ref": "#/$defs/mention", "description": "Packet feature cited_pages. Whether the pages cited on this host for this question already mention the venture, from the cited-pages sheet; absent when none of them was read." },
-              "mention_ok": { "oneOf": [{ "type": "boolean" }, { "type": "null" }], "description": "Packet feature cited_pages. False when a brand check's must_not phrase is on one of those pages (refresh needed)." }
+              "mention_ok": { "oneOf": [{ "type": "boolean" }, { "type": "null" }], "description": "Packet feature cited_pages. False when a brand check's must_not phrase is on one of those pages (refresh needed)." },
+              "url": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 500 }, { "type": "null" }], "description": "Packet feature off_site_routes. The page on this host cited highest for this question, or null when it cannot be carried." },
+              "route": { "type": "string", "enum": ["comparison_inclusion", "listing", "guest_piece", "correction", "answer_thread", "none"], "description": "Packet feature off_site_routes. How this page can carry the venture: listicle to comparison_inclusion; directory or review to listing; news or reference to guest_piece; a page carrying a forbidden phrase to correction; forum to answer_thread; a vendor page, a page that already links to the venture, or any other type to none." },
+              "why": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Packet feature off_site_routes. Why, in one deterministic line. No contact and no draft." }
             }
           }
         },

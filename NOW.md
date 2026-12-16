@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/AEO-Engine
 product: AEO-Engine
-as_of: 2026-12-14
+as_of: 2026-12-15
 head: 8c0927c
 lifecycle: building
 production_url: none
@@ -22,21 +22,25 @@ AEO-Engine is the fortnightly answer-engine research machine for Krish Raja's ve
 
 Krish reads the digest on Monday and acts the same week. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-14)
+## Where it is right now (as of 2026-12-15)
 
 <!-- north-star-state {"week_of":"2026-12-07","week_target":15.7,"current":0,"current_as_of":"2026-12-06","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 0% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 0%, against 15.7% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
+- The daily close-question check is switched on: it runs every day unless `AEO_CLOSE_CHECK` is `off`. GET-GOING Step 3 is ticked: the target for `queries_cited_first` is the North Star's weekly ladder to 50% by 2027-01-25, read live by Control Center (Ruling, Krish, 2026-12-15). (2026-12-15)
+- merged to main from branch `claude/gallant-heisenberg-dki52y` once its checks pass: Markdown-copy and llms.txt checks in the site reader, the daily close-question check (idle until `AEO_CLOSE_CHECK` is `on`), off-site routes behind `off_site_routes`, AI crawler counts in kit evidence, and Grok on the xAI Responses API. Tested offline only; nothing has run live. (2026-12-15)
 - **Specialist, built and merged, nothing run live yet.** Rebuilt as the AI-answers specialist (Ruling, Krish, 2026-11-12): every venture's growth engine calls it for its buyer questions, asked word for word at the research run, with a gap class per question, one win kit behind strategy, and off-week verify runs only on his approved spend go-live (`docs/briefs/2026-11-13-aeo-specialist.md`). The research run of Sunday 22 November is the first proof.
 - **Live, by GitHub Actions history and Control Center's stored reports (read 2026-11-12, `docs/STATE.md` "Live").** The daily `cc-growth-directive` loop has succeeded every day since 2026-10-19 and every daily report since 2026-10-26 is `ready`. The fortnightly research run has succeeded on schedule since 2026-09-27; GitHub starts it hours late. In the last full run, 2026-11-08, every subject job posted its packet and one protocol report (`ready`) was delivered and read back. The live runs ask Perplexity, ChatGPT and Claude. Not proven: any spend, and the price table and usage meter against a live ledger (`docs/STATE.md`, "Built, not proven"). The research run scheduled for Sunday 2026-11-22 is not recorded in this repository as read; its result is unverified here.
 - **Contract.** `docs/packet.schema.json` is identical to Control Center's copy; the validator here also carries the rules Control Center enforces beyond the schema (a venture names its product slug, a Monday `week_start`, empty themes unless the status is ok, unique query ids).
 - **Aim.** `docs/NORTH_STAR.md` (Krish, 2026-10-18): by January 2027, Mindmake and its products are cited first on the buyer questions the ventures answer, and the engine can show the week each one was won. Not reached. The denominator is the questions asked that fortnight (1 of 100 = 1% on 8 Nov, recorded there); Control Center measures the share.
 - **Growth engine protocol and autonomy.** Registered as `aeo-engine` on 2026-10-18; a daily `cc-growth-directive` workflow and one report per research run. Ruled 2026-10-19: the engine proposes a plan, Krish approves, it builds up to go-live, and it goes live only on his approved go-live decision. The copy in `docs/control-center/` is Control Center's protocol bundle 1.38.0, copied byte for byte (`tests/bundle.test.ts` checks every file's sha256; version read from `bundle.json` 2026-11-17, bundle unchanged since per the 2026-12-02 digest); an instruction from Krish is acked `blocked` with when the research will reach it and is never an approval.
-- **Get going.** "Get going" runs the next unticked step of `docs/GET-GOING.md`. Steps 0, 1, 2, 4, 6, 7, 8 and 9 are ticked (1, 2 and 9 built offline 2026-11-13; the 22 November run that would prove them is not recorded here as read); Step 3, a target for `queries_cited_first`, is Krish's and is next.
-- **Spend and housekeeping.** One research run can never spend more than 30 USD of estimates (default 30, hard max in code, shared with a subject's retry; Ruling, Krish, 2026-11-14). Every page read asks for HTML only. A weekly branch sweep (Sunday 03:17 UTC) deletes branches already on main (Ruling, Krish, 2026-11-15); its approved-list hand run is off the next step.
+- **Get going.** "Get going" runs the next unticked step of `docs/GET-GOING.md`. Steps 0 to 4 and 6 to 11 are ticked (1, 2 and 9 built offline 2026-11-13; the 22 November run that would prove them is not recorded here as read; Step 3 decided 2026-12-15: the target is the North Star's weekly ladder); Step 5 is next.
+- **Spend and housekeeping.** A fortnight can never spend more than 30 USD of estimates (Ruling, Krish, 2026-11-14): since 2026-12-15 the research run is held to 23 (hard max in code, shared with a subject's retry) so fourteen daily close checks at 0.50 fit inside it (Ruling, Krish, 2026-12-15). Every page read asks for HTML only. A weekly branch sweep (Sunday 03:17 UTC) deletes branches already on main (Ruling, Krish, 2026-11-15); its approved-list hand run is off the next step.
 - **Waiting.** `XAI_API_KEY` is unset, so Grok is not asked; `EXA_API_KEY`, which no code reads yet, cannot be read from here (`docs/STATE.md`, Waiting).
 
 ## What changed recently
 
+- 2026-12-15 Krish's "do all the rest" approved both open decisions here, so the close check no longer waits on a variable and the objective's target is the ladder, with no fixed number kept in this repository.
+- 2026-12-15 Built and tested offline (Ruling, Krish, 2026-12-15): the site reader checks each answer page's Markdown copy says the same words as the page and whether `/llms.txt` lists it; a daily close-question check (at most ten questions, 0.50 USD, gated on `AEO_CLOSE_CHECK`), with the research run held to 23 so the fortnight stays inside 30; off-site routes per lost question (packet feature `off_site_routes`); AI crawler counts in kit evidence (`never_fetched_by_ai`); Grok on the xAI Responses API (`grok-4.7`). Nothing has run live.
 - 2026-12-08 The Brave index check and the Exa check now send a null `subject_ref`. Control Center's desk refuses `product:<slug>` for the whole batch, so every index check so far was refused. The Exa check also reads a search's results from `evidence`, the field Control Center sends. 410 tests pass. `AEO_EXA_CHECK` is on (Krish, 2026-12-08); the Exa check runs once Control Center offers `search` to aeo-engine (control-center pull request of the same branch name).
 - 2026-12-08 Built and tested offline on branch `claude/kind-pasteur-lr07rf`. A daily check asks Control Center's research desk (`search`, Exa) whether each page a venture shipped or targets comes back for its buyer question, and logs counts only. It does not run yet: it needs Krish to set `AEO_EXA_CHECK` to `on`, and Control Center to offer `search` to `aeo-engine` (today it offers `index_check` only). Never counted in the North Star share. From strategist memo `docs/memos/2026-12-08-aeo-exa.md`.
 - 2026-11-15 3 of 13 public pages in the 15 November comparison answered the old header with Markdown or plain text and were misread; asked for HTML, two matched a browser render's headings exactly, and the third is cut by the 512 KB cap, still a known limit.
@@ -47,9 +51,9 @@ Krish reads the digest on Monday and acts the same week. The packet answers, per
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-08): both merged (#81, #82); read the first exa_check and index_check log lines and confirm the counts are not all failed.
-- Waiting on Krish: a target for `queries_cited_first` (`docs/GET-GOING.md`, Step 3); and whether Grok should be asked too, which needs `XAI_API_KEY` set (the live runs ask three assistants).
-- North Star check (2026-12-08): holds.
+- Next (2026-12-15): Read the first daily close log after merge for counts that are not all failed.
+- Waiting on Krish: whether Grok should be asked too, which needs `XAI_API_KEY` set (the live runs ask three assistants).
+- North Star check (2026-12-15): holds.
 
 ## Read next
 

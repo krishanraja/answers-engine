@@ -30,6 +30,11 @@
  * no path): it meets each of our pages with that path, once a page, and is
  * counted once in the venture's total however many of our hosts it meets.
  *
+ * - AI crawler fetches (search_signals.ai_crawlers, the sites' own counts):
+ *   per bot family, for the page in the window; a kit's evidence says
+ *   never_fetched_by_ai when the page had none while other pages on its host
+ *   had some. Unknown when the counts were not served or hold no row on the host.
+ *
  * Pure. Counts and URLs of our own pages only; never a log line but counts.
  */
 import { CAPS } from '../config/run.js'
@@ -65,13 +70,84 @@ interface RefRow { key: string | null; host: string | null; path: string | null;
 
 /** The signals, read loosely: a row of the wrong shape is dropped; a list absent or empty is unknown (null). */
 export interface Signals {
+  /** AI crawler visit rows (search_signals.ai_crawlers): null when not served or served empty. Optional so older callers stay valid. */
+  crawlers?: CrawlerRow[] | null
   gsc: GscRow[] | null
   bing: Map<string, { indexed: boolean | null; last_crawled: string | null }> | null
   ga4: RefRow[] | null
   clarity: RefRow[] | null
 }
 
-export const NO_SIGNALS: Signals = { gsc: null, bing: null, ga4: null, clarity: null }
+export const NO_SIGNALS: Signals = { gsc: null, bing: null, ga4: null, clarity: null, crawlers: null }
+
+/** One AI crawler visit row: the page (key and host), the bot's family, its hits, its window. */
+export interface CrawlerRow { key: string; host: string; family: string; hits: number; from: string; to: string }
+
+/**
+ * The crawler slugs the sites count (the shared contract), by the company
+ * whose assistant or model they serve: what a kit's evidence summarises.
+ * A slug not listed here is dropped, never guessed.
+ */
+export const BOT_FAMILY: Readonly<Record<string, string>> = {
+  'oai-searchbot': 'openai', 'chatgpt-user': 'openai', gptbot: 'openai',
+  'claude-searchbot': 'anthropic', 'claude-user': 'anthropic', claudebot: 'anthropic',
+  'perplexity-user': 'perplexity', perplexitybot: 'perplexity',
+  bytespider: 'bytedance', applebot: 'apple', 'meta-externalagent': 'meta', ccbot: 'common_crawl',
+  deepseekbot: 'deepseek', xai: 'xai', mistral: 'mistral', duckassist: 'duckduckgo',
+}
+
+function crawlerRows(raw: unknown): CrawlerRow[] | null {
+  if (!Array.isArray(raw) || !raw.length) return null
+  const out: CrawlerRow[] = []
+  for (const x of raw) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) continue
+    const r = x as Record<string, unknown>
+    const family = typeof r.bot === 'string' ? BOT_FAMILY[r.bot.trim().toLowerCase()] : undefined
+    const key = typeof r.page === 'string' ? pageKey(r.page) : null
+    const hits = count(r.hits)
+    const to = dayOf(r.to) ?? dayOf(r.from)
+    const from = dayOf(r.from) ?? to
+    if (!family || !key || hits === null || !to || !from || typeof r.page !== 'string') continue
+    out.push({ key, host: hostOf(r.page), family, hits, from: from <= to ? from : to, to: from <= to ? to : from })
+  }
+  return out.length ? out : null
+}
+
+/**
+ * A page's AI crawler fetches in the window ending `now`, per bot family,
+ * from the rows on its host whose last day is in the window. Null when the
+ * crawler counts were not served or hold no row on the page's host
+ * (unknown, never zero). `others` is the fetches on the host's other pages.
+ */
+export function crawlerHits(url: string, s: Signals, now: Date, days: number = CAPS.OUTCOME_WINDOW_DAYS): { byFamily: Record<string, number>; total: number; others: number } | null {
+  const rows = s.crawlers
+  const key = pageKey(url) ?? url
+  const host = hostOf(url)
+  if (!rows || !rows.some(r => r.host === host)) return null
+  const w = windowEnding(now, days)
+  const byFamily: Record<string, number> = {}
+  let total = 0
+  let others = 0
+  for (const r of rows) {
+    if (r.host !== host || !inWindow(r.to, w)) continue
+    if (r.key === key) { byFamily[r.family] = (byFamily[r.family] ?? 0) + r.hits; total += r.hits } else others += r.hits
+  }
+  return { byFamily, total: Math.round(total), others: Math.round(others) }
+}
+
+/**
+ * The kit's evidence line for AI crawler fetches, at most 200 characters, no
+ * URL: never_fetched_by_ai when the page had no AI fetch in the window while
+ * other pages on its host had some; else the fetches per family; null when
+ * unknown, or when neither the page nor its host was fetched.
+ */
+export function crawlerLine(url: string, s: Signals, now: Date, days: number = CAPS.OUTCOME_WINDOW_DAYS): string | null {
+  const h = crawlerHits(url, s, now, days)
+  if (!h) return null
+  if (h.total === 0) return h.others > 0 ? `never_fetched_by_ai: no AI crawler fetched this page in the last ${days} days, while other pages on its host were fetched ${h.others} times` : null
+  const parts = Object.entries(h.byFamily).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([f, n]) => `${f} ${Math.round(n)}`)
+  return `AI crawler fetches, last ${days} days: ${parts.join(', ')}`.slice(0, 200)
+}
 
 function refRow(r: Record<string, unknown>): RefRow | null {
   const sessions = count(r.sessions)
@@ -134,7 +210,7 @@ export function readSignals(raw: SearchSignals | null | undefined): Signals {
       if (row) { ga4Served = true; lists.ga4.push(row) }
     }
   }
-  return { gsc: gsc && gsc.length ? gsc : null, bing: bing && bing.size ? bing : null, ga4: ga4Served ? lists.ga4 : null, clarity: claritySeen ? lists.clarity : null }
+  return { gsc: gsc && gsc.length ? gsc : null, bing: bing && bing.size ? bing : null, ga4: ga4Served ? lists.ga4 : null, clarity: claritySeen ? lists.clarity : null, crawlers: crawlerRows(raw.ai_crawlers) }
 }
 
 /** The window of `days` days ending on `end` (inclusive), as YYYY-MM-DD. */

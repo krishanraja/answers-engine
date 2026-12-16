@@ -32,7 +32,8 @@
 import { registrableDomain, type SiteFetcher, type SitePage } from '../clients/site.js'
 import { CAPS } from '../config/run.js'
 import { splitDomain } from '../lib/domains.js'
-import { extractPage } from '../lib/html.js'
+import { extractPage, llmsTxtUrls, sameWords, visibleTextOf } from '../lib/html.js'
+import { normaliseUrl } from '../lib/urls.js'
 import { log } from '../lib/log.js'
 import { isGeneralPlatform } from '../lib/platforms.js'
 import { EMPTY_ROBOTS, isAllowed, parseRobots, SEARCH_BOTS, USER_BOTS, verdicts, type BotToken, type Robots } from '../lib/robots.js'
@@ -44,7 +45,7 @@ import { HOST_GATES, type HostGate } from '../schema/kit.js'
 export { HOST_GATES, type HostGate }
 
 export interface GateResult { gate: HostGate; pass: boolean; detail: string }
-export interface HostAudit { host: string; gates: GateResult[] }
+export interface HostAudit { host: string; gates: GateResult[]; llms_txt?: LlmsTxtState }
 
 export interface AuditPage {
   url: string
@@ -69,12 +70,29 @@ export interface AuditPage {
    * page with neither is a short page, not a client-rendered one.
    */
   client_rendered: boolean
+  /**
+   * The page's Markdown copy (Ruling, Krish, 2026-12-15), read only on an
+   * answer-like page and at most CAPS.SITE_MAX_MIRRORS_PER_HOST a host: ok
+   * (its words match the page's visible words both ways, SAME_WORDS_MIN),
+   * missing (no <link rel="alternate" type="text/markdown">), unreadable (the
+   * link leaves the host, or the copy did not read as text), words_differ.
+   * Null or absent: not measured (not answer-like, robots.txt closed the copy,
+   * past the per-host count or the budget).
+   */
+  markdown_alternate?: MarkdownAlternate | null
+  /** Whether the host's /llms.txt lists this page; false when the host has none; null or absent when it could not be read. */
+  in_llms_txt?: boolean | null
 }
+
+export const MARKDOWN_ALTERNATE_STATES = ['ok', 'missing', 'unreadable', 'words_differ'] as const
+export type MarkdownAlternate = (typeof MARKDOWN_ALTERNATE_STATES)[number]
+/** A host's /llms.txt: present (2xx), missing (4xx), or null when it could not be read or robots.txt closed it. */
+export type LlmsTxtState = 'present' | 'missing' | null
 
 export interface SiteAudit { hosts: HostAudit[]; pages: AuditPage[]; requests: number; errors: number }
 
 /** One host's audit: what the run's site job seals for the subject jobs, and what the per-process cache holds. */
-export interface HostAuditResult { host: string; gates: GateResult[]; pages: AuditPage[]; requests: number; errors: number }
+export interface HostAuditResult { host: string; gates: GateResult[]; pages: AuditPage[]; requests: number; errors: number; llms_txt?: LlmsTxtState }
 
 export const EMPTY_AUDIT: SiteAudit = { hosts: [], pages: [], requests: 0, errors: 0 }
 
@@ -176,6 +194,10 @@ export async function auditHost(host: string, fetcher: SiteFetcher, maxPages: nu
   const before = fetcher.stats()
   const pages: AuditPage[] = []
   const seen = new Set<string>()
+  // What the Markdown check needs of a page read, held in memory only: its
+  // mirror's href and its visible words.
+  const read = new Map<string, { href: string | null; text: string }>()
+  const keep = (rec: AuditPage, res: SitePage) => { const f = extractPage(res.text); read.set(rec.url, { href: f.markdown_alternate, text: visibleTextOf(res.text) }) }
   const r = await fetcher.get(`https://${host}/robots.txt`)
   // 2xx: its rules. 4xx: there is none, so all is open. Anything else (a 5xx,
   // a redirect off the domain, no answer): unreadable, so the host is closed.
@@ -186,9 +208,10 @@ export async function auditHost(host: string, fetcher: SiteFetcher, maxPages: nu
     botGate('search_bots_allowed', SEARCH_BOTS, robots, r?.status ?? null),
     botGate('user_bots_allowed', USER_BOTS, robots, r?.status ?? null),
   ]
+  let llms_txt: LlmsTxtState = null
   const done = (): HostAuditResult => {
     const after = fetcher.stats()
-    return { host, gates, pages, requests: after.requests - before.requests, errors: after.errors - before.errors }
+    return { host, gates, pages, requests: after.requests - before.requests, errors: after.errors - before.errors, llms_txt }
   }
   if (!robots) return done()
   const open = robots
@@ -197,6 +220,7 @@ export async function auditHost(host: string, fetcher: SiteFetcher, maxPages: nu
   if (allowed(new URL(`https://${host}/`)) && maxPages > 0) {
     const home = await fetcher.get(`https://${host}/`, { html: true })
     const rec = home ? pageRecord(home) : null
+    if (rec && home) keep(rec, home)
     if (rec) { seen.add(stripUrl(rec.url)); seen.add(stripUrl(`https://${host}/`)); pages.push(rec) }
     gates.push(
       { gate: 'homepage_200', pass: rec?.status === 200, detail: rec ? `the home page answers ${rec.status}` : 'the home page could not be read' },
@@ -221,10 +245,58 @@ export async function auditHost(host: string, fetcher: SiteFetcher, maxPages: nu
     const res = await fetcher.get(u, { html: true })
     if (!res) continue
     const rec = pageRecord(res)
-    if (!pages.some(p => stripUrl(p.url) === stripUrl(rec.url))) pages.push(rec)
+    if (!pages.some(p => stripUrl(p.url) === stripUrl(rec.url))) { pages.push(rec); keep(rec, res) }
     seen.add(stripUrl(rec.url))
   }
+  // The Markdown copies, after the pages so they never cost a page.
+  llms_txt = await markdownCopies(host, fetcher, pages, read, allowed)
   return done()
+}
+
+const isAnswerLike = (u: string): boolean => {
+  try { return ANSWER_PATH.test(new URL(u).pathname) } catch { return false }
+}
+
+/**
+ * /llms.txt once (generic Accept, robots.txt asked first), then up to
+ * CAPS.SITE_MAX_MIRRORS_PER_HOST answer-like pages' Markdown mirrors (same
+ * host only, robots.txt asked first), each compared with the page's visible
+ * words. Sets markdown_alternate and in_llms_txt on the records in place;
+ * returns the host's llms.txt state. Never reads past the host's budget: a
+ * check it cannot afford is left unmeasured, never failed.
+ */
+export async function markdownCopies(host: string, fetcher: SiteFetcher, pages: AuditPage[], read: ReadonlyMap<string, { href: string | null; text: string }>, allowed: (u: URL) => boolean): Promise<LlmsTxtState> {
+  const left = () => (fetcher.budgetLeft ? fetcher.budgetLeft(host) : Number.POSITIVE_INFINITY)
+  let llms: LlmsTxtState = null
+  let listed: Set<string> | null = null
+  const llmsUrl = new URL(`https://${host}/llms.txt`)
+  if (allowed(llmsUrl) && left() > 0) {
+    const r = await fetcher.get(llmsUrl.href)
+    if (r && r.status >= 200 && r.status < 300 && r.text.trim()) {
+      llms = 'present'
+      listed = new Set(llmsTxtUrls(r.text).map(u => normaliseUrl(u) ?? u))
+    } else if (r && r.status >= 400 && r.status < 500) llms = 'missing'
+  }
+  for (const p of pages) {
+    p.in_llms_txt = llms === 'present' && listed ? listed.has(normaliseUrl(p.url) ?? p.url) : llms === 'missing' ? false : null
+  }
+  let mirrors = 0
+  for (const p of pages) {
+    if (!isAnswerLike(p.url) || p.status !== 200) continue
+    const facts = read.get(p.url)
+    if (!facts) continue
+    if (!facts.href) { p.markdown_alternate = 'missing'; continue }
+    if (mirrors >= CAPS.SITE_MAX_MIRRORS_PER_HOST) continue
+    let mirror: URL
+    try { mirror = new URL(facts.href, p.url) } catch { p.markdown_alternate = 'unreadable'; continue }
+    if (mirror.hostname.toLowerCase() !== new URL(p.url).hostname.toLowerCase() || (mirror.protocol !== 'https:' && mirror.protocol !== 'http:')) { p.markdown_alternate = 'unreadable'; continue }
+    if (!allowed(mirror) || left() <= 0) continue
+    mirrors++
+    const r = await fetcher.get(mirror.href)
+    if (!r || r.status < 200 || r.status >= 300 || !r.text.trim()) { p.markdown_alternate = 'unreadable'; continue }
+    p.markdown_alternate = sameWords(facts.text, r.text) ? 'ok' : 'words_differ'
+  }
+  return llms
 }
 
 /** Host audits already made in this process, per fetcher: a host shared by several subjects is read once. */
@@ -281,7 +353,7 @@ export async function siteAudit(
       pages.push(p)
     }
   }
-  const audit: SiteAudit = { hosts: results.map(r => ({ host: r.host, gates: r.gates })), pages, requests, errors }
+  const audit: SiteAudit = { hosts: results.map(r => ({ host: r.host, gates: r.gates, llms_txt: r.llms_txt ?? null })), pages, requests, errors }
   log('site_audit', {
     subject: subject.slug, hosts: audit.hosts.length, pages: pages.length, requests, errors, shared: !!shared,
     gates_failed: failedGates(audit),

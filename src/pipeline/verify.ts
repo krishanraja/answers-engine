@@ -65,7 +65,7 @@ export function verifyShare(amountUsd: number, mine: number, found: number): num
   return Math.floor((amountUsd * mine / found) * 100 + 1e-9) / 100
 }
 
-async function verifySubject(subject: ContextSubject, questions: ProposedQuery[], ctx: AeoContext, deps: RunDeps, opts: RunOpts, payload: VerifyPayload): Promise<{ packet: AeoPacket; post: boolean; result: Omit<SubjectResult, 'shipped' | 'slug' | 'packet'> }> {
+export async function verifySubject(subject: ContextSubject, questions: ProposedQuery[], ctx: AeoContext, deps: RunDeps, opts: RunOpts, payload: VerifyPayload): Promise<{ packet: AeoPacket; post: boolean; result: Omit<SubjectResult, 'shipped' | 'slug' | 'packet'> }> {
   const ctxDomains = krishHitsDomains(ctx, subject)
   const open = openGatedEngines(ctx.packet_features).filter(e => (deps.countGated ?? []).includes(e))
   const features = packetFeatures(ctx.packet_features)

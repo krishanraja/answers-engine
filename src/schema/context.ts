@@ -95,6 +95,14 @@ export interface SearchSignals {
   ai_referrals?: Array<{ landing_page?: unknown; source?: unknown; sessions?: unknown; date?: unknown; via?: unknown }> | null
   /** The first shape the brief named: GA4 rows only, read as via ga4. */
   ga4_ai_referrals?: Array<{ landing_page?: unknown; source?: unknown; sessions?: unknown; date?: unknown }> | null
+  /**
+   * AI crawler visit counts (Ruling, Krish, 2026-12-15), counted by the
+   * ventures' sites and served by Control Center for the last 28 days: per bot
+   * slug (src/pipeline/63-outcomes.ts, BOT_FAMILY) and page (a full https URL),
+   * its hits over from..to (YYYY-MM-DD). Counts only, never an address or a
+   * user agent. Missing means unknown, never zero.
+   */
+  ai_crawlers?: Array<{ bot?: unknown; page?: unknown; hits?: unknown; from?: unknown; to?: unknown }> | null
 }
 
 /**

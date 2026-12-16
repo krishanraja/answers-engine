@@ -59,7 +59,7 @@ import { normaliseQuery } from '../lib/text.js'
 import { normaliseUrl } from '../lib/urls.js'
 import { isOutreachTarget, mentioned, MENTIONS, type CitedPageRow, type CitedPagesCounts, type Mention } from '../schema/citedPages.js'
 import type { PriorProbe, PriorWeek } from '../schema/context.js'
-import type { Kit } from '../schema/kit.js'
+import { withRoute, type Kit } from '../schema/kit.js'
 import { ENGINES_ALL, GATED_ENGINES, type Engine } from '../schema/packet.js'
 import { isGroundingRedirect, type ProbeEvidence } from './40-probe.js'
 import { hasPhrase, withoutUrls } from './42-brand.js'
@@ -347,7 +347,8 @@ export function annotateOffSite(kits: readonly Kit[], sheet: Sheet, questionWord
       if (!rows.length) return { ...o }
       const mention: Mention = rows.some(r => r.mention === 'link') ? 'link' : rows.some(r => r.mention === 'name') ? 'name' : 'none'
       const mention_ok = rows.some(r => r.mention_ok === false) ? false : mentioned(mention) ? true : null
-      return { ...o, mention, mention_ok }
+      // The route follows what the sheet now knows: a link needs nothing, a forbidden phrase a correction.
+      return o.route ? withRoute({ ...o, mention, mention_ok }) : { ...o, mention, mention_ok }
     })
     return { ...k, off_site }
   })

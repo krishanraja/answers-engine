@@ -1,0 +1,70 @@
+# The daily close-question check (src/pipeline/close.ts; Ruling, Krish,
+# 2026-12-15: "daily checks on close buyer questions inside the fortnight's
+# 30 USD"). Between the fortnightly research runs, it re-asks the questions
+# the last research left close to a win (contested, cited, or a gap class of
+# cited_not_first or retrieved_not_cited), at most ten a day, one sample, on
+# the cheapest engines first: the Claude Code lane on the subscription, then
+# Perplexity, then ChatGPT only on as many as the day's budget leaves.
+#
+# The money: at most DAILY_CLOSE_MAX_USD (0.50) a day. The research run is
+# held to RESEARCH_HARD_MAX_USD (23 = 30 - 14 x 0.50), so the research and
+# fourteen daily checks stay inside the fortnight's 30 USD by construction
+# (src/config/run.ts; check:config proves the sum).
+#
+# It runs every day unless the repository variable AEO_CLOSE_CHECK is `off`
+# (on by default: Ruling, Krish, 2026-12-15, the check is switched on). It shares
+# the research run's concurrency group, so it never runs beside the research
+# run or a verify run. One attempt: a re-run of the workflow asks nothing
+# (closeMain refuses GITHUB_RUN_ATTEMPT past 1).
+#
+# Results go only to Control Center, as a verify run's do (a packet with
+# run_kind verify, never counted in the North Star share), and into a sealed
+# counts-only summary kept one day. No site read, no model call. The log
+# carries counts only.
+
+name: AEO close daily
+
+on:
+  schedule:
+    - cron: '23 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aeo-weekly
+  cancel-in-progress: false
+
+jobs:
+  close:
+    if: ${{ vars.AEO_CLOSE_CHECK != 'off' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      # Node 22: the pinned Claude Code CLI declares engines node >=22.0.0.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      # The same pin as the research run (aeo-weekly.yml).
+      - name: Install the Claude Code CLI
+        run: npm i -g @anthropic-ai/claude-code@2.1.323
+      - name: Re-ask today's close questions
+        env:
+          CONTROL_CENTER_URL: ${{ vars.CONTROL_CENTER_URL }}
+          AEO_ENGINE_SECRET: ${{ secrets.AEO_ENGINE_SECRET }}
+          PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: npm run --silent run -- --mode close --cap-usd 0.50 --summary-out summary/close.json
+      - name: Keep the sealed summary
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aeo-close-summary
+          path: summary/
+          retention-days: 1
+          if-no-files-found: ignore
