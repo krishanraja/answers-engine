@@ -5,6 +5,15 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-16
+
+- reconciled at `eb15532`: five commits since `8c0927c`, the Markdown-copy, close-check, off-site route and Grok build (#90), the close check on by default with the ladder as target (#91), and a canon sync plus two closeout folds. `NOW.md` already carried them from the sessions' own closeout; `head` and `as_of` advanced and five "What changed recently" bullets older than 30 days rolled out, verbatim below.
+- rolled from NOW.md: 2026-11-15 3 of 13 public pages in the 15 November comparison answered the old header with Markdown or plain text and were misread; asked for HTML, two matched a browser render's headings exactly, and the third is cut by the 512 KB cap, still a known limit.
+- rolled from NOW.md: 2026-11-15 a real-browser read changed the engine's fields on 2 of 13 readable pages, both already flagged as script-filled, and the 3 other differences were the fetch reader's own Accept header and size cap; Camoufox's added value, passing bot checks, is out of bounds.
+- rolled from NOW.md: 2026-11-15 Branch sweep added, then taught to delete approved branches only at their reviewed commit (#58, #59); Krish took the hand run off the next step (#62).
+- rolled from NOW.md: 2026-11-15 Camoufox was weighed for the site reader and refused after a bounded comparison; check:config now refuses it (#60).
+- rolled from NOW.md: 2026-11-15 Page reads ask for HTML only (#61, Ruling, Krish, 2026-11-15).
+
 ## 2026-12-14
 
 - reconciled at `8c0927c`: no non-steward commit since the last run; `as_of` advanced. One "What changed recently" bullet older than 30 days rolled out of `NOW.md` to meet the audit, verbatim below. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
