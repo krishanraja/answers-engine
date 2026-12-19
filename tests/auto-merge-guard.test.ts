@@ -58,5 +58,22 @@ test('a merge starts the closeout fold, and that fold is the generated one', () 
   const steps = (text: string) => text.slice(text.lastIndexOf('      - name: Fold closeout notes into NOW.md')).trimEnd()
   const generated = readFileSync('.github/workflows/harness-repository-context.yml', 'utf8')
   assert.ok(steps(generated).includes('harness-closeout.mjs --fold'), 'the generated fold step is where it was')
-  assert.equal(steps(fold), steps(generated))
+  // Word for word but the hook's hash, which the fold reads from the generated
+  // job on main, so a harness update to both never leaves this copy behind
+  // (a copied hash held harness pull request #63 red from 2026-12-12).
+  const copied = /echo "[0-9a-f]{64}  \.claude\/hooks\/harness-closeout\.mjs" \| sha256sum/
+  const read = "grep -m1 -oE '[0-9a-f]{64}  \\.claude/hooks/harness-closeout\\.mjs' .github/workflows/harness-repository-context.yml | sha256sum"
+  assert.match(steps(generated), copied, 'the generated fold still checks the hook against a hash')
+  assert.ok(steps(fold).includes(read), 'the fold reads the hash from the generated job')
+  assert.doesNotMatch(steps(fold), copied, 'the fold keeps no copied hash')
+  assert.equal(steps(fold), steps(generated).replace(copied, read))
+})
+// The hash the fold reads is the generated job's, and it matches the hook on
+// this commit, so the fold's check passes where the generated one does.
+test('the fold\'s hash read finds exactly the generated job\'s hash, and it is the hook\'s', () => {
+  const generated = readFileSync('.github/workflows/harness-repository-context.yml', 'utf8')
+  const line = execFileSync('grep', ['-m1', '-oE', '[0-9a-f]{64}  \\.claude/hooks/harness-closeout\\.mjs', '.github/workflows/harness-repository-context.yml']).toString()
+  assert.match(line, /^[0-9a-f]{64}  \.claude\/hooks\/harness-closeout\.mjs\n$/)
+  assert.ok(generated.includes(`echo "${line.trim()}" | sha256sum`))
+  execFileSync('sha256sum', ['--check', '--status'], { input: line })
 })
