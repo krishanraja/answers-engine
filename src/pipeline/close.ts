@@ -82,6 +82,34 @@ export function closeQuestionIds(subjects: ReadonlyArray<Pick<ContextSubject, 's
 }
 
 /**
+ * The oldest the newest research a close check reads may be, in days from its
+ * week_start: a fortnight between research runs, the research week itself and
+ * a week's slack. Past it, a research run was missed or never reached Control
+ * Center, and a day with no close question is that failure, not a quiet day.
+ */
+export const CLOSE_STALE_DAYS = 28
+
+/**
+ * Why a day with no close question is a failure, or null when it is a quiet
+ * day: `no_research` when no venture holds a prior research week, and
+ * `stale_research` when the newest is older than CLOSE_STALE_DAYS (found
+ * 2026-12-19: every daily check since 2026-12-16 asked nothing and passed,
+ * while no research run had reached Control Center since 2026-11-08). Pure.
+ */
+export function closeEmptyReason(subjects: ReadonlyArray<Pick<ContextSubject, 'kind' | 'prior'>> | null | undefined, date: string): { reason: 'no_research' | 'stale_research'; newest: string | null; age_days: number | null } | null {
+  let newest: string | null = null
+  for (const s of Array.isArray(subjects) ? subjects : []) {
+    if (!s || s.kind === 'aspiration') continue
+    const w = s.prior?.week_start
+    if (typeof w === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w) && (newest === null || w > newest)) newest = w
+  }
+  if (newest === null) return { reason: 'no_research', newest: null, age_days: null }
+  const age = Math.floor((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${newest}T00:00:00Z`)) / 86_400_000)
+  if (!Number.isFinite(age)) return { reason: 'no_research', newest, age_days: null }
+  return age > CLOSE_STALE_DAYS ? { reason: 'stale_research', newest, age_days: age } : null
+}
+
+/**
  * How many of `questions` each engine is asked within `capUsd`, cheapest
  * first: a subscription lane on every question, and each paid engine on as
  * many as the money left after the cheaper ones allows, so the day's ledger
@@ -127,7 +155,7 @@ export function closeEngines(engines: readonly EngineClient[], questions: number
  * The daily close check over every subject that holds a close question. One
  * ledger for the day at DAILY_CLOSE_MAX_USD. A subject with none is passed over.
  */
-export async function runCloseAll(deps: RunDeps, opts: RunOpts, date: string): Promise<RunResult & { questions: number }> {
+export async function runCloseAll(deps: RunDeps, opts: RunOpts, date: string): Promise<RunResult & { questions: number; empty: ReturnType<typeof closeEmptyReason> }> {
   const { ctx, selected } = await loadContext(deps.cc, opts.subject)
   deps.usage.acceptBilling(ctx.packet_features)
   const ids = closeQuestionIds(selected, CLOSE_MAX_QUESTIONS)
@@ -156,5 +184,8 @@ export async function runCloseAll(deps: RunDeps, opts: RunOpts, date: string): P
   }
   if (bundle && opts.outPath && results.some(r => r.shipped.mode !== 'held')) writePacket(opts.outPath, results.filter(r => r.shipped.mode !== 'held').map(r => r.packet))
   log('close_done', { subjects: results.length, failed: failures.length, questions: ids.length, ledger_usd: deps.ledger.total, cap_usd: deps.ledger.capUsd })
-  return { results, failures, questions: ids.length }
+  // A day that asked nothing says why; with no research or stale research it fails.
+  const empty = ids.length ? null : closeEmptyReason(selected, date)
+  if (!ids.length) log('close_empty', empty ?? { reason: 'none_close' })
+  return { results, failures, questions: ids.length, empty }
 }

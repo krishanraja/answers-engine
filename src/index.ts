@@ -623,6 +623,8 @@ export async function closeMain(args: CliArgs, env: NodeJS.ProcessEnv = process.
   try {
     const r = outcome = await runCloseAll(deps, opts, now.toISOString().slice(0, 10))
     if (r.failures.length) failed = r.failures.map(f => `${f.slug}: ${f.error}`).join(' | ')
+    // Nothing asked because the research is missing or stale is a failure, never a green day.
+    else if (r.empty) { failed = `${r.empty.reason}: newest research week ${r.empty.newest ?? 'none'}`; log('run_failed', { error: failed }) }
   } catch (e) {
     failed = errText(e)
     log('run_failed', { error: failed })

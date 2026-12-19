@@ -14,7 +14,7 @@ import { DAILY_CLOSE_MAX_USD, PRICE_USD_PER_CALL } from '../src/config/run.js'
 import { parseArgs } from '../src/index.js'
 import { Ledger } from '../src/lib/cost.js'
 import { unseal } from '../src/lib/seal.js'
-import { closeEngines, closeQuestionIds, closeQuotas, closeRank, QuotaEngine } from '../src/pipeline/close.js'
+import { CLOSE_STALE_DAYS, closeEmptyReason, closeEngines, closeQuestionIds, closeQuotas, closeRank, QuotaEngine } from '../src/pipeline/close.js'
 import type { RunSummary } from '../src/protocol/measure.js'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -119,4 +119,31 @@ test('the close workflow: daily off the hour, on unless AEO_CLOSE_CHECK is off, 
   assert.match(wf, /--mode close --cap-usd 0\.50/)
   assert.doesNotMatch(wf, /ANTHROPIC_API_KEY|XAI_API_KEY/)
   assert.doesNotMatch(readFileSync(join(ROOT, '.github', 'workflows', 'cc-growth-directive.yml'), 'utf8'), /--mode close/)
+})
+
+// Found 2026-12-19: every daily check from 2026-12-16 asked nothing and passed
+// green while no research run had reached Control Center since 2026-11-08.
+test('a day with no close question fails when no venture holds research or the newest is stale, and is quiet otherwise', () => {
+  const v = (week_start: string | null, kind = 'venture') => ({ kind, prior: week_start === null ? null : { week_start, watch_list: [], queries: [], recommendations: [] } }) as never
+  assert.deepEqual(closeEmptyReason([], '2026-12-19'), { reason: 'no_research', newest: null, age_days: null })
+  assert.deepEqual(closeEmptyReason([v(null), v('2026-12-07', 'aspiration')], '2026-12-19'), { reason: 'no_research', newest: null, age_days: null })
+  assert.deepEqual(closeEmptyReason([v('2026-11-02'), v('2026-10-19')], '2026-12-19'), { reason: 'stale_research', newest: '2026-11-02', age_days: 47 })
+  assert.equal(closeEmptyReason([v('2026-11-02'), v('2026-12-07')], '2026-12-19'), null)
+  assert.equal(CLOSE_STALE_DAYS, 28)
+  assert.equal(closeEmptyReason([v('2026-11-21')], '2026-12-19'), null, '28 days is still fresh')
+  assert.equal(closeEmptyReason([v('2026-11-20')], '2026-12-19')?.reason, 'stale_research')
+})
+
+test('end to end, offline: stale research and no close question exits 1 and says why, never a green day', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'aeo-close-stale-'))
+  try {
+    cpSync(join(ROOT, 'tests', 'fixtures'), join(dir, 'fx'), { recursive: true })
+    const env = { ...process.env, XAI_API_KEY: '', GEMINI_API_KEY: '', AEO_ENGINE_SECRET: 'synthetic-engine-secret', GITHUB_RUN_ID: '903', GITHUB_RUN_ATTEMPT: '1' }
+    const r = spawnSync(TSX, ['src/index.ts', '--offline', '--fixtures', join(dir, 'fx'), '--mode', 'close', '--dry', '--out', join(dir, 'close.json')], { cwd: ROOT, encoding: 'utf8', env })
+    assert.match(r.stderr, /"event":"close_start","date":"\d{4}-\d{2}-\d{2}","questions":0,/)
+    assert.match(r.stderr, /"event":"close_empty","reason":"stale_research","newest":"\d{4}-\d{2}-\d{2}"/)
+    assert.equal(r.status, 1, r.stderr)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
