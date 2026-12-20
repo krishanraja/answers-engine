@@ -14,8 +14,12 @@ name: Closeout fold
 # merge and the notes waited on main (found 2026-11-14). auto-merge.yml starts
 # this workflow after each merge instead, by workflow_dispatch, which is the
 # one kind of start that token may make, as control-center's now-cap.yml does.
-# The steps below are the generated job's, word for word, and share its
-# concurrency group, so the two never fold at once. It also runs by hand.
+# The steps below are the generated job's, word for word, but one: the hook's
+# hash is read from the generated job on main instead of copied here, so a
+# harness update to the hook and its generated job never leaves this copy
+# behind (a copied hash held harness pull request #63 red from 2026-12-12).
+# They share its concurrency group, so the two never fold at once. It also
+# runs by hand.
 
 on:
   workflow_dispatch:
@@ -45,7 +49,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch --quiet origin "$GITHUB_REF_NAME" && git reset --quiet --hard "origin/$GITHUB_REF_NAME" || exit 1
             if ! ls now-notes/*.md >/dev/null 2>&1; then echo "No closeout notes to fold."; exit 0; fi
-            echo "9d6d1ac460c0d45df9bbc7a10b6cd40badcee45d6fad9ee95d84139726cf8790  .claude/hooks/harness-closeout.mjs" | sha256sum --check --status || { echo "::error::.claude/hooks/harness-closeout.mjs is not the harness copy"; exit 1; }
+            grep -m1 -oE '[0-9a-f]{64}  \.claude/hooks/harness-closeout\.mjs' .github/workflows/harness-repository-context.yml | sha256sum --check --status || { echo "::error::.claude/hooks/harness-closeout.mjs is not the harness copy"; exit 1; }
             status=0; node .claude/hooks/harness-closeout.mjs --fold || status=$?
             if [ -z "$(git status --porcelain -- NOW.md now-notes)" ]; then exit "$status"; fi
             git add -A -- NOW.md now-notes
