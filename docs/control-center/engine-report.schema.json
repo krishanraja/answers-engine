@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://controlcenter.krishraja.com/schemas/engine-report-1.0.0.json",
-  "title": "Growth engine report, protocol 1.0.0 to 1.26.0 (ADR-038)",
+  "title": "Growth engine report, protocol 1.0.0 to 1.50.0 (ADR-038)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -56,9 +56,18 @@
         "1.35.0",
         "1.36.0",
         "1.37.0",
-        "1.38.0"
+        "1.38.0",
+        "1.39.0",
+        "1.40.0",
+        "1.41.0",
+        "1.42.0",
+        "1.43.0",
+        "1.44.0",
+        "1.45.0",
+        "1.46.0",
+        "1.47.0", "1.48.0", "1.49.0", "1.50.0", "1.51.0", "1.52.0", "1.53.0", "1.54.0", "1.55.0", "1.56.0", "1.57.0", "1.58.0", "1.59.0", "1.60.0"
       ],
-      "description": "1.1.0 adds a proposal's stage and parent_proposal_id, 1.2.0 its subject_ref; an older report carrying a newer field is refused. 1.3.0 adds scoped context/outcome reads and exact action execution without changing report fields. 1.4.0 and 1.5.0 change only the directive. 1.6.0 adds a proposal's row, rank, reach, amplifier_kind, features, serves and source_revision, and allows 40 proposals (ENGINE-PROTOCOL.md, The five rows). 1.7.0 adds a row proposal's because and brief, which a row then needs. 1.8.0 adds a row proposal's card, the full card a tap opens, which a row then needs. 1.9.0 lets a visibility or events row's email action (exact_payload) name Jonny's box (mailbox), and changes no report field. 1.10.0 adds web_analytics to the directive of an engine whose product has a Google Analytics site with the per-post breakdown, origin_candidates to the report of the engine whose meetings Control Center reads (Mindmake, features.meetings), and a row action's kind show_notes_ask (exact_payload), Jonny's show-notes note after a booking. 1.11.0 adds the prior-outreach read and changes no report field. 1.12.0 lets a version 2 email action (exact_payload) carry prior_mindmake, the Mindmake record its words were written from, and reads a send's version 2 action whole (ENGINE-PROTOCOL.md, Legibility drafts in his own box). 1.13.0 changes only the directive, the capabilities and the research desk. 1.14.0 adds a proposal's kind copy_open, the engagement task: a version 2 action (exact_payload) on channel engage with taps, each the exact words Krish copies and the public page he opens and posts on himself, behind the post wall, to no person, with no stage; it is refused on any older version. 1.15.0 changes only the directive (inspiration). 1.16.0 adds credits_spent, the prepaid credits a run spent against the directive's credits. 1.17.0 adds buffer_channels (the Buffer channel ids the engine posts on, and the ones it never touches), which a go-live of posts is approved against, and post_metrics, each post's numbers as Buffer shows them; an engagement tap on X, TikTok, Instagram or LinkedIn opens the exact post or profile. 1.18.0 adds found_routes, the booking addresses and form pages read out of answered research lookups, which Control Center records only when its own checks pass (Mindmake, features.found_routes). 1.19.0 adds circle, up to 50 public people for Krish's circle lane that Control Center matches to his network or files as cold contacts with no address, and mirror, the AI mirror's questions (Mindmake, features.circle, features.mirror). 1.20.0 adds priorities, obsessions, next_steps and instruction_acks, the engine's state on every place in Control Center and what it did with Krish's instruction, each refused before 1.20.0; send them only when the directive says features.engine_state. 1.21.0 adds inspiration_used, the inspiration cards Krish ticked that an asset you made used, which close his ticks (growth-makeyourmindup, features.inspiration_used); refused before 1.21.0. 1.22.0 adds answers_served, the venture requests (growth_answer_requests ids) the AI-answers specialist's research run asked (AEO-Engine only, features.answer_requests); refused before 1.22.0 and from any other engine. 1.23.0 changes no report field: it adds the morning lane, Mindmake's email row actions for Krish's own box drafted into his Gmail with no press (features.morning_drafts), and each one's outcome in the context's drafts (opted_out_at, bounced_at, binned_at, features.mail_outcomes). 1.24.0 adds four paths an origin_candidates entry may name (webinar, post-engager, cold-outbound, video-note; Mindmake, features.meeting_paths), each refused before 1.24.0. 1.25.0 changes no report field: each listed buyer and intro ask in the context's records.advisory carries its person row and stored trigger, each draft its contact_id, each feedback row its id, and records.deals his open Pipeline deals by person (Mindmake, features.advisory_people)."
+      "description": "1.1.0 adds a proposal's stage and parent_proposal_id, 1.2.0 its subject_ref; an older report carrying a newer field is refused. 1.3.0 adds scoped context/outcome reads and exact action execution without changing report fields. 1.4.0 and 1.5.0 change only the directive. 1.6.0 adds a proposal's row, rank, reach, amplifier_kind, features, serves and source_revision, and allows 40 proposals (ENGINE-PROTOCOL.md, The five rows). 1.7.0 adds a row proposal's because and brief, which a row then needs. 1.8.0 adds a row proposal's card, the full card a tap opens, which a row then needs. 1.9.0 lets a visibility or events row's email action (exact_payload) name Jonny's box (mailbox), and changes no report field. 1.10.0 adds web_analytics to the directive of an engine whose product has a Google Analytics site with the per-post breakdown, origin_candidates to the report of the engine whose meetings Control Center reads (Mindmake, features.meetings), and a row action's kind show_notes_ask (exact_payload), Jonny's show-notes note after a booking. 1.11.0 adds the prior-outreach read and changes no report field. 1.12.0 lets a version 2 email action (exact_payload) carry prior_mindmake, the Mindmake record its words were written from, and reads a send's version 2 action whole (ENGINE-PROTOCOL.md, Legibility drafts in his own box). 1.13.0 changes only the directive, the capabilities and the research desk. 1.14.0 adds a proposal's kind copy_open, the engagement task: a version 2 action (exact_payload) on channel engage with taps, each the exact words Krish copies and the public page he opens and posts on himself, behind the post wall, to no person, with no stage; it is refused on any older version. 1.15.0 changes only the directive (inspiration). 1.16.0 adds credits_spent, the prepaid credits a run spent against the directive's credits. 1.17.0 adds buffer_channels (the Buffer channel ids the engine posts on, and the ones it never touches), which a go-live of posts is approved against, and post_metrics, each post's numbers as Buffer shows them; an engagement tap on X, TikTok, Instagram or LinkedIn opens the exact post or profile. 1.18.0 adds found_routes, the booking addresses and form pages read out of answered research lookups, which Control Center records only when its own checks pass (Mindmake, features.found_routes). 1.19.0 adds circle, up to 50 public people for Krish's circle lane that Control Center matches to his network or files as cold contacts with no address, and mirror, the AI mirror's questions (Mindmake, features.circle, features.mirror). 1.20.0 adds priorities, obsessions, next_steps and instruction_acks, the engine's state on every place in Control Center and what it did with Krish's instruction, each refused before 1.20.0; send them only when the directive says features.engine_state. 1.21.0 adds inspiration_used, the inspiration cards Krish ticked that an asset you made used, which close his ticks (growth-makeyourmindup, features.inspiration_used); refused before 1.21.0. 1.22.0 adds answers_served, the venture requests (growth_answer_requests ids) the AI-answers specialist's research run asked (AEO-Engine only, features.answer_requests); refused before 1.22.0 and from any other engine. 1.23.0 changes no report field: it adds the morning lane, Mindmake's email row actions for Krish's own box drafted into his Gmail with no press (features.morning_drafts), and each one's outcome in the context's drafts (opted_out_at, bounced_at, binned_at, features.mail_outcomes). 1.24.0 adds four paths an origin_candidates entry may name (webinar, post-engager, cold-outbound, video-note; Mindmake, features.meeting_paths), each refused before 1.24.0. 1.25.0 changes no report field: each listed buyer and intro ask in the context's records.advisory carries its person row and stored trigger, each draft its contact_id, each feedback row its id, and records.deals his open Pipeline deals by person (Mindmake, features.advisory_people). 1.40.0 adds call_prep, the call prep for each booked meeting the engine prepared, shown on that meeting's card in Pipeline (Mindmake, features.call_prep); refused before 1.40.0 and from any other engine. 1.45.0 changes no report field: the internal-auditor's context carries cache_health (features.cache_health). 1.46.0 adds a walled proposal's options (2 to 5 short lines, the choices Krish decides between) and recovery_play (true on a U5 recovery play), which the internal-auditor's and the strategist's decisions carry into his decision digest email (features.decision_digest); refused before 1.46.0. 1.47.0 changes no report field: the internal-auditor's context carries bug_screenshots and GET screenshots/<file_id> serves one (features.bug_screenshots). 1.49.0 changes no report field: the internal-auditor's context carries engine_failures (features.engine_failures). 1.50.0 adds systems_states, the internal-auditor's state for each red item on OS > Systems; refused before 1.50.0 and from any other engine. 1.52.0 adds a walled proposal's decision, the plain yes/no block (ask, recommend, why, takes, if_ignored, yes, no, venture, leverage); only a specialist decision carrying one is emailed to Krish, at most 3 an email (features.decision_plain); refused before 1.52.0, inside the walls, and when its words use the internal words his emails never carry. 1.56.0 adds reading, the ai-observatory's weekly reading of where AI is going, served to every engine as ai_trends (features.ai_reading); refused before 1.56.0 and from any other engine. 1.57.0 changes no report field: the ai-observatory's trend_read carries values (features.trend_values), and Krish's approval of its weekly verdicts proposal records one ruling per call (features.verdict_rulings). 1.58.0 changes no report field: the strategist's and the internal-auditor's context carries money_readings (features.money_readings)."
     },
     "engine_id": {
       "type": "string",
@@ -528,6 +537,47 @@
               "maxLength": 200
             },
             "description": "1.7.0: the case he reads when he taps the card: who they are, how he knows them, why them, what a yes gets him, the reach and its basis. Required with row at 1.7.0."
+          },
+          "options": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 2,
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "1.46.0: the choices Krish decides between, 2 to 5 short lines, only on a walled proposal. The internal-auditor's and the strategist's are listed in his decision digest email (features.decision_digest)."
+          },
+          "recovery_play": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "1.46.0: true on a U5 recovery play, only on a walled proposal. The strategist's emails his decision digest the same day, at most one a day (features.decision_digest)."
+          },
+          "decision": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": ["ask", "recommend", "why", "takes", "if_ignored", "yes", "no", "venture", "leverage"],
+            "properties": {
+              "ask": { "type": "string", "minLength": 1, "maxLength": 140, "description": "A plain yes/no question naming the venture." },
+              "recommend": { "enum": ["yes", "no"] },
+              "why": { "type": "string", "minLength": 1, "maxLength": 240, "description": "Why it matters, in customers, money or time." },
+              "takes": { "type": "string", "minLength": 1, "maxLength": 120, "description": "What it takes from Krish, with minutes." },
+              "if_ignored": { "type": "string", "minLength": 1, "maxLength": 160, "description": "What happens if he does nothing." },
+              "yes": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The yes button's words." },
+              "no": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The no button's words." },
+              "venture": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,40}$", "description": "A venture_registry slug, or fleet for the OS itself." },
+              "leverage": { "type": "integer", "minimum": 1, "maximum": 5, "description": "The engine's own rank, 5 highest." }
+            },
+            "description": "1.52.0: the plain yes/no block, only on a walled proposal (features.decision_plain). Only a specialist decision carrying one is emailed to Krish, at most 3 an email; its words never carry the internal words his emails ban (ENGINE-PROTOCOL.md, Plain decisions by email)."
           },
           "card": {
             "type": [
@@ -1070,6 +1120,181 @@
       "maxItems": 50,
       "description": "1.22.0, optional, the AI-answers specialist only (directive features.answer_requests): the request_id of each venture request in the directive's answer_requests that this research run asked, its questions verbatim under that product's subject. Control Center marks each served; a replay changes nothing twice (Ruling, Krish, 2026-11-12: AEO-Engine is the one AI-answers specialist every venture's engine calls).",
       "items": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+    },
+    "call_prep": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "1.40.0, optional, Mindmake only (features.call_prep; Ruling, Krish, 2026-11-15: call prep reaches him on the meeting in Pipeline): the prep for each booked meeting the engine prepared, one per meeting, named by the ids Control Center holds, never a name. Control Center judges each on its own record (the meeting is one its calendar read keeps, the person is in it, the test questions only where it does not know the meeting is a repeat, a named deal_ref is that person's), answers each in the acceptance's call_prep, and shows a kept one on that meeting's card in Pipeline the day before and on the day. Every text is plain words on one line, with no email address and no run of ten digits (a phone number); any refuses the report.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["meeting_id", "contact_id", "facts"],
+        "properties": {
+          "meeting_id": { "type": "string", "pattern": "^mtg_[0-9a-f]{32}$", "description": "A meeting_id from the context's upcoming_meetings." },
+          "contact_id": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "One of that meeting's contact_ids: the person the prep is about." },
+          "deal_ref": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "description": "A deal_ref from the context's records.deals for that same person, or null: Control Center then shows it on every Pipeline row of that person that is not closed." },
+          "facts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["about", "label", "text", "basis", "source"],
+              "properties": {
+                "about": { "enum": ["person", "company", "mirror", "touch", "pipeline"] },
+                "label": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" } },
+                "text": { "type": ["string", "null"], "maxLength": 240 },
+                "basis": { "enum": ["said", "inferred", "missing"], "description": "said: on Control Center's record as a fact; inferred: a reading of the record; missing: asked for and not on it, never filled." },
+                "source": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" }, "description": "Where it came from (a field of the context), or for a missing fact where it was looked for." }
+              },
+              "oneOf": [
+                { "properties": { "basis": { "const": "missing" }, "text": { "type": "null" } } },
+                { "properties": { "basis": { "enum": ["said", "inferred"] }, "text": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" } } } }
+              ]
+            }
+          },
+          "questions": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "Up to five discovery questions, each with what it is drawn from.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "from"],
+              "properties": {
+                "text": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" } },
+                "from": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" } }
+              }
+            }
+          },
+          "test_kit": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "None, or for a first call exactly three: kit cost, today and yes, in that order, each drawn from the person's own record and saying where from.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kit", "text", "from"],
+              "properties": {
+                "kit": { "enum": ["cost", "today", "yes"] },
+                "text": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" } },
+                "from": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "not": { "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}|\\d(?:[\\s().-]*\\d){9}" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "systems_states": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["read_at", "items", "fixed_this_week"],
+      "description": "1.50.0, the internal-auditor only (features.systems_states): its state for each red item on OS > Systems, and the items that cleared this week. Systems groups them as Needs you, Fixed this week and Being fixed (src/lib/systemsStates.ts).",
+      "properties": {
+        "read_at": { "type": "string", "format": "date-time" },
+        "items": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "name", "state", "line", "url"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^(service|workflow):\\S{1,200}$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "state": { "enum": ["needs_krish", "being_fixed", "queued", "fixed"] },
+              "line": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "url": { "type": ["string", "null"], "pattern": "^https://github\\.com/krishanraja/[A-Za-z0-9._-]+/(issues|pull)/\\d+$" }
+            }
+          }
+        },
+        "fixed_this_week": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "line", "url"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^(service|workflow):\\S{1,200}$" },
+              "line": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "url": { "type": "string", "pattern": "^https://github\\.com/krishanraja/[A-Za-z0-9._-]+/(issues|pull)/\\d+$" }
+            }
+          }
+        }
+      }
+    },
+    "reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "domains", "movers", "series", "calls_summary"],
+      "description": "1.56.0, the ai-observatory only (features.ai_reading): its weekly reading. Every engine's directive carries it as ai_trends: whole to an engine checked private, counts and momentum only to a public one (no summary, note, call or score). Text has no em dash (src/lib/aiTrends.ts).",
+      "properties": {
+        "as_of": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "domains": {
+          "type": "array", "maxItems": 6,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["domain", "observations", "momentum"],
+            "properties": {
+              "domain": { "enum": ["business_sentiment", "ai_startups", "leader_adoption", "capability_models", "work_jobs", "money_power"] },
+              "observations": { "type": "integer", "minimum": 0 },
+              "momentum": { "type": ["number", "null"] },
+              "summary": { "type": "string", "minLength": 1, "maxLength": 600 }
+            }
+          }
+        },
+        "movers": {
+          "type": "array", "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key", "domain", "direction", "momentum"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:/-]{0,119}$" },
+              "domain": { "enum": ["business_sentiment", "ai_startups", "leader_adoption", "capability_models", "work_jobs", "money_power"] },
+              "direction": { "enum": ["up", "down"] },
+              "momentum": { "type": "number" },
+              "note": { "type": "string", "minLength": 1, "maxLength": 300 }
+            }
+          }
+        },
+        "series": {
+          "type": "array", "maxItems": 50,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["series_key", "points", "last_observed_on", "momentum"],
+            "properties": {
+              "series_key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{2,119}$" },
+              "points": { "type": "integer", "minimum": 0 },
+              "last_observed_on": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "momentum": { "type": ["number", "null"] }
+            }
+          }
+        },
+        "calls_summary": {
+          "type": "object", "additionalProperties": false, "required": ["open", "due", "resolved", "not_checkable", "brier", "baseline_brier"],
+          "properties": {
+            "open": { "type": "integer", "minimum": 0 },
+            "due": { "type": "integer", "minimum": 0 },
+            "resolved": { "type": "integer", "minimum": 0 },
+            "not_checkable": { "type": "integer", "minimum": 0 },
+            "brier": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "baseline_brier": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+          }
+        },
+        "calls": {
+          "type": "array", "maxItems": 20,
+          "description": "Private engines only: the calls the reading names. Never served to a public engine.",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["call_id", "series_key", "claim", "probability", "due_on"],
+            "properties": {
+              "call_id": { "type": "integer", "minimum": 1 },
+              "series_key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{2,119}$" },
+              "claim": { "type": "string", "minLength": 1, "maxLength": 500 },
+              "probability": { "type": "number", "minimum": 0, "maximum": 1 },
+              "due_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+            }
+          }
+        }
+      }
     },
     "payload_sha256": {
       "type": "string",

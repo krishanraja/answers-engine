@@ -1,4 +1,6 @@
-# The research run, fortnightly: Sunday 04:00 UTC on odd ISO weeks reports the
+# The research run, fortnightly: every second Sunday at 04:00 UTC, counted from
+# Sunday 20 December 2026 (FORTNIGHT_FROM below and in src/protocol/measure.ts,
+# held equal by tests/protocol.test.ts), reports the
 # week that began the previous Monday (week_start is mondayOf(now) in UTC).
 #
 # One job per subject, not one job for all of them. The first live run took
@@ -33,7 +35,7 @@
 # directive wake-up is its own workflow (cc-growth-directive.yml) and never
 # runs paid research.
 #
-# The off week: the scheduled Sunday of an even ISO week runs no research. It
+# The off week: the scheduled Sunday between two research Sundays runs no research. It
 # runs a verify run (src/protocol/verify.ts) only on Krish's approved go-live
 # for that Sunday, `aeo:verify:<date>`, whose payload_sha256 matches the
 # payload the plan job rebuilds now from the last full research report (his
@@ -149,12 +151,16 @@ jobs:
           echo "asked=$asked" >> "$GITHUB_OUTPUT"
 
           # Fortnightly (Krish, 2026-10-15: "happy with the fortnightly AI
-          # visiblity check"): the Sunday schedule runs on odd ISO weeks only
-          # (week 41 ran on 11 October, so the next is week 43, 25 October).
+          # visiblity check"): the Sunday schedule runs every second week,
+          # counted from a Sunday that ran. Never by the ISO week's parity: a
+          # 53 week year makes 3 and 10 January 2027 both odd. The week runs
+          # Sunday to Saturday, so a start that GitHub delays keeps its answer.
           # A dispatch from Control Center or the Actions button always runs.
-          week=$(date -u +%V)
-          if [ "$EVENT_NAME" = "schedule" ] && [ $((10#$week % 2)) -eq 0 ]; then
-            echo "ISO week $week is an off week; the research runs fortnightly. A verify run goes ahead only on Krish's approved go-live."
+          FORTNIGHT_FROM=2026-12-20
+          today="${TODAY:-$(date -u +%F)}"
+          weeks=$(( ($(date -u -d "$today" +%s) - $(date -u -d "$FORTNIGHT_FROM" +%s)) / 604800 ))
+          if [ "$EVENT_NAME" = "schedule" ] && [ $((weeks % 2)) -ne 0 ]; then
+            echo "$today is in an off week; the research runs fortnightly. A verify run goes ahead only on Krish's approved go-live."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "protocol=false" >> "$GITHUB_OUTPUT"
             echo "off_week=true" >> "$GITHUB_OUTPUT"

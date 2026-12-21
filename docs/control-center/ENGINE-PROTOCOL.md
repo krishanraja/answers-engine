@@ -1,4 +1,4 @@
-# The growth engine protocol, version 1.38.0
+# The growth engine protocol, version 1.60.0
 
 Every growth engine reports into Control Center through this one protocol, and Control Center pushes each engine its next move through it ([ADR-038](https://github.com/krishanraja/control-center/blob/main/docs/DECISIONS/038-one-protocol-for-growth-engines.md)). It replaces the per-engine receivers the handoffs asked for. The engines are:
 
@@ -7,11 +7,17 @@ Every growth engine reports into Control Center through this one protocol, and C
 | krishanraja/growth-mindmake | `mindmake` | `growth-mindmake` | `mindmake` |
 | krishanraja/growth-heartside | `heartside` | `growth-heartside` | `heartside` |
 | krishanraja/growth-makeyourmindup | `makeyourmindup` | `growth-makeyourmindup` | `publication` |
-| krishanraja/growth-fulltime | `fulltime` | `growth-fulltime` | `full-time` |
+| krishanraja/growth-full-time (growth-fulltime before 2026-11-24; its engine id stays) | `fulltime` | `growth-fulltime` | `full-time` |
 | krishanraja/growth-legibility | `legibility` | `growth-legibility` | `legibility` |
-| krishanraja/AEO-Engine, the one AI-answers specialist (`role: specialist`, 1.22.0) | `aeo` | `aeo-engine` | `mindmake` |
+| krishanraja/answers-engine (AEO-Engine before 2026-11-24; its engine id stays), the one AI-answers specialist (`role: specialist`, 1.22.0) | `aeo` | `aeo-engine` | `mindmake` |
+| krishanraja/internal-auditor, the fleet's auditor (`role: specialist`, 1.45.0) | `internal-auditor` | `internal-auditor` | `mindmake` |
+| krishanraja/strategist, the fleet's outside consultant (`role: specialist`, 1.45.0) | `strategist` | `strategist` | `mindmake` |
+| krishanraja/ghostwriter, the one engine that writes in Krish's first-person voice (`role: specialist`, registered held 2026-12-03) | `ghostwriter` | `ghostwriter` | `mindmake` |
+| krishanraja/ai-observatory, which reads, calls and scores where AI is going (`role: specialist`, registered held 2026-12-03) | `ai-observatory` | `ai-observatory` | `mindmake` |
 
-The registry is the table `growth_engines`. It holds each engine's aim (its North Star), its objectives with their targets, its cadence, whether it is switched on, the SHA-256 of its bearer, and its role (1.22.0): `venture` for an engine that grows one product, `specialist` for AEO-Engine, the one AI-answers specialist every venture's engine calls (Ruling, Krish, 2026-11-12). Control Centre lists the venture engines as the engines, one a product, and shows the specialist once, under OS.
+The registry is the table `growth_engines`. It holds each engine's aim (its North Star), its objectives with their targets, its cadence, whether it is switched on, the SHA-256 of its bearer, and its role (1.22.0): `venture` for an engine that grows one product, `specialist` for an engine that serves the whole fleet rather than one product: AEO-Engine, the one AI-answers specialist every venture's engine calls (Ruling, Krish, 2026-11-12), and the internal-auditor and the strategist (Ruling, Krish, 2026-11-23: internal-auditor and strategist are specialist engines that report through the one protocol; their asks reach his one list, never a surface of their own). Control Centre lists the venture engines as the engines, one a product, and never a specialist among them; AEO-Engine shows once, under OS. Only AEO-Engine reads AI-answer requests (`features.answer_requests`); another specialist neither files nor serves them. A specialist's `product_slug` follows AEO-Engine's (`mindmake`, the mission), and is never read for a product's standing. Both new specialists start `held`, with no bearer and no dispatch, until Krish mints each bearer and releases them. ghostwriter (Ruling, Krish, 2026-12-03: the repository is ghostwriter, private, and its North Star is book chapters locked) is registered the same way, held; it serves two ventures, Make Your Mind Up for the book and the scripts and Mindmake for the talks, so it names the venture per call (taste, the voice check) and is never read as one venture's engine. Its locks (a chapter, the book proposal, a talk) reach his one list as ordinary walled proposals ([docs/handoff/growth-engines/ghostwriter.md](https://github.com/krishanraja/control-center/blob/main/docs/handoff/growth-engines/ghostwriter.md)).
+
+The strategist specialist is not Control Center's in-app strategist. The in-app one (`api/strategist.ts`, the `StrategistSheet` and the Friday read) proposes moves from his goals; krishanraja/strategist's plays reach his one list as the `engine` source behind the strategy wall. Neither is a second coach surface ([ADR-026](https://github.com/krishanraja/control-center/blob/main/docs/DECISIONS/026-the-strategist.md)).
 
 ## Activation: active, held, inactive, paused
 
@@ -30,9 +36,134 @@ The registry is the table `growth_engines`. It holds each engine's aim (its Nort
 
 Control Center only ever adds within 1.x: a new minor version adds fields, never removes or changes one, and every older 1.x report is still taken. So:
 
+1.60.0 serves Lane A, Krish's personal asks, to growth-mindmake alone
+(Mindmake M1 of the plan Krish approved on 8 December 2026; below, "Lane A:
+his personal asks"): the private batch in the context as `lane_a`
+(`features.lane_a`); a version 2 email in his own box that carries `lane`,
+`ask_ref` and `send_window`, taken only on a send off the rows named
+`gmq-<id>`; the batch approval, a strategy call named `gmab-<batch>` whose
+one Clear lets Control Center draft exactly the notes it lists, each bound to
+its own digest, into his Gmail under the job `lane_a`, which is never binned;
+each Lane A draft's `ask_ref` in `records.drafts`; and
+`records.revenue_events`, `[{ ask_ref, paid_at }]` for Stripe payments whose
+metadata carried an ask_ref (`features.revenue_by_ref`). An older report is
+still taken; a lane field is refused before 1.60.0.
+
+1.59.0 gives the ai-observatory the evidence asset (the AI observatory plan,
+2026-12-08; below, "The evidence asset"): `POST /api/evidence/ai-observatory`
+takes a research package as one batch of its 16 tables, checks every row,
+appends the accepted ones and writes one receipt (`features.evidence_intake`),
+and `GET` reads the asset back a page at a time (`features.evidence_read`). No
+report field changes; 1.58.0 remains accepted.
+
+1.58.0 gives the strategist and the internal-auditor a read-only
+`money_readings` block in their `GET context` (`features.money_readings`,
+below, "The money readings"): each money number Control Center measures
+itself, read from the North Star run ledger, with how far it moved over 7
+and 28 days. Unknown is never zero. No report field changes; 1.57.0 remains
+accepted.
+
+1.57.0 clears the two holds of the ai-observatory's first live dry run
+(2026-12-03) and changes no report field (below, "The AI observatory").
+`trend_read.series` is now one row per `series_key`, summed by the database
+(`trend_series_inventory`): `slices`, `dims_count` (distinct non-empty
+slices, so 0 means every reading carries no dims) and `plain_points`
+replace the per-slice `dims`, which only the ai-observatory read. A new
+`trend_read.values` part serves the readings its own collector posted, every
+vintage, and Artificial Analysis pre-aggregated per day as its three series
+(`features.trend_values`). Krish's approval of its weekly verdicts proposal
+records one ruling per call (`features.verdict_rulings`), and its plain
+decision block reaches his decision email (`features.decision_plain`, now
+true for the ai-observatory). 1.56.0 remains accepted.
+
+1.56.0 serves the AI observatory (the AI observatory plan, 2026-12-03;
+below, "The AI observatory"). Every directive may carry `ai_trends`, the
+ai-observatory's newest weekly reading: whole only to an engine whose
+repository is checked private, counts and momentum only to a public one
+(`features.ai_trends`, now true where the reading is served). The
+ai-observatory's `GET context` carries `trend_read` (`features.trend_read`),
+its report may carry `reading` (`features.ai_reading`, refused before 1.56.0
+and from any other engine), and `POST /api/trends/ai-observatory` takes its
+calls (`features.trend_calls`). No one may post a ruling: only Krish's tap
+records one. 1.55.0 remains accepted.
+
+1.55.0 adds two capability flags and nothing to a report (the AI observatory
+plan, 2026-12-03). `features.trend_ingest` is true: `POST /api/trends/<caller>`
+takes trend observations and measurements on a registered writer's own bearer
+and appends them to Control Center's trend store, never updating or deleting a
+row ([docs/app/everywhere/trends.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/trends.md)). An engine posts
+there under its own slug only once it is a listed trend caller (ai-observatory
+today). `features.ai_trends` is false: the weekly reading it names is not
+served yet, and an engine must not expect an `ai_trends` field until it is
+true. 1.54.0 remains accepted.
+
+1.54.0 adds the orb's book pathway for ghostwriter alone: its `GET context`
+carries `book_answers`, Krish's spoken answers to its interview questions word
+for word, and `POST book-answers` records the ones it took
+(`features.book_answers`, below, "His book answers"). No report field changes;
+1.53.0 remains accepted.
+
+1.53.0 adds one read-only route, `GET moves/<move_id>`: a session move Krish
+handed you, by its id (`features.session_moves`, below, "A move he handed you").
+No report field changes; 1.52.0 remains accepted.
+
+1.52.0 adds one optional field to a walled proposal: `decision`, the plain
+yes/no block Krish answers in one tap (`features.decision_plain`, below, "Plain
+decisions by email"). Only a specialist decision carrying one is emailed to
+him, at most 3 an email; a proposal without one stays on his one list. Refused
+before 1.52.0, on a proposal inside the walls, and when its words use the
+internal words his emails never carry; 1.51.0 remains accepted.
+
+1.51.0 gives the internal-auditor alone a read-only `neighbour_use` block on
+`GET context`: connector tool calls per fleet capability and surface over the last
+30 days, counts only (`features.neighbour_use`, below, "The auditor's neighbour
+use"). No report field changes; 1.50.0 remains accepted.
+
+1.50.0 adds `systems_states` to the internal-auditor's report alone: its state for
+each red item on OS > Systems and what cleared this week, which Systems groups as
+Needs you, Fixed this week and Being fixed (`features.systems_states`, below, "The
+auditor's Systems states"). Refused before 1.50.0 and from any other engine; 1.49.0
+remains accepted.
+
+1.49.0 gives the internal-auditor alone a read-only `engine_failures` block on
+`GET context`: incident counts and redacted observations from the last 28 days
+(`features.engine_failures`, below, "The auditor's engine failure feed"). No
+report field changes; 1.48.0 remains accepted.
+
+1.48.0 gives the internal-auditor alone a read-only `systems_alerts` block on
+`GET context`: what is red on OS > Systems and Krish's current time zone
+(`features.systems_alerts`, below, "The auditor's Systems feed"). No report field
+changes; 1.47.0 remains accepted.
+
+1.47.0 gives the internal-auditor alone a read-only `bug_screenshots` block on
+`GET context` and `GET screenshots/<file_id>`, the images under Ventures > Bugs
+& Issues (`features.bug_screenshots`, below, "The auditor's screenshot
+intake"). No report field changes; 1.46.0 remains accepted.
+
+1.46.0 adds two optional fields to a walled proposal: `options`, 2 to 5 short
+lines naming the choices Krish decides between, and `recovery_play`, true on a
+U5 recovery play. The internal-auditor's and the strategist's walled decisions
+reach him in his decision digest email (`features.decision_digest`, below,
+"Specialist decisions by email"). Both fields are refused before 1.46.0;
+1.45.0 remains accepted.
+
+1.45.0 registers two more specialists, the internal-auditor and the strategist
+(`role: specialist`), and gives the internal-auditor alone a read-only
+`cache_health` block on `GET context` (`features.cache_health`, below, "The
+auditor's cache health"). No report field changes; 1.44.0 remains accepted.
+
+1.44.0 adds `engine_read` to a suggestion in growth-makeyourmindup's `inspiration`:
+the taste ledger's own labelled read of the card in content-engine's style ids and
+the roles it teaches, with `engine_read_rule` beside `rule`, and lets a card with
+only that read reach the block, after every card carrying something of Krish's
+(`features.inspiration_reads`). No report field changes; 1.43.0 remains accepted.
+
+1.43.0 adds optional `uk_company_number` and `subscriber_basis: companies_house`
+to Mindmake's eligibility rows. No report field changes; 1.42.0 remains accepted.
+
 - **Accept any 1.x** in what Control Center serves (the directive, capabilities, decisions), and ignore a field you do not know. Never require an exact version back.
 - **Send the version you speak.** `capabilities.schema_versions` lists every version Control Center takes; check that yours is in it.
-- **Raise yours only for a field you use.** 1.1.0 adds a proposal's `stage` and `parent_proposal_id`; 1.2.0 adds its `subject_ref`; 1.4.0 adds the North Star number and urgency to the directive (below), and nothing to the report. 1.5.0 adds `taste`, Krish's approved voice rules, to the directive (below), and nothing to the report. 1.6.0 adds a proposal's `row`, `rank`, `reach`, `amplifier_kind`, `features`, `serves` and `source_revision`, a version 2 action, 40 proposals a report, `week_goals` and `rows_rule` in the directive (`rows_rule` is no longer sent since 2026-10-28: the engine's taxonomy carries the bounds), `carried_out` and `reason_code` in a decision, and the research desk (below). 1.7.0 adds a row proposal's `because` and `brief`, which a row then needs, and the context's `mindmake_fit`, `sells_competing_services`, `known_since`, `email_last` and `quiet_ties` (below). 1.8.0 adds a row proposal's `card`, the full card a tap opens, which a row then needs, and the context's `email_inbound`, `email_outbound`, `source_list` and `last_post_at` (below). 1.9.0 lets a visibility or events row's email action name Jonny's box (`mailbox`), which Control Center drafts each day with no press, and adds each stage's podcast facts and booking route and each pitch's outcome to the context (below). 1.10.0 adds `web_analytics` to the directive for an engine whose product has a Google Analytics site with the per-post (`utm_content`) breakdown (Make Your Mind Up) or one its engine reads without it (Mindmake's mindmake.co, with `consent_gated`) (below); the meetings Krish held to Mindmake's context, with his good tap on his list (`features.meetings`); `origin_candidates` to Mindmake's report (below); the show-notes note, a version 2 action's `kind: show_notes_ask` (below); `withdrawn[]`, an engine taking back its own proposals he has not decided (below); typed `facts[]` on each person row of Mindmake's context (`features.facts`, below); and an engine's own latest live reports (`GET reports?recent=<n>`, `features.recent_reports`). 1.11.0 adds the prior-outreach read, each person's Mindmake record, for growth-legibility only (below), and nothing to the report or the directive. 1.12.0 adds `prior_mindmake` to a version 2 email action, the Mindmake record its words were written from, so Clear drafts growth-legibility's approved email into Krish's own box (`features.draft_press`, below), and reads a send's version 2 action whole at the report. 1.13.0 adds the buyer (`icp`) to growth-legibility's directive (`features.icp`), legibility.io to its directive's `web_analytics`, the site's daily totals (`daily`) and its newest check (`health`) to that block, and the research desk to growth-legibility under its own caps (below), and nothing to the report. 1.14.0 adds the engagement task, a version 2 action of kind `copy_open` behind the post wall (`features.copy_open`, below), `tapped` to a decision's `carried_out`, and `behind_by` and `rank_in_fleet` to the directive, whose `max_actions` now scales with the urgency (below). 1.15.0 adds `inspiration`, Krish's own suggestions from his inspiration board with the trials he tagged, to growth-makeyourmindup's directive (`features.inspiration`, below), and nothing to the report. 1.16.0 adds `credits`, the prepaid credit pools your product is placed on and your share of each, to every engine's directive, and `credits_spent` to the report (`features.credits`, below). 1.17.0 adds `buffer_channels` and `post_metrics` to the report, the Pull on a post he approved, and the exact-target rule for an engagement tap on X, TikTok, Instagram or LinkedIn (`features.buffer_channels`, `features.pull`, `features.post_metrics`, `features.exact_engage_targets`, below). 1.18.0 adds `found_routes` to Mindmake's report: the booking addresses and form pages your answered lookups gave, which Control Center records on the stage or the guest only when its own checks pass, and answers with what it recorded (`features.found_routes`, below). 1.19.0 adds `circle` (up to 50 public people for Krish's circle lane, matched or filed with no address) and `mirror` (the AI mirror's questions) to Mindmake's report (`features.circle`, `features.mirror`, below). 1.20.0 adds `krish_instruction` and `features` to every directive, Krish's own next best action for the engine given through Control Center's one door, and `priorities`, `obsessions`, `next_steps` and `instruction_acks` to the report, the engine's state on every place in Control Center and what it did with his instruction (`features.engine_state`, `features.krish_instruction`, below). 1.21.0 adds `instruction` to a suggestion in growth-makeyourmindup's `inspiration`, a card Krish ticked as a style to use within a week, and `inspiration_used` to the report, the cards an asset you made used, which close his tick (`features.inspiration_instructions`, `features.inspiration_used`, below). 1.22.0 makes AEO-Engine the one AI-answers specialist (Ruling, Krish, 2026-11-12): every venture engine's directive carries its own product's AI-answer standing (`ai_answers`), a venture engine asks AEO for its product's AI-answer work with `POST answers`, AEO's directive carries the open requests (`answer_requests`), and AEO's report may carry `answers_served` (`features.ai_answers`, `features.answer_requests`, below). 1.23.0 adds the morning lane (Ruling, Krish, 2026-11-13: morning drafts in Gmail with no press): Mindmake's email row actions for Krish's own box are drafted into his Gmail each day, up to 10, and stay pending until he sends, and what became of each reaches the context's `drafts` as `opted_out_at`, `bounced_at` and `binned_at` (`features.morning_drafts`, `features.mail_outcomes`, below), and nothing to the report or the directive. 1.24.0 adds four paths a meeting may come from in Mindmake's `origin_candidates` (Rulings, Krish, 2026-11-13: the full-funnel engine): `webinar`, `post-engager`, `cold-outbound` and `video-note`, each refused in a report older than 1.24.0, and keeps a first meeting with someone new, whose attendee Control Center files as a contact first (`features.meeting_paths`, below, "Held meetings and the good tap"). 1.25.0 changes no report field: Mindmake's listed buyers come with their person rows and triggers, drafts with their person, feedback with its id, and his open deals by person (`features.advisory_people`, below, "Warm buyers"). 1.26.0 changes no report field: a venture engine's AI-answer standing carries its questions, AEO's win kits, its cited pages, its request's digest and, for Mindmake, the portfolio; `POST answers` takes `mode`, `shipped` and `targets`; and AEO-Engine's open requests carry them, its kits now reaching Krish through the venture engines (`features.ai_answers_detail`, `features.answer_requests_v2`, `features.aeo_kits_delivered`, below, "AI answers"). 1.27.0 changes no report field: a wake that carries Krish's instruction also starts your own instruction job with `repository_dispatch` `cc-engine-instruction` (`features.instruction_job`, below, "Starting the work"). 1.28.0 changes no report field: Mindmake's context carries `upcoming_meetings`, the meetings still to come in the next fortnight (`features.upcoming_meetings`, below, "Meetings still to come"). 1.30.0 changes no report field: each deal in `records.deals` carries its `deal_ref` and dates, and `records.stale_deals` carries the deals gone quiet (`features.deals_detail`, below, "Warm buyers"). 1.32.0 changes no report field: growth-makeyourmindup's directive carries `subscribers`, its new subscribers by Substack source for the last New York week and this week so far, counts and labels only (`features.subscriber_sources`, below, "New subscribers by source, daily"). 1.33.0 changes no report field: each held meeting in Mindmake's context carries `tie`, its person's network tier and known-since, so an existing relationship the engine does not rank still gets its origin (`features.meeting_ties`, below, "Held meetings and the good tap"). 1.34.0 changes no report field: Mindmake's context carries `free_times`, Krish's free windows of 30 minutes or more over the next 10 days, in UTC, every day, with no working-hours filter (`features.free_times`, below, "Free times"). 1.35.0 changes no report field: growth-mindmake's, growth-heartside's and growth-legibility's directive carries `library`, the folders and file titles under the folders each declares, from Control Center's daily read of his Drive (`features.library`, below, "Your library in Drive, daily"). 1.38.0 changes no report field: each folder in `library` carries its own `name`, since a name may hold a slash (below, "Your library in Drive, daily"). 1.38.0 adds a version 2 email action's kind `follow_up` and its `follows`, one follow-up after a note the person opened, drafted into Krish's own box only on Control Center's own proof (`features.follow_up`, below, "One follow-up on proof of an open"); a report older than 1.38.0 that carries it is refused. 1.38.0 changes no report field: each morning draft in Mindmake's context `drafts` carries `edit_class`, `kept_share` and `subject_changed`, what Krish changed before sending it (`features.edit_outcomes`, below, "What he changed before sending"). 1.10.0 was served in steps on 2026-10-27, some after 1.11.0 and 1.12.0: rely on its feature flags (`withdrawn`, `show_notes`, `facts`, `recent_reports`), never on the version alone.
+- **Raise yours only for a field you use.** 1.1.0 adds a proposal's `stage` and `parent_proposal_id`; 1.2.0 adds its `subject_ref`; 1.4.0 adds the North Star number and urgency to the directive (below), and nothing to the report. 1.5.0 adds `taste`, Krish's approved voice rules, to the directive (below), and nothing to the report. 1.6.0 adds a proposal's `row`, `rank`, `reach`, `amplifier_kind`, `features`, `serves` and `source_revision`, a version 2 action, 40 proposals a report, `week_goals` and `rows_rule` in the directive (`rows_rule` is no longer sent since 2026-10-28: the engine's taxonomy carries the bounds), `carried_out` and `reason_code` in a decision, and the research desk (below). 1.7.0 adds a row proposal's `because` and `brief`, which a row then needs, and the context's `mindmake_fit`, `sells_competing_services`, `known_since`, `email_last` and `quiet_ties` (below). 1.8.0 adds a row proposal's `card`, the full card a tap opens, which a row then needs, and the context's `email_inbound`, `email_outbound`, `source_list` and `last_post_at` (below). 1.9.0 lets a visibility or events row's email action name Jonny's box (`mailbox`), which Control Center drafts each day with no press, and adds each stage's podcast facts and booking route and each pitch's outcome to the context (below). 1.10.0 adds `web_analytics` to the directive for an engine whose product has a Google Analytics site with the per-post (`utm_content`) breakdown (Make Your Mind Up) or one its engine reads without it (Mindmake's mindmake.co, with `consent_gated`) (below); the meetings Krish held to Mindmake's context, with his good tap on his list (`features.meetings`); `origin_candidates` to Mindmake's report (below); the show-notes note, a version 2 action's `kind: show_notes_ask` (below); `withdrawn[]`, an engine taking back its own proposals he has not decided (below); typed `facts[]` on each person row of Mindmake's context (`features.facts`, below); and an engine's own latest live reports (`GET reports?recent=<n>`, `features.recent_reports`). 1.11.0 adds the prior-outreach read, each person's Mindmake record, for growth-legibility only (below), and nothing to the report or the directive. 1.12.0 adds `prior_mindmake` to a version 2 email action, the Mindmake record its words were written from, so Clear drafts growth-legibility's approved email into Krish's own box (`features.draft_press`, below), and reads a send's version 2 action whole at the report. 1.13.0 adds the buyer (`icp`) to growth-legibility's directive (`features.icp`), legibility.io to its directive's `web_analytics`, the site's daily totals (`daily`) and its newest check (`health`) to that block, and the research desk to growth-legibility under its own caps (below), and nothing to the report. 1.14.0 adds the engagement task, a version 2 action of kind `copy_open` behind the post wall (`features.copy_open`, below), `tapped` to a decision's `carried_out`, and `behind_by` and `rank_in_fleet` to the directive, whose `max_actions` now scales with the urgency (below). 1.15.0 adds `inspiration`, Krish's own suggestions from his inspiration board with the trials he tagged, to growth-makeyourmindup's directive (`features.inspiration`, below), and nothing to the report. 1.16.0 adds `credits`, the prepaid credit pools your product is placed on and your share of each, to every engine's directive, and `credits_spent` to the report (`features.credits`, below). 1.17.0 adds `buffer_channels` and `post_metrics` to the report, the Pull on a post he approved, and the exact-target rule for an engagement tap on X, TikTok, Instagram or LinkedIn (`features.buffer_channels`, `features.pull`, `features.post_metrics`, `features.exact_engage_targets`, below). 1.18.0 adds `found_routes` to Mindmake's report: the booking addresses and form pages your answered lookups gave, which Control Center records on the stage or the guest only when its own checks pass, and answers with what it recorded (`features.found_routes`, below). 1.19.0 adds `circle` (up to 50 public people for Krish's circle lane, matched or filed with no address) and `mirror` (the AI mirror's questions) to Mindmake's report (`features.circle`, `features.mirror`, below). 1.20.0 adds `krish_instruction` and `features` to every directive, Krish's own next best action for the engine given through Control Center's one door, and `priorities`, `obsessions`, `next_steps` and `instruction_acks` to the report, the engine's state on every place in Control Center and what it did with his instruction (`features.engine_state`, `features.krish_instruction`, below). 1.21.0 adds `instruction` to a suggestion in growth-makeyourmindup's `inspiration`, a card Krish ticked as a style to use within a week, and `inspiration_used` to the report, the cards an asset you made used, which close his tick (`features.inspiration_instructions`, `features.inspiration_used`, below). 1.22.0 makes AEO-Engine the one AI-answers specialist (Ruling, Krish, 2026-11-12): every venture engine's directive carries its own product's AI-answer standing (`ai_answers`), a venture engine asks AEO for its product's AI-answer work with `POST answers`, AEO's directive carries the open requests (`answer_requests`), and AEO's report may carry `answers_served` (`features.ai_answers`, `features.answer_requests`, below). 1.23.0 adds the morning lane (Ruling, Krish, 2026-11-13: morning drafts in Gmail with no press): Mindmake's email row actions for Krish's own box are drafted into his Gmail each day, up to 10, and stay pending until he sends, and what became of each reaches the context's `drafts` as `opted_out_at`, `bounced_at` and `binned_at` (`features.morning_drafts`, `features.mail_outcomes`, below), and nothing to the report or the directive. 1.24.0 adds four paths a meeting may come from in Mindmake's `origin_candidates` (Rulings, Krish, 2026-11-13: the full-funnel engine): `webinar`, `post-engager`, `cold-outbound` and `video-note`, each refused in a report older than 1.24.0, and keeps a first meeting with someone new, whose attendee Control Center files as a contact first (`features.meeting_paths`, below, "Held meetings and the good tap"). 1.25.0 changes no report field: Mindmake's listed buyers come with their person rows and triggers, drafts with their person, feedback with its id, and his open deals by person (`features.advisory_people`, below, "Warm buyers"). 1.26.0 changes no report field: a venture engine's AI-answer standing carries its questions, AEO's win kits, its cited pages, its request's digest and, for Mindmake, the portfolio; `POST answers` takes `mode`, `shipped` and `targets`; and AEO-Engine's open requests carry them, its kits now reaching Krish through the venture engines (`features.ai_answers_detail`, `features.answer_requests_v2`, `features.aeo_kits_delivered`, below, "AI answers"). 1.27.0 changes no report field: a wake that carries Krish's instruction also starts your own instruction job with `repository_dispatch` `cc-engine-instruction` (`features.instruction_job`, below, "Starting the work"). 1.28.0 changes no report field: Mindmake's context carries `upcoming_meetings`, the meetings still to come in the next fortnight (`features.upcoming_meetings`, below, "Meetings still to come"). 1.30.0 changes no report field: each deal in `records.deals` carries its `deal_ref` and dates, and `records.stale_deals` carries the deals gone quiet (`features.deals_detail`, below, "Warm buyers"). 1.32.0 changes no report field: growth-makeyourmindup's directive carries `subscribers`, its new subscribers by Substack source for the last New York week and this week so far, counts and labels only (`features.subscriber_sources`, below, "New subscribers by source, daily"). 1.33.0 changes no report field: each held meeting in Mindmake's context carries `tie`, its person's network tier and known-since, so an existing relationship the engine does not rank still gets its origin (`features.meeting_ties`, below, "Held meetings and the good tap"). 1.34.0 changes no report field: Mindmake's context carries `free_times`, Krish's free windows of 30 minutes or more over the next 10 days, in UTC, every day, with no working-hours filter (`features.free_times`, below, "Free times"). 1.35.0 changes no report field: growth-mindmake's, growth-heartside's and growth-legibility's directive carries `library`, the folders and file titles under the folders each declares, from Control Center's daily read of his Drive (`features.library`, below, "Your library in Drive, daily"). 1.38.0 changes no report field: each folder in `library` carries its own `name`, since a name may hold a slash (below, "Your library in Drive, daily"). 1.38.0 adds a version 2 email action's kind `follow_up` and its `follows`, one follow-up after a note the person opened, drafted into Krish's own box only on Control Center's own proof (`features.follow_up`, below, "One follow-up on proof of an open"); a report older than 1.38.0 that carries it is refused. 1.38.0 changes no report field: each morning draft in Mindmake's context `drafts` carries `edit_class`, `kept_share` and `subject_changed`, what Krish changed before sending it (`features.edit_outcomes`, below, "What he changed before sending"). 1.39.0 adds a version 2 email action's `cold`, `{ source_line }`, a cold email in his own box that the morning lane drafts with the footer he approved, its one-click link and the one-click headers, and that a STOP reply or the link deletes everywhere (`features.cold_email`, and `cold_email` in the capabilities, below, "Cold email"); a report older than 1.39.0 that carries it is refused. 1.40.0 adds `call_prep` to Mindmake's report, the call prep for each booked meeting it prepared, which Control Center judges on its own record and shows on that meeting's card in Pipeline the day before and on the day (`features.call_prep`, below, "Call prep on the meeting in Pipeline"); a report older than 1.40.0 that carries it is refused. 1.41.0 changes no report field: Mindmake context carries `records.brief_takers`, the existing contact IDs matching the site's free-brief requests (`features.brief_takers`, below, "Free-brief exclusions"). 1.42.0 changes no report field: Mindmake context carries `records.eligibility`, minimal evidence for its cold compliance gate (`features.eligibility`, below, "Cold eligibility evidence"). 1.10.0 was served in steps on 2026-10-27, some after 1.11.0 and 1.12.0: rely on its feature flags (`withdrawn`, `show_notes`, `facts`, `recent_reports`), never on the version alone.
 
 **Keep one copy of this protocol.** `docs/app/growth/protocol-bundle/` in Control Center is the copy every engine keeps: these four files (this document, both schemas and the example report), public-safe (every email address reads `<address>`), and `bundle.json` with the version, each file's sha256 and one `bundle_sha256`. Copy the directory verbatim into your repository, test each file against its sha256, and on each run compare your `bundle_sha256` with the one capabilities serve as `protocol_bundle` (`{ version, bundle_sha256 }`, a capability with no version of its own). Report one counted line, `protocol_copy: current`, `behind <version>` or `unknown` when capabilities cannot be read; a copy that is behind is never a reason to hold a run. The hash is sha256 of `version <version>\n` followed by one `<file> <sha256>\n` line per file in name order.
 
@@ -116,6 +247,165 @@ Every URL is a public https page with no login, address or port. The hosts in `d
 
 **What Control Centre reads and shows.** Each venture's standing is read from AEO's stored research (`growth_geo_probes` rows with a `run_id`, `growth_aeo_subjects`, `growth_aeo_digests`, `growth_answer_requests`; `api/_aiAnswers.ts`, `src/lib/aiAnswers.ts`), on its engine's tile and in its drawer. AEO's own number is the share of questions cited first in the newest research fortnight across every counted subject (a venture, or a prospect with Mindmake's domains; an aspiration is never counted), over the questions actually asked that fortnight: a subject not asked adds nothing, so a question not asked is unknown, never lost. Control Centre measures it (`READERS['aeo-engine']` in `api/_northStarRefresh.ts`, unknown past 16 days) and shows it once, under OS, Systems. Control Centre's own Monday probe (`api/growth/geo-probe.ts`) is retired: it answers 410, and its past rows stay in `growth_geo_probes` with `run_id` null, as history.
 
+
+### The auditor's cache health (1.45.0, `features.cache_health`)
+
+Ruling (Krish, 2026-11-23): internal-auditor and strategist are specialist engines that report through the one protocol; their asks reach his one list, never a surface of their own. The auditor answers "why did the prompt cache hit rate drop" from Control Center's own meter, without ever holding a database key.
+
+`GET /api/growth/engines/internal-auditor/context` answers `{ ok: true, context: { cache_health } }` for the internal-auditor alone (any other engine's context is unchanged). `cache_health` is `{ read_at, weeks[], rows[], tokens_are }`:
+
+- **`weeks`:** the last 4 ISO weeks, this one included, each its UTC Monday, oldest first.
+- **`rows`:** one per week, `provider`, `agent` (meter_daily's `unit_key`) and `model` (its `bucket`), summing meter_daily's model rows (`unit_kind = 'agent'`): `runs`, `tokens`, `cache_read_tokens`, `cache_write_tokens`, `usd` and `usd_uncached`. A week with no calls has no rows.
+- **`tokens`** is meter_daily's `units`: every token of the call, input, output and cached together, because the meter keeps no input-only column; `tokens_are` says so on every answer.
+- **Counts and dollars only.** No prompt, no label a person typed, no address. Read-only: it writes nothing.
+- An unread or truncated meter answers 503 `cache_health_unread`, never an empty week (`readCacheHealth` in `api/_meter.ts`).
+
+Reads and writes stay apart, as the meter keeps them: a site that writes cache entries nobody reads costs more than one with no caching, and `usd_uncached` minus `usd` is the saving, negative when caching is used wrongly. Only API-key traffic Control Center meters is in it; Claude Code on Krish's subscription is not.
+
+### The auditor's engine failure feed (1.49.0, `features.engine_failures`)
+
+Ruling (Krish, 2026-11-23): engine failures and best practices reach the internal-auditor through a read-only feed. The auditor reviews them and raises findings; the weekly learning job in content-engine stays the one writer of guards.
+
+`GET /api/growth/engines/internal-auditor/context` carries `engine_failures` for the internal-auditor alone. Read:
+
+```
+{ "status": "read", "read_at": "2026-11-23T09:00:00.000Z", "window_days": 28, "truncated": false,
+  "incidents": { "total": 12,
+    "by_week": [ { "week": "2026-11-16", "kind": "guard_fired", "stage": "cut", "maker": "codex", "count": 3 } ],
+    "failure_ids": [ { "failure_id": "F1-example", "count": 3, "count_14d": 2, "last_at": "2026-11-20T10:00:00.000Z" } ] },
+  "observations": { "total": 40, "by_kind": { "failure": 9, "successful_pattern": 4, "explicit_correction": 20 },
+    "items": [ { "inbox_id": 1, "occurred_at": "2026-11-20T10:00:00.000Z", "surface": "claude-code", "kind": "failure", "summary": "<redacted observation>",
+                 "evidence_ref": "<safe reference>", "related_skill_or_rule": "<skill or null>", "outcome": "failed", "severity": "medium", "confidence": "high" } ] } }
+```
+
+- **Incidents:** from `engine_incidents`, only `at`, `stage`, `maker`, `kind` and `failure_ids` are read, and only counts are served (`count` over the window, `count_14d` over the last 14 days). His words, the piece, the session, the artifact, the preflight receipt and the row's meta are never read.
+- **Observations:** from `harness_event_inbox`, redacted when recorded. `items` lists the newest 100 of `failure`, `repeated_manual_step`, `successful_pattern`, `contradiction`, `friction`, `missed_trigger` and `false_trigger`. `explicit_correction` and `preference` are counted in `by_kind` and never listed.
+- **`truncated`** is true when either store held more rows in the window than the read limit (5,000 incidents, 2,000 observations), so a count is then "at least".
+- **Unread:** `{ "status": "not_read", "read_at", "reason", "incidents": null, "observations": null }`, never an empty block. Reasons: `incidents_unread: ...`, `observations_unread: ...`, `read_error: ...`.
+
+### The auditor's neighbour use (1.51.0, `features.neighbour_use`)
+
+Krish, 2026-11-25: "do you think the entirety of the intelligence and all the various bits of machinery in my fleet is now able to be used in the right moments? everything?" The internal-auditor's neighbours check needs to see whether sessions reach for the fleet's capabilities, not only whether a router names them.
+
+Every call to a tool on the harness connector bumps one row of `harness_tool_calls` (day, the connection's surface, the tool's name, a count; `api/harness/_toolCalls.ts`). `GET /api/growth/engines/internal-auditor/context` carries `neighbour_use` for the internal-auditor alone. Read:
+
+```
+{ "status": "read", "read_at": "2026-11-25T09:00:00.000Z", "window_days": 30, "truncated": false,
+  "measured": [ "answers-engine", "content-engine", "control-center", "divergence-engine", "humour-engine", "sendlinks", "taste-engine" ],
+  "calls": [ { "capability": "taste-engine", "surface": "claude-ai", "count": 3, "last_at": "2026-11-24T09:00:00.000Z" } ] }
+```
+
+- **`measured`** names the capabilities a connector tool reaches (`TOOL_CAPABILITY`, and `prepare_humour_*` for humour-engine). A capability not in it cannot be seen by this count and must never be read as unused.
+- **Counts only:** never a tool's input or output, a prompt, a person or which connection called.
+- **Unread:** `{ "status": "not_read", "read_at", "reason", "measured", "calls": null }`, never an empty month.
+
+### The money readings (1.58.0, `features.money_readings`)
+
+The strategist reads every money number in the fleet, and the internal-auditor checks the readings hold, without either keeping a copy. `GET /api/growth/engines/<strategist|internal-auditor>/context` carries `money_readings` for those two specialists alone, read from the North Star run ledger (`north_star_readings`) that the daily refresh writes (`api/_northStarRefresh.ts`), for the three numbers Control Center reads itself (`READERS`): growth-mindmake's `good_meetings`, growth-heartside's `organic_net_sales_usd` and growth-makeyourmindup's `new_subscribers`. The rules are pure in `src/lib/moneyReadings.ts`; the read is `api/_moneyReadings.ts`.
+
+```
+{ "as_of": "2026-12-04T09:00:00.000Z",
+  "readings": [
+    { "venture": "heartside", "engine": "growth-heartside", "metric": "organic_net_sales_usd", "window": "trailing_28d", "value": 640,
+      "delta_7d": 120, "delta_28d": 400, "read_at": "2026-12-04", "status": "known" },
+    { "venture": "mindmake", "engine": "growth-mindmake", "metric": "good_meetings", "window": "recent_week", "value": null,
+      "delta_7d": null, "delta_28d": null, "read_at": null, "status": "unknown", "why": "no ledger row in the last 39 days" } ] }
+```
+
+- **`window`** is the span each value counts, as its objective spec keeps it (`api/_northStarRefresh.ts`): `recent_week` (one week: `good_meetings`, `new_subscribers`) or `trailing_28d` (the last four weeks: `organic_net_sales_usd`). A delta is the change in that windowed figure, so a `trailing_28d` delta compares two overlapping four-week totals.
+- **`value`** is the newest known reading in the last 39 days (28, the 3 day slack and the 8 day stale limit); `read_at` is the day it was observed (`current_as_of`). Only a reading Control Center measured itself counts (`measured_by: control_center`, outcome not `failed`): a failed refresh carries the repository's old line forward, and that is no reading.
+- **`delta_7d`, `delta_28d`** are `value` less the newest known reading 7 or 28 days before it, taken up to 3 days earlier for a missed refresh. With no such reading the delta is null, never 0, and `why` says so.
+- **Unknown is never zero:** a number with no reading is `status: "unknown"` with `why`. A newest refresh that failed serves the last known value with `why`; a value older than 8 days is labelled stale.
+- **Private figures** (`PRIVATE_FIGURES` in `src/lib/northStar.ts`) are never served: value and deltas null, `why` says private.
+- **Unread ledger:** every number unknown with `why: "ledger_unread: ..."`, never an empty list.
+
+### The auditor's Systems feed (1.48.0, `features.systems_alerts`)
+
+Ruling (Krish, 2026-11-23): red items on Systems feed the auditor's fix queue, so the page cleans itself up.
+
+`GET /api/growth/engines/internal-auditor/context` carries `systems_alerts` for the internal-auditor alone, read from the two tables Systems draws (`health_components` and tier 3+ `silent_failures`; `api/_systemsAlerts.ts`). Read:
+
+```
+{ "status": "read", "read_at": "2026-11-23T18:00:00.000Z", "operator_zone": "Europe/London",
+  "items": [ { "key": "service:harness-central", "kind": "service", "name": "Critical infra: harness-central",
+                "failure_type": "critical_infra_down", "tier": 4, "first_flagged": "...", "last_flagged": "...",
+                "detail": "A required central harness route has failed or stopped reporting.",
+                "route": "code", "why": "a code change may close it" } ] }
+```
+
+`route` is `code` only when a code change could close the item. A credential, a week's hours and a workflow with no record of its runs are `krish`, and the auditor never queues them for a code change. `key` stays the same between reads, so one problem is one issue. A detail line carries no address, key or query string. A failed read answers `status: "not_read"` with `items: null` and a reason, never an empty and healthy page.
+
+### The auditor's Systems states (1.50.0, `features.systems_states`)
+
+Krish, 2026-11-24: "I should see decisions that need my specific attention, or work done by the auditor to fix things - not just issues and errors everywhere."
+
+The internal-auditor's systems intake, every two hours, reports `systems_states`: one state for each item it read in `systems_alerts`, and the items that cleared in the last 7 days, read from its own `from-systems` issues.
+
+```
+{ "read_at": "2026-11-24T15:00:00.000Z",
+  "items": [ { "key": "service:stripe", "name": "stripe", "state": "needs_krish",
+               "line": "Only you can close this: it looks like a credential, which only Krish rotates.", "url": null },
+             { "key": "workflow:wf1:runtime_failing", "name": "Daily brief", "state": "being_fixed",
+               "line": "Queued for the fix queue, which takes two a run.",
+               "url": "https://github.com/krishanraja/control-center/issues/12" } ],
+  "fixed_this_week": [ { "key": "workflow:wf9:runtime_failing",
+                         "line": "Lead sync: the fix queue fixed it and Systems cleared it.",
+                         "url": "https://github.com/krishanraja/control-center/issues/9" } ] }
+```
+
+`state` is `needs_krish` (his route, or the fix queue gave it back), `being_fixed` (an issue or its fix is open), `queued` (a code fix not filed yet) or `fixed` (its fix landed and Systems has not cleared it). A link is an issue or pull request in krishanraja's GitHub, or null. Control Center keeps the keying rule: it joins what is red now to the auditor's newest states (`systemsBoard`, `src/lib/systemsStates.ts`) and serves the result as the auditor's `systems_board` on `GET /api/growth/engines`. A red item the auditor has not stated is only counted, and states older than 5 hours say so.
+
+### The auditor's screenshot intake (1.47.0, `features.bug_screenshots`)
+
+Ruling (Krish, 2026-11-23): the internal auditor scans Ventures > Bugs & Issues for new screenshots, works out the right repository even from the root folder, and queues each for a fix; this overrules "nothing watches his folder" for screenshots only.
+
+Control Center reads the folder as the Drive's owner, read only, on the Drive readers it already has, and hands the auditor what is there; working out the repository and queueing the fix are the auditor's. Feedback videos keep their own path ([docs/app/bugs/README.md](https://github.com/krishanraja/control-center/blob/main/docs/app/bugs/README.md)) and are never listed here.
+
+`GET /api/growth/engines/internal-auditor/context` carries `bug_screenshots` beside `cache_health` for the internal-auditor alone. Read:
+
+```
+{ "status": "read", "read_at": "2026-11-23T09:00:00.000Z", "folder_id": "<Bugs & Issues id>", "window_days": 30, "max_depth": 3, "truncated": false,
+  "screenshots": [ { "file_id": "...", "name": "Screenshot_20261122_Chrome.jpg", "mime_type": "image/jpeg", "size": 412233, "md5": "<hex or null>",
+                     "created_time": "2026-11-22T18:04:11.000Z", "folder_path": "Bugs & Issues/makeyourmindup", "venture_hint": "makeyourmindup",
+                     "view_url": "https://drive.google.com/file/d/<file_id>/view" } ] }
+```
+
+- **Which files:** images only (`mimeType` `image/*`), anywhere under the folder up to 3 levels down, created in the last 30 days, newest first, at most 50 (`truncated` says when there were more). Nothing else in the folder is named. A folder in the bin, a file in the bin or a protected folder is skipped.
+- **`folder_path`** runs from `Bugs & Issues`; **`venture_hint`** is the first subfolder's name (`makeyourmindup`, `Heartside`, `mindmake`), or `null` for a file loose in the root, which the auditor places itself. `size` and `md5` are `null` when Drive does not say.
+- **Unread:** `{ "status": "not_read", "read_at", "folder_id", "reason", "screenshots": null }`, never an empty list: an empty `screenshots` means the folder was read and holds none. Reasons: `drive_unavailable: ...` (no owner token), `drive_error: ...`, `folder_not_found`, `not_a_folder`, `too_many_folders`.
+- The folder is the Drive map's `roots.bugs_and_issues` (`system_config.drive_destinations`) when it holds one, else Ventures > Bugs & Issues by its known id.
+
+`GET /api/growth/engines/internal-auditor/screenshots/<file_id>` answers one screenshot's bytes, `Content-Type` as Drive gives it, `Cache-Control: no-store`, only when the file is an image whose parents reach the folder within 3 levels and it is at most 10 MB. Otherwise JSON: 404 `not_found`, `not_an_image` or `outside_folder`, 413 `too_large`, 503 `drive_unavailable`. Any other engine's bearer is refused (401), and any other engine asking its own `screenshots` gets 404 `not_found`.
+
+### Specialist decisions by email (1.46.0, `features.decision_digest`)
+
+Ruling (Krish, 2026-11-23): the decision digest from internal-auditor and strategist is a real email sent to him, the one exception to pull-only beside money.
+
+The internal-auditor's and the strategist's walled proposals (the `engine` source of his one list: pending, behind spend, send, post or strategy, from an engine he has released, not expired) may reach him by email, once a day from 07:00 UTC (weekly from Monday until 2026-12-04), and only when one waits. A strategist proposal with `recovery_play: true` sends it at once, at most one such email a day. Each proposal is in one email only. Since 1.52.0 only a proposal carrying a `decision` block is emailed (below); `options` still show on his list, and `recovery_play` still sends the same-day email. The decision stays on his list either way: his Clear, Bump or Purge there is the answer you read back. Give `recovery_play` only on a recovery for a number falling fast; the walls do not move. How it works: [docs/app/everywhere/decision-digest.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/decision-digest.md).
+
+### Plain decisions by email (1.52.0, `features.decision_plain`)
+
+Ruling (Krish, 2026-12-01): every email to Krish is black and white, clear, actionable and high leverage: at most 3 decisions, each a plain yes/no with a recommendation, answered in one tap; internal words are banned. This supersedes the 2026-11-23 ruling that the digest's button opened an answer page that yielded a prompt to paste into Claude.
+
+A walled proposal may carry `decision`, every string trimmed:
+
+```
+decision: {
+  ask: string,        // at most 140. A plain yes/no question naming the venture, e.g. "Mindmake: ask 3 people you know for a sales meeting this week?"
+  recommend: "yes" | "no",
+  why: string,        // at most 240. Why it matters, in customers, money or time.
+  takes: string,      // at most 120. What it takes from Krish, with minutes, e.g. "Approving 3 short emails we draft, about 10 minutes."
+  if_ignored: string, // at most 160. What happens if he does nothing.
+  yes: string,        // at most 40. The yes button's words, e.g. "Yes, draft them".
+  no: string,         // at most 40, e.g. "No".
+  venture: string,    // a venture_registry slug (mindmake, heartside, publication, ...), or "fleet" for the OS itself
+  leverage: 1 | 2 | 3 | 4 | 5 // your own rank, 5 highest
+}
+```
+
+It is refused, with an error naming the field, when a part is missing or too long, when its words use one Krish's emails never carry (U1 to U5, ladder, North Star, reading, play, memo, repository, proposal, wall, directive, revenue desk, blind, board, a week number such as W48, an engine id or other lowercase hyphenated slug, an em dash: `OWNER_EMAIL_BANNED` in `src/lib/ownerEmail.ts`; the error names each word), and on a proposal inside the walls. Write it for a person who has never seen the fleet: the venture's name, a customer, a dollar figure, a number of minutes.
+
+Only a decision carrying the block is emailed. One email asks at most 3: Mindmake's first, then by your `leverage`, highest first, then the oldest; at most one per venture unless fewer than 3 ventures have one; a recovery email always carries its recovery decision. The rest wait for the next email, and the email says how many more are on his list. Each decision reads: the ask, "We recommend: Yes" or "No", Why, Takes from you, If you ignore it, then your `yes` and `no` words, each a link that opens his one list on that decision with the answer chosen (`#/home?waiting=1&item=engine-<proposal row id>&answer=yes|no`), where one press confirms. Nothing acts from the link alone. Yes is Clear and No is Purge, the answers you already read back.
 
 ### Scoped context and complete outcomes (1.3.0)
 
@@ -229,9 +519,25 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `stages`, `amendments` | 1.1.0 | every engine |
 | `subjects` | 1.2.0 | every engine |
 | `context`, `outcomes`, `exact_actions` | 1.3.0 | Mindmake |
+| `cache_health` | 1.45.0 | the internal-auditor alone, where the meter reader is wired in: `GET context` answers `{ ok, context: { cache_health } }` (below, "The auditor's cache health") |
+| `decision_digest` | 1.46.0 | the internal-auditor and the strategist: their walled proposals, with `options` and the strategist's `recovery_play`, reach Krish in his decision digest email |
+| `bug_screenshots` | 1.47.0 | the internal-auditor alone, where the Drive reader is wired in: `GET context` carries `bug_screenshots` and `GET screenshots/<file_id>` serves one (above, "The auditor's screenshot intake") |
+| `systems_alerts` | 1.48.0 | the internal-auditor alone, where the reader is wired in: `GET context` carries what is red on OS > Systems, routed to code or to Krish, and his current time zone (above, "The auditor's Systems feed") |
+| `engine_failures` | 1.49.0 | the internal-auditor alone, where its reader is wired in: `GET context` carries `engine_failures` (above, "The auditor's engine failure feed") |
+| `systems_states` | 1.50.0 | the internal-auditor alone: its report may carry `systems_states`, which Systems groups as Needs you, Fixed this week and Being fixed (above, "The auditor's Systems states") |
+| `ai_trends` | 1.56.0 | every engine, where the reading is served: the directive carries `ai_trends` (below, "The AI observatory") |
+| `trend_read`, `ai_reading`, `trend_calls` | 1.56.0 | the ai-observatory alone, as a specialist: `GET context` carries `trend_read`, a report may carry `reading`, and `POST /api/trends/ai-observatory` takes `calls` (below, "The AI observatory") |
+| `trend_values`, `verdict_rulings` | 1.57.0 | the ai-observatory alone: `trend_read` carries `values`, and Krish's approval of its weekly verdicts proposal records one ruling per call (below, "The AI observatory") |
+| `lane_a`, `revenue_by_ref` | 1.60.0 | growth-mindmake alone: `GET context` carries `lane_a` and `records.revenue_events`, a send off the rows may be a Lane A note and a strategy call its batch approval (below, "Lane A: his personal asks") |
+| `evidence_intake`, `evidence_read` | 1.59.0 | the ai-observatory alone, as a specialist: `POST /api/evidence/ai-observatory` takes an evidence batch and `GET` reads the asset back (below, "The evidence asset") |
+| `book_answers` | 1.54.0 | ghostwriter alone, as a specialist, while its repository is checked private: `GET context` carries `book_answers` and `POST book-answers` records the ones it took (below, "His book answers") |
+| `session_moves` | 1.53.0 | every engine, where the route is wired in: `GET moves/<move_id>` reads one of its own session moves (above, "A move he handed you") |
+| `decision_plain` | 1.52.0 | the internal-auditor and the strategist: a walled proposal may carry `decision`, the plain yes/no block, and only a decision carrying one is emailed, at most 3 an email (above, "Plain decisions by email") |
+| `neighbour_use` | 1.51.0 | the internal-auditor alone, where its reader is wired in: `GET context` carries `neighbour_use` (above, "The auditor's neighbour use") |
+| `money_readings` | 1.58.0 | the strategist and the internal-auditor, as specialists, where the reader is wired in: `GET context` carries `money_readings` (above, "The money readings") |
 | `rows` | 1.6.0 | Mindmake |
 | `decline_reasons`, `carried_out` | 1.6.0 | every engine |
-| `research` | 1.6.0 (Mindmake), 1.13.0 (Legibility) | Mindmake and Legibility, each under its own caps |
+| `research` | 1.6.0 (Mindmake), 1.13.0 (Legibility) | Mindmake and Legibility, each under its own caps; growth-makeyourmindup for `podcasts` only (2026-11-18) |
 | `meetings`, `show_notes`, `facts` | 1.10.0 | Mindmake |
 | `withdrawn`, `recent_reports` | 1.10.0 | every engine |
 | `prior_outreach` | 1.11.0 | Legibility |
@@ -247,6 +553,7 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `taste_floor` | no version (I-14) | every engine: the directive's `taste` carries `floor` and `approved_production_rules` (above) |
 | `instruction_job` | 1.27.0 | every engine, where the instructions table is served: a wake that carries his instruction also sends `repository_dispatch` `cc-engine-instruction` (below) |
 | `inspiration_instructions`, `inspiration_used` | 1.21.0 | growth-makeyourmindup, where the inspiration board is served |
+| `inspiration_reads` | 1.44.0 | growth-makeyourmindup, where the inspiration board is served: a suggestion may carry `engine_read` |
 | `ai_answers` | 1.22.0 | every venture engine (`role: venture`), where AI answers are served: its product's standing in the directive, and `POST answers` |
 | `answer_requests` | 1.22.0 | AEO-Engine alone (`role: specialist`): the open requests in its directive, and `answers_served` in its report |
 | `morning_drafts` | 1.23.0 | Mindmake: its email row actions for Krish's own box are drafted into his Gmail each morning with no press (below) |
@@ -265,11 +572,17 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `free_times` | 1.34.0 | Mindmake, where the context is served: `free_times`, his free windows in UTC for the next 10 days, every day, no working-hours filter (below, "Free times") |
 | `follow_up` | 1.37.0 | Mindmake, where the context is served: a version 2 email action may be `kind: follow_up` with `follows` (below, "One follow-up on proof of an open") |
 | `edit_outcomes` | 1.38.0 | Mindmake, where the context is served: each `drafts` row carries `edit_class`, `kept_share` and `subject_changed` (below, "What he changed before sending") |
+| `cold_email` | 1.39.0 | Mindmake, where the server holds the link's secret and the sender line: a version 2 email action in his own box may be `cold`; the capabilities carry `cold_email: { footer_sha256, one_click, stop_reply, unsubscribe_headers, retention_days }` (below, "Cold email") |
+| `call_prep` | 1.40.0 | Mindmake, where the checker is wired in: a report may carry `call_prep`, shown on the meeting's card in Pipeline (below, "Call prep on the meeting in Pipeline") |
+| `eligibility` | 1.42.0 | growth-mindmake only, with context and its eligibility reader: `records.eligibility`, minimal evidence for the people already served; `[]` for a complete empty match, `null` with coverage when unread or truncated (below, "Cold eligibility evidence") |
+| `brief_takers` | 1.41.0 | growth-mindmake only, with context and the site reader configured: `records.brief_takers` as `[{ contact_id }]`, `[]` for a complete empty match, or `null` when unread (below, "Free-brief exclusions") |
 | `deals_detail` | 1.30.0 | Mindmake, where the context is served: each deal in `records.deals` with its `deal_ref` and dates, and `records.stale_deals` (below, "Warm buyers") |
 | `places` | no version (2026-10-28) | Mindmake, where the context is served |
 | `suppression` | no version (2026-10-28) | Mindmake. Its list hides the widget's rows and its taxonomy checks rows, Nos and presses (below) |
 | `asset_links` | no version (2026-10-28) | Mindmake, where the context is served and SendLinks is connected |
-| `voice_check` | no version (2026-11-07) | every engine. `POST voice-check` with `{ text, channel, subject?, mode? }` (channel: Krish's own `email`, `linkedin`, `x`, `threads`, `substack_note`, `instagram`, `message`, `comment`, `form` or `clip`; Jonny's `email_jonny`; or the publication's `script`, `article`, `caption`, `carousel` or `substack`, which add Make Your Mind Up's canon; exactly `VOICE_CHANNELS` in `src/lib/voiceRules.ts`, and any other is refused with 400) answers `{ ok, check }`: krish-voice's hard fails, warnings, scored checks, fingerprint and distance. Check words in Krish's name before you hand them over; Control Center holds a draft with a hard fail and never rewrites an engine's words. A verdict only, never approval (docs/app/everywhere/voice-check.md) |
+| `voice_check` | no version (2026-11-07) | every engine. `POST voice-check` with `{ text, channel, subject?, mode? }` (channel: Krish's own `email`, `linkedin`, `x`, `threads`, `substack_note`, `instagram`, `tiktok`, `message`, `comment`, `form`, `clip` or `talk`; Jonny's `email_jonny`; or the publication's `script`, `article`, `caption`, `carousel`, `substack` or `book`, which add Make Your Mind Up's canon (`book` excused from two of its vetoes); exactly `VOICE_CHANNELS` in `src/lib/voiceRules.ts`, and any other is refused with 400) answers `{ ok, check }`: krish-voice's hard fails, warnings, scored checks, fingerprint and distance. Check words in Krish's name before you hand them over; Control Center holds a draft with a hard fail and never rewrites an engine's words. A verdict only, never approval (docs/app/everywhere/voice-check.md) |
+| `humour` | no version (2026-11-17) | every engine. `POST humour` with `{ system, user, tool, max_output_tokens? }` runs one humour comprehension call for krishanraja/humour-engine, the fleet's one definition of humour (Ruling, Krish, 2026-11-17: humour-engine defines and understands humour; each engine keeps its own stylistic preferences). The engine installs humour-engine and sets its provider to Control Center; humour-engine builds the call. Accepted only when `system` is a published humour-engine prompt (by SHA-256) and `tool.name` is `submit_analysis` or `submit_critique`; the model is Control Center's (`SYNTHESIS_MODEL`), never the engine's. Answers `{ ok, payload, model, prompt, usage, cost_usd, cap, used }`, or 403 `unknown_prompt`, 429 `daily_humour_cap_reached` (200 calls a day, counted on the meter), 503 `daily_count_unreadable`. Metered as agent `humour-<engine>`. It sends, posts and spends nothing beyond the call itself (docs/app/everywhere/humour.md) |
+| `divergent` | no version (2026-11-18) | every engine. `POST divergent` with `{ op, ... }` runs krishanraja/divergence-engine (formerly divergent-thinker) on Control Center's model (`DIVERGENT_MODEL`, Opus 5.5), embeddings and memory (Ruling, Krish, 2026-11-18). `op` is `score` (how far `ideas` sit from the consensus, from each other and from what this engine already shipped; free with `obvious`), `record` (what this engine shipped, so it is never handed back; free), `provoke`, `challenge`, `map` (capped at 20 a day) or `diverge` (the full run, one a day), with a $5 daily ceiling per engine. A namespace is the engine's `engine_id` or `<engine_id>:<lane>`, never another's; a specialist (AEO-Engine, the internal-auditor, the strategist) calls it the same way, in its own namespace. Generation waits until the novelty gate is calibrated on Control Center's embedder (503 `embedder_uncalibrated`); a held engine may only `score` and `record` (409 `engine_held`). Answers the sparks (each with its lineage, the conventional idea it beats and a ready-to-run `prompt`), or 400 `invalid_input`, 403 `namespace_not_yours`, 429 `daily_*_cap_reached` or `daily_usd_ceiling_reached`, 503 `daily_spend_unreadable`. Metered as agent `divergent-<engine>`. A spark is a proposal: it goes into the engine's own proposals behind the walls, checked against its own rules first. It sends, posts and spends nothing beyond its capped calls (docs/app/everywhere/divergent.md) |
 
 **Errors.**
 - **400:** the report or attempt is malformed. The body names the field.
@@ -283,6 +596,180 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 - **429:** rate limited, with `Retry-After`.
 - **500 `store_failed`:** the store failed. This is redacted and carries no row or body.
 - **503 `research_store_unavailable`:** the research desk could not read its own requests, so nothing was asked (`api/_growthResearch.ts`).
+
+### The AI observatory (1.56.0, 1.57.0)
+
+Ruling (Krish, 2026-12-03): calls are dated, scored and internal only. Make Your Mind Up stays 5 Whys; leaders, the strategist and Krish see the calls. krishanraja/ai-observatory, a private specialist, reads Control Center's trend store each week, writes one reading, makes dated calls on fixed numeric series and scores them against a "trend continues" baseline. Control Center keeps the store and serves the reads ([docs/app/everywhere/trends.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/trends.md)).
+
+**`trend_read`, in the ai-observatory's `GET context`** (`features.trend_read`; `no-store`). Every part is bounded and says how it went: `{ "status": "not_read", "reason" }` when it failed or passed its bound, never an empty list or a zero.
+
+```json
+{ "trend_read": {
+  "read_at": "<iso>",
+  "momentum": { "status": "ok", "since_week": "2026-W38", "rows": [
+    { "dimension": "entity", "dimension_key": "openai", "week": "2026-W48", "observations": 12, "distinct_hosts": 5, "surfaced": 3,
+      "prev_observations": 8, "delta": 4, "pct_change": 50, "first_seen_on": "2026-09-22" } ] },
+  "series": { "status": "ok", "series": [
+    { "series_key": "fred.usinfo", "slices": 1, "dims_count": 0, "plain_points": 60, "points": 60, "first_observed_on": "2021-11-01", "last_observed_on": "2026-10-01", "last_retrieved_at": "<iso>" } ] },
+  "values": { "status": "ok", "since": "2026-10-30",
+    "series": [ { "series_key": "obs.aa.top_intelligence_index", "dims": {}, "points": [ { "observed_on": "2026-12-01", "retrieved_at": "<iso>", "value": 71.2 } ] } ],
+    "aa_daily": { "since": "2026-10-30", "definition": "series-v1", "series": [
+      { "series_key": "obs.aa.median_input_price_top10", "dims": {}, "points": [ { "observed_on": "2026-12-01", "retrieved_at": "<read_at>", "value": 1.25 } ] },
+      { "series_key": "obs.aa.median_output_price_top10", "dims": {}, "points": [] },
+      { "series_key": "obs.aa.top_intelligence_index", "dims": {}, "points": [] } ] } },
+  "observations": { "status": "ok", "since": "2026-11-06", "by_origin": [
+    { "origin": "pool", "collector": "ctrl/category-pools", "observations": 120, "surfaced": 30, "first_observed_on": "2026-11-06", "last_observed_on": "2026-12-03" } ] },
+  "meter": { "status": "ok", "since": "2026-08-06", "days": [
+    { "day": "2026-12-02", "provider": "anthropic", "model": "claude-opus-5-5", "tokens": 1500, "usd": 0.75, "runs": 3 } ] },
+  "calls": { "status": "ok", "open": 1, "resolved": 1, "not_checkable": 0, "calls": [
+    { "call_id": 1, "domain": "work_jobs", "claim": "...", "series_key": "fred.usinfo", "rule_sha256": "<hex>", "threshold": 3050.5, "comparator": ">=",
+      "due_on": "2027-02-01", "data_lag_days": 35, "probability": 0.62, "baseline_probability": 0.5, "baseline_method": "damped_trend@1",
+      "data_cutoff": "<iso>", "made_by": "machine", "created_at": "<iso>", "state": "unresolved", "latest_ruling": null } ] },
+  "fred": [ { "series_id": "USINFO", "label": "...", "domain": "work_jobs", "status": "ok", "observations": [ { "date": "2026-10-01", "value": 3040.1 } ] } ]
+} }
+```
+
+- `momentum` is `trend_weekly_momentum`, the last 12 ISO weeks. `series` (1.57.0) is an inventory of `trend_measurements`, one row per `series_key`, summed by the database (`trend_series_inventory`; at most 5,000 rows): `slices` counts its distinct dims, `{}` included; `dims_count` the distinct non-empty ones; `plain_points` the readings with no dims. Counts and dates, never values.
+- `values` (1.57.0, `features.trend_values`) has two reads, each whole or the part is `not_read` (`truncated_at_<n>` past its bound). `series`: every `trend_measurements` row whose collector starts `ai-observatory/`, with no date bound (at most 20,000), one entry per series and slice, every vintage, oldest first (observed day, then `retrieved_at`). `aa_daily`: `aa.intelligence_index`, `aa.price_input_per_1m` and `aa.price_output_per_1m` observed in the last 35 days (`since`; at most 80,000 rows), served pre-aggregated, because 40,000 per-model rows do not fit one response. Its three series follow the observatory's `series-v1` definitions exactly: per day, the latest vintage per model retrieved before `read_at`; the index version most models carry that day (a tie to the lower version text); the models on it ranked by intelligence index, high first (a tie by model id). `obs.aa.top_intelligence_index` is the highest; `obs.aa.median_input_price_top10` and `obs.aa.median_output_price_top10` are the median price over the first 10 ranked models carrying that price that day, rounded to 6 places, and a day with fewer than 10 is left out. Each point's `retrieved_at` is `read_at`. `observations` counts `trend_observations` of the last 28 days by origin and collector. `meter` is `meter_daily`'s model rows of the last 120 days, summed per day, provider and model. `calls` is every `trend_calls` row with its latest ruling from `trend_call_scores`.
+- `fred` is a fixed list of free FRED series, read through the connector gateway's own `fred.series` (at most 60 points each, oldest first): `USINFO`, `CES5051800001`, `CES6054150001`, `CES6054000001`, `B985RC1Q027SBEA`, `Y006RC1Q027SBEA`, `PCU511210511210`, `PCU518210518210`, `BABANAICS51SAUS`. A series that could not be read is `status: not_read` with its reason.
+- Companies House is not served: the gateway's `companies_house.search` takes a name only, with no incorporation date, so it cannot count AI incorporations by week.
+
+**`reading`, in the ai-observatory's report** (`features.ai_reading`; refused before 1.56.0 and from any other engine). Text has no em dash.
+
+```json
+{ "reading": {
+  "as_of": "2026-11-30",
+  "domains": [ { "domain": "work_jobs", "observations": 41, "momentum": 12.5, "summary": "optional, at most 600 characters" } ],
+  "movers": [ { "key": "openai", "domain": "capability_models", "direction": "up", "momentum": 50, "note": "optional, at most 300 characters" } ],
+  "series": [ { "series_key": "fred.usinfo", "points": 60, "last_observed_on": "2026-10-01", "momentum": -0.4 } ],
+  "calls_summary": { "open": 3, "due": 1, "resolved": 2, "not_checkable": 0, "brier": 0.18, "baseline_brier": 0.25 },
+  "calls": [ { "call_id": 1, "series_key": "fred.usinfo", "claim": "at most 500 characters", "probability": 0.62, "due_on": "2027-02-01" } ]
+} }
+```
+
+`domains` holds each of the six domains at most once (`business_sentiment`, `ai_startups`, `leader_adoption`, `capability_models`, `work_jobs`, `money_power`); at most 20 movers, 50 series and 20 calls; `momentum` is a percentage or null; `brier` and `baseline_brier` are from 0 to 1, or null. `calls` is optional.
+
+**`ai_trends`, in every directive** (`features.ai_trends`). Control Center serves the newest live report that carried a reading:
+
+- `{ "status": "ok", "scope": "full", "run_id", "reported_at", "reading" }` to an engine whose repository is on `PRIVATE_ENGINE_REPOS`;
+- `{ "status": "ok", "scope": "counts", ... }` to every other engine: `as_of`, the domains and movers without `summary` or `note`, the series, and `calls_summary` with only `open`, `due`, `resolved` and `not_checkable`. No call text and no score ever reach a public engine;
+- `{ "status": "none", "reason": "no_reading_yet" }` before the first reading, and `{ "status": "not_read", "reason" }` when it could not be read.
+
+**Calls**, on `POST /api/trends/ai-observatory` beside observations and measurements (`features.trend_calls`): `{ "calls": [ ... ] }`, at most 50, each
+
+```json
+{ "domain": "work_jobs", "claim": "Information jobs reach 3050.5 thousand by February", "series_key": "fred.usinfo",
+  "rule": { "series_key": "fred.usinfo", "comparator": ">=", "threshold": 3050.5, "due_on": "2027-02-01", "settle": "latest_on_or_after_due" },
+  "rule_sha256": "<sha256 of the rule as jsonb text>", "threshold": 3050.5, "comparator": ">=", "due_on": "2027-02-01", "data_lag_days": 35,
+  "probability": 0.62, "baseline_probability": 0.5, "baseline_method": "damped_trend@1", "data_cutoff": "<iso>", "evidence_ids": ["m:1"], "made_by": "machine" }
+```
+
+- `rule_sha256` is sha256 of the rule as Postgres prints jsonb: keys ordered by their length in bytes and then by their bytes, `": "` after a key and `", "` between members, numbers as JavaScript prints them with no exponent. The database computes the same hash (`trend_rule_sha256`); `jsonbText` in `api/_trends.ts` is the reference.
+- The rule must carry the same `series_key`, `comparator`, `threshold` and `due_on` as the call. `due_on` is after today (UTC); `data_cutoff` is no later than now; `made_by` is `machine`.
+- Insert only, on `trend_calls_once` (`made_by`, `rule_sha256`): the same rule posted again is one call (`duplicate`). A refused call names its reason: `invalid`, `rule_sha256_mismatch`, `rule_disagrees_with_call`, `rule_number_form`, `rule_too_large`, `due_not_in_future` or `cutoff_in_future`.
+- `calls` from any other caller is 403 `caller_may_not_call`, and a body carrying `rulings` is 403 `rulings_are_krish_only` from every caller: a ruling is recorded only by Krish's tap.
+
+**Verdicts** (1.57.0, `features.verdict_rulings`). Once a week the ai-observatory proposes the machine's answers on the calls that came due: one walled proposal, `proposal_id` `verdicts-<as_of>`, `wall` `strategy`, with a plain `decision` block (so it reaches his decision email), whose `exact_payload` is
+
+```json
+{ "kind": "ai_observatory_verdicts", "verdict_version": "verdict-v1", "as_of": "2026-12-07",
+  "calls": [ { "call_id": 1, "machine_outcome": "yes", "value": 3061.2, "observed_on": "2027-02-01", "retrieved_at": "<iso>",
+               "threshold": 3050.5, "comparator": ">=", "reason": "settled by its rule" } ] }
+```
+
+- His Clear on his one list approves it as it is; "Change it first" then "Approve my version" approves his version (`amended_payload`, `amended_sha256`). When the approval lands, Control Center writes one `trend_call_rulings` row per call: `machine_outcome` from your payload, `verdict` from the version he approved (his entry's `verdict` when he wrote one, else its `machine_outcome`; the same as yours unless he changed it), `overridden` when they differ, `evidence` the call's entry, `decided_by` `krish`, `decided_at` his decision's time, `decision_ref` `growth_engine_proposals:<id>` ([api/_observatoryRulings.ts](https://github.com/krishanraja/control-center/blob/main/api/_observatoryRulings.ts)).
+- Insert only and once: `trend_call_rulings_once` (`call_id`, `decision_ref`) makes a second write of the same decision nothing, and a call whose latest ruling already says the same is skipped. A call missing from his version, an answer that is not `yes`, `no` or `not_checkable`, or a call that does not exist gets no ruling. A decline writes none. If the write fails, his approval stands and the done-check sweep writes it again, once.
+- Read the result back in `trend_read.calls` (`state`, `latest_ruling`); never post a ruling.
+
+**Reading the counts outside a directive** (2026-12-04, no protocol version). `GET /api/trends/content-engine` on content-engine's operator key (the same gate as its `POST`) answers `{ "ok": true, "ai_trends": <block> }`, the same `ai_trends` block a public engine's directive carries: `scope: "counts"` always, counts and momentum only, never a call's text, probability or a score (Ruling, Krish, 2026-12-03: calls are internal only; content-engine publishes). It is read only: it chooses, puts and marks no directive and writes no row. Another trend caller is 403 `caller_may_not_read`. `Cache-Control: no-store`.
+
+### The evidence asset (1.59.0, `features.evidence_intake`, `features.evidence_read`)
+
+Control Center keeps the shared evidence asset; the ai-observatory analyses it (the AI observatory plan, 2026-12-08, sections 3, 4 and 8). A research package (research runs, entities, taxonomy, entity and impact tags, impacts, measurements, sources, evidence links, relationships, initiating events, impact paths, path steps, assessments, coverage and candidate series) goes into the `evidence_*` tables, one per package table, column for column, each row an immutable revision keyed by `record_id`. The contract is `api/_evidenceContract.ts`, generated from the package's `schema.json` (schema version `1.0.0`). How it works and how a session loads a package: [docs/app/everywhere/evidence.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/evidence.md).
+
+**Write.** `POST /api/evidence/ai-observatory`, on your own engine bearer (the trend route's gate), with:
+
+```json
+{ "batch": { "producer": "ai-observatory", "run_id": "<your run id>", "schema_version": "1.0.0", "staging_grade": true,
+             "tables": { "sources": [ { "record_id": "...", "source_id": "...", "...": "every field of the table" } ], "entities": [ ] } } }
+```
+
+- `producer` must be your own slug. `tables` holds any of the 16 table names, each a list of rows; at most 3,000 rows a batch. `staging_grade` is true while the package is not declared compatible with this contract.
+- Every row carries every field of its table (null where the schema allows), no other field. Each is checked: type, enum, a real ISO 8601 day or day and time for every date, `recorded_at` with its zone and not in the future, ids up to 200 characters, URLs 2,048, text 8,000. Private text is taken: the asset is private.
+- References pin revisions: every `<field>_record_id` the schema pairs with a logical id, `supersedes_record_id`, and an evidence link's `target_table`, `target_id` and `target_record_id` must land on a row accepted in the same batch or already stored, with the logical id named. A logical id with no pinned revision is refused. A row leaning on a refused row is refused too.
+- A `record_id` already stored with the same content is a duplicate (a replay writes nothing); with other content it is refused, `record_id_taken`. A correction is a new `record_id` whose `supersedes_record_id` names the revision it replaces, so both stay readable.
+- The answer, on 200:
+
+```json
+{ "ok": true, "batch_id": "<uuid>", "content_sha256": "<hex>", "staging_grade": true,
+  "totals": { "received": 1651, "inserted": 1651, "duplicate": 0, "refused": 0 },
+  "tables": { "sources": { "received": 16, "inserted": 16, "duplicate": 0, "refused": 0,
+                           "refusals": [ { "index": 3, "record_id": "...", "reason": "bad_date", "field": "publication_date" } ] } } }
+```
+
+- Refusal reasons: `not_an_object`, `unknown_field`, `missing_field`, `bad_type`, `bad_enum`, `bad_date`, `bad_timestamp`, `too_long`, `empty_id`, `row_too_large`, `recorded_in_future`, `unknown_target_table`, `record_id_repeated_in_batch` (every copy), `revision_repeated_in_batch`, `record_id_taken`, `revision_taken`, `dangling_reference`, `reference_unpinned`, `reference_disagrees`, `reference_refused`, `supersedes_unknown`, `supersedes_other_identity`, `supersedes_itself`. Each names its `field` where there is one.
+- The whole batch is refused with 400 `invalid_body`, `unknown_table`, `schema_version_unsupported` or `empty`, 403 `producer_not_caller`, 413 `batch_too_large`; 503 `store_unreadable`, `store_unwritable` or `receipt_unwritable` means retry the same batch: what was written counts as duplicate.
+
+**Read.** `GET /api/evidence/ai-observatory`, on the same bearer, read only:
+
+- No query: how many rows each table holds and the 20 newest receipts.
+
+```json
+{ "ok": true, "as_of": "<iso>", "schema_version": "1.0.0",
+  "tables": { "sources": { "status": "ok", "rows": 16 }, "coverage": { "status": "not_read", "reason": "..." } },
+  "receipts": { "status": "ok", "complete": true, "batches": [ { "id": "<uuid>", "seq": 1, "caller": "ai-observatory", "producer": "ai-observatory",
+    "run_id": "...", "schema_version": "1.0.0", "content_sha256": "<hex>", "staging_grade": true, "transport": "route", "transport_note": null,
+    "received": 1651, "inserted": 1651, "duplicate": 0, "refused": 0, "tables": { "sources": { "received": 16, "inserted": 16, "duplicate": 0, "refused": 0 } },
+    "refusals": [ { "table": "sources", "index": 3, "record_id": "...", "reason": "bad_date", "field": "publication_date" } ], "accepted_at": "<iso>" } ] } }
+```
+
+- `?table=<name>&after=<cursor>&limit=<n>`: one page of one table (`batches` for the receipts), oldest first by `seq`, `limit` 1 to 500 (default 200), `after` the cursor of the page before (default 0).
+
+```json
+{ "ok": true, "as_of": "<iso>", "schema_version": "1.0.0", "table": "sources", "filters": { "after": "0", "limit": 200 },
+  "evidence": { "status": "ok", "complete": true, "cursor": "16",
+                "rows": [ { "record_id": "...", "...": "every package field", "content_sha256": "<hex>", "batch_id": "<uuid>",
+                            "staging_grade": true, "accepted_at": "<iso>", "seq": 1 } ] } }
+```
+
+- `complete` is true only when nothing is left after this page; otherwise ask again with `after` set to `cursor`. A failed read is `{ "status": "not_read", "reason": "..." }`, never an empty list or a zero. `recorded_at` comes back as a timestamp with its zone; every other date exactly as sent. 400 `unknown_table`, `bad_cursor` or `bad_limit`.
+
+### His book answers (1.54.0, `features.book_answers`)
+
+The orb's book pathway (Ruling, Krish, 2026-12-03, R23). He picks Book on the orb, Control Center reads the next open question from ghostwriter's own `book/interview/queue.jsonl` on its `main` (highest priority, then oldest, leaving out any question answered here and not yet taken), he talks, and his tap on Done files his whole answer through the orb's one filer as notes for Make Your Mind Up, each part bound to the question in `book_answers`: a pointer, never a copy. Only ghostwriter reads them, only as a specialist, and only while its repository is on `PRIVATE_ENGINE_REPOS`, because they are his words verbatim.
+
+`GET context` carries:
+
+```json
+{ "book_answers": { "status": "ok", "read_at": "<iso>", "answers": [
+  { "question_id": "q-...", "said_part_ids": ["<uuid>"], "words": "<his words, unchanged>", "said_at": "<iso>" } ] } }
+```
+
+One answer per question and turn, its parts joined in the order he said them so the words are exactly his. A part he took back on the orb is never served. An unread table is `{ "status": "not_read", "reason": ..., "answers": null }`, never an empty list. The response is `no-store`.
+
+`POST book-answers` with `{ "taken": [{ "question_id", "said_part_ids", "corpus_ref" }] }` (1 to 100) marks those bindings taken with the corpus id ghostwriter filed them under, and answers `{ ok, claimed, already_taken, refused }`; an answer it was never served is refused `not_served`, and a retried claim is `already_taken`. It writes nothing else. ghostwriter's `gw interview pull` is the caller.
+
+### A move he handed you (1.53.0, `features.session_moves`)
+
+Ruling (Krish, 2026-12-01): a session move may prepare, research and build around an outward action; only his press sends, posts or approves. A session move is today's move in its prepared form ([ADR-046](https://github.com/krishanraja/control-center/blob/main/docs/DECISIONS/046-one-session-brief.md)). Most he copies into a Claude session; one your engine owns (growth-mindmake's "Book this week's meetings") he hands to you with his press, through his instruction (above), which carries the move's id.
+
+`GET /api/growth/engines/<slug>/moves/<move_id>` (`move_id` is `sm_` and 6 to 40 lower-case letters or digits) answers `{ ok, schema_version, read_at, move }`, where `move` is:
+
+```
+{
+  move_id, kind, state, built_at,
+  outcome: string,              // what is true when the move is done
+  number: { label, now, target, share, urgency, read_at, private, direction } | null,  // a private figure is its share only
+  on_file: [{ label, ids: string[] }],   // ids only: the week, the pieces, the items it takes off his list
+  feedback: [{ label, source, date, text }],  // labelled: approved_rule, repeat, decline_reason, engine_read, ruling ...
+  steers: [{ at, words: string | null, note: string | null }],
+  events: [{ kind, at, summary }]        // copied, handed, start, progress, blocked, done, moot; never a steer
+}
+```
+
+- **Only your own moves.** A move another engine owns, or one Control Center or content-engine keeps, answers 404 `not_found`, as if it did not exist. 400 `bad_id`, 503 `unreadable`, 404 `session_moves_not_supported` where the route is not wired.
+- **His words never reach a repository that may be public.** Unless your repository is one Control Center has checked private, each steer comes back as `{ words: null, note: "Krish added a steer; read it in Control Center." }`, and no `his_words` or `earlier_note` line is in `feedback`. Ask him there, through your report; never guess what he said.
+- Read only. Do the work under your own walls and report through your own routes; an engine never calls `report_session_move`, which is a session's. A move closes only when its done report is in and its kind's independent proof agrees (for "Book this week's meetings", every row action it took answered); unknown never closes, and 7 days with no event lets it go, which is not done.
 
 ### Krish's instruction and the engine's state (1.20.0)
 
@@ -438,6 +925,26 @@ Ruling (Krish, 2026-11-13): morning drafts in Gmail with no press. He sends from
 - **In the context.** `drafts` carries each one as `job: morning`, `mailbox: krish`, with its `proposal_id`, its `visibility_target_id` for a stage, and `sent_at`, `replied_at`, `booked_at` (when the call on his calendar was made, after their reply, whether or not he had pressed Clear), `opted_out_at`, `bounced_at` and `binned_at`; his own Draft press's claim shows as `job: row_press` (its proposal records the press). Learn from which you wrote that he sent, that were answered, that became a booked call, and that he left to the bin. **Suppress anyone with `opted_out_at`:** never propose another action to them in any lane; Control Center keeps them out of its drafting lanes and their reply is on his list, but it never marks them do not contact, so the suppression is yours as well. A bounced address is out of every route you are given. The migration is `20261113120000_morning_drafts.sql`; until it is applied nothing is drafted, the run says so, and every reader that names its columns reads without them.
 - **Switching the lane off.** Hold growth-mindmake on Growth > Engines: nothing more is drafted, and the outcome read and the bin keep running for what is already in his Drafts. Never revert the code to stop it: the code before this lane cannot see a morning draft, so it would offer the drafted proposals again, let the old Draft press make a second draft, never bin the waiting ones and never record their sends. If a revert cannot be avoided, first hold the engine, let the bin and the outcome read close every open morning draft (or delete them by their recorded ids), and only then revert.
 
+### Lane A: his personal asks (1.60.0, `features.lane_a`, `features.revenue_by_ref`)
+
+Mindmake M1 of the plan Krish approved on 8 December 2026 (growth-mindmake `docs/GET-GOING.md` 1.11): up to fifteen notes in his own voice, each asking for a paid first session on one AI call, drafted into his own Gmail in a lane that is not binned, each followed to an outcome. Control Center's side is `api/_laneA.ts` and `draftLaneA` in `api/_pitchDrafts.ts`.
+
+- **The private batch.** A Krish session files it in `growth_lane_a_batches` (service role only; migration `20261231244000_lane_a.sql`): his approved offer lines (1 to 3, word for word), the send window and the asks (1 to 50, each `{ contact_id, order: past_client | network, subject, body }`). `GET context` carries the newest one not retired as `lane_a`: `{ version: 1, lane: "lane_a", batch, approved_lines, send_window: { opens_at, closes_at }, asks }`, times in UTC ISO, with a `lane_a` coverage line (`no_batch_filed` when there is none, `batch_malformed:<why>` when a row breaks its shape). The recipients, the notes and his lines never enter a public repository, and never your logs or reports.
+- **A note.** A send off the rows (`row` absent, `wall: send`, no `stage`, no parent), its `proposal_id` starting `gmq-`, its exact payload a version 2 email in his own box (`mailbox` null or `krish`) carrying `lane: "lane_a"`, `ask_ref` (`ask_` and 16 hex, opaque) and `send_window` (`opens_at` before `closes_at`, at most 3 days apart), all three together, with no `kind`, no `cold` and no `asset_ref`. A lane field on a row, behind another wall, before 1.60.0, on a proposal not named `gmq-`, or in a report from any engine but growth-mindmake is refused. A `"lane": null` is no lane. A note has no stage, so the shared executor never sends it.
+- **The batch approval.** A strategy call named `gmab-<batch>`, no stage, whose exact payload is `{ lane: "lane_a", batch, send_window, lane_ends_on, asks: [{ proposal_id, ask_ref, payload_sha256 }] }` (1 to 15 notes, none named twice, each a `gmq-` proposal with its ref and its digest). It is refused if its words do not parse, or from any engine but growth-mindmake.
+- **Which approval binds a draft: the batch approval alone.** His one Clear on `gmab-<batch>` binds every note it lists, each to its own payload digest. Control Center drafts a note only when its proposal id and digest are in a batch he approved as written (`decided_payload_sha256` is the batch's digest, nothing amended), the note is still pending and live, its `ask_ref` and its own send window are the batch's, and the window has not closed. A note whose words changed has a new digest and waits for a new batch approval; a draft already in his Gmail with the old words is taken back first, unless he worked on it. On his one list the batch is one item with every note inside it (who it goes to, its subject and its words), never fifteen asks; a batch one of whose notes changed after it was listed is held (`lane_a_note_changed`) until you send it again. A note answered on its own is refused, and so is an amended batch; a note is carried out (`carried_out: draft`, recorded when he sends it) only once its own Lane A draft is in his box. The send itself is always his press in Gmail.
+- **The drafts.** Filed in `people_drafts` as `job: lane_a`, `mailbox: krish`, with the note's `proposal_id` and its `ask_ref`, one draft a note and one draft a ref (the table holds both). The walls a morning draft has still hold: the person not do not contact or closed, not someone whose answer asked for no more email, an address on record that never asked to be deleted, Gmail answering as his own box, and his voice check (a hard fail is held, never rewritten). His approval is the batch, so there is no daily cap, no morning hours and no fortnight rule. A Lane A draft is never binned: it waits in his Drafts for his send, and is closed unsent only when he deletes it himself. His send, a reply, a bounce and an opt-out are read as a morning draft's are, a reply comes to his list as one, and a call booked after it stamps `booked_at`. In the context, `drafts` carries each with its `ask_ref`, so sent, replied and booked join to the ref.
+- **Paid, by ref (`features.revenue_by_ref`).** `records.revenue_events` is `[{ ask_ref, paid_at }]`: each ask ref on a Lane A draft or note for which Stripe holds a settled payment whose metadata carried that `ask_ref` (`paidByRef` in `api/_revenue.ts`), with when the first one settled. A refund row is never itself counted as a payment, but a payment refunded later still reads as paid: the read does not net refunds off. Null when a read failed, which is unknown, never unpaid.
+
+### Cold email: one click or STOP deletes the address (1.39.0, `features.cold_email`)
+
+Rulings (Krish, 2026-11-15): "cold email is fine, it just needs a one click opt out/STOP which purges the email address from my database permanently"; one sender and one postal address for every cold email. How Control Center does it is [docs/app/everywhere/cold-email.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/cold-email.md).
+
+- **Writing one.** A version 2 email action whose `mailbox` is null or `krish` carries `cold: { source_line }`: one line of plain words, up to 200 characters, no link and no address, that completes "You're getting this because ..." (for example "I read about your work on your company's website"). Nothing else is cold: Jonny's box, a show-notes note, a WhatsApp, X or form action carrying it is refused. A cold follow-up (`kind: follow_up`) carries it too. Your body is your words only: never write a footer, an unsubscribe line or a sender address of your own.
+- **What Control Center adds.** Only the morning lane drafts it, never a press (his press says so), with the footer he approved under his signature: your source line, the person's own one-click link (an HMAC over their address's fingerprint and the draft's id, never the address), and the one sender line from Control Center's private settings. The draft also carries the `List-Unsubscribe` and `List-Unsubscribe-Post` headers mail providers read. The whole note, footer included, passes his voice check. Until the link's secret and the sender line are set, and the opt-out migration (`20261207090000_email_opt_out.sql`) is applied, every cold action is held with why (`cold_held`, `cold_reason`) and nothing cold is drafted.
+- **Check the footer before you write.** The capabilities carry `cold_email.footer_sha256`, the SHA-256 of the footer's words exactly as he approved them (its slots in braces). Propose a cold email only where `features.cold_email` is true and that digest is the one you recorded for his approval.
+- **When they say no.** Their link (a mindmake.co path forwarded to Control Center, which deletes in their browser as the page loads, never on a bare open), the provider's one-click post, a reply to a cold email whose own words say stop, unsubscribe or remove me, or 90 days after the first email with no reply (or after the first cold draft, for someone drafted and never sent): Control Center deletes the address everywhere it holds it but a paying customer's billing record, deletes a person known only from the cold lane whole, takes their open drafts out of Gmail, and keeps only a one-way fingerprint, which every place that stores an address checks, so the address is never added again. A STOP sets the draft's `opted_out_at` in your context's `drafts` as any opt-out does; the person's `contact_id` may be gone after it. A reply on a warm lane keeps the rule above (it holds the person and comes to his list). Suppress anyone with `opted_out_at`, as everywhere.
+
 ### Warm buyers: Advisory's listed buyers, read whole (1.25.0, `features.advisory_people`)
 
 growth-mindmake writes Advisory's listed buyers and intro asks as REACH OUT rows for his own box (its GET-GOING step 0.6). To do that safely it must know who each one is, why now, and whether anyone has written to them already, from either box. Since 1.25.0 the context carries all of it:
@@ -505,8 +1012,7 @@ Krish pays monthly for credit pools a vendor wipes at its reset; Higgsfield's ow
 - **Report it.** Each report carries `credits_spent[]`, `{ pool, amount, asset, objective_key }`, at most 40, at 1.16.0 or later (below). Control Center sums your live reports' spend since each pool's cycle began and takes it off your share in the next directive. `asset` says what it made in words, never an address.
 - **Unknown, never none.** A read that fails leaves `credits` out; it never means a share of zero.
 - **A ceiling is not a target.** Each pool carries `mode`. `use_it` is prepaid and wiped at the reset, so spend it. `ceiling` is pay as you go (Apify; Ruling, Krish, 2026-10-29: "apify is pay as you go, always"): the share is the most you may spend this cycle, never a target, it is never behind and never in a lapse email. Run only what a decision needs, the cheapest run that answers it. A session settles each Apify run with `actor`, `job`, `items` and `used` (counts only), and reads `get_apify_learnings` before the next: per actor and job, what a kept result cost and a verdict, `keep`, `trial` (under 3 runs) or `drop` (twice reported with nothing kept, or 3 times the best per kept result for the same job; a run that never said what it kept is unknown, never a waste). A run started through the connector's `apify.run` with `engine` reserves and settles by itself; pass `used` with `settle_credit_spend` only for a run you reserved yourself. An absent `mode` reads as `use_it`.
-- **Codex, weekly.** `codex` is the Pro plan's weekly allowance in `percent` left (grant 100), resetting each Tuesday UTC, spent first; makeyourmindup main, Mindmake some. `codex-credits` is the paid credits on top, all makeyourmindup's, with no weekly cap yet (Krish, 2026-10-29: "dont need added bottlenecks right now"), and a reservation from it is refused with `allowance_first` until 80% of the week's allowance is used. No API reads either: the machine Codex runs on records each balance with `record_credit_balance`.
-- **Codex, weekly.** `codex` is the Pro plan's weekly allowance in `percent` left (grant 100), resetting each Tuesday UTC, spent first. `codex-credits` is the paid credits on top, a `ceiling` of 5,000 a week, and a reservation from it is refused with `allowance_first` until 80% of the week's allowance is used (Krish, 2026-10-29). Placed on makeyourmindup (main) and Mindmake (some). No API reads either: the machine Codex runs on records each balance with `record_credit_balance`.
+- **Codex is never counted.** No Codex pool appears in any credits block, a reservation of `codex` or `codex-credits` is refused as `not_counted`, and `record_credit_balance` keeps no Codex balance (Ruling, Krish, 2026-11-17: "We have plenty of Codex credits, you need to permanently stop counting codex credits everywhere"). Send Codex work without a booking. Both Codex rows in `service_registry` are retired too (23 Nov, migration 20261123100000): nothing can read Codex usage, so the readout and the credit emails never show a Codex figure.
 - **Or spend it from a scheduled session.** Your runner holds no generator keys, so the spending can happen in one scheduled Claude session for your engine, with the tools' connectors and the Control Center connector attached (Krish, 2026-10-29). The session reads the same block with `get_engine_credits`, calls `reserve_credit_spend` before every generation (refused past `remaining_for_you`, while you are held, or with the block unknown; several may be open at once, each off your share) and `settle_credit_spend` after it with the provider's actual cost and job ids, 0 to void it. Those rows (`growth_credit_spends`, `api/_creditSpends.ts`) come off your share exactly as your reports' `credits_spent` do, so never report the same spend twice. A reservation left open for 24 hours stops counting. The wire is unchanged. A scheduled session starts with no repository and cannot reach yours on GitHub, so it reads its brief with `get_engine_brief` (`api/harness/_engineBrief.ts`): your credits brief and AGENTS.md (and PLAYBOOK.md for Heartside) from main at call time, on Control Center's own GitHub access, for the five engines and those files only.
 - **Routes for held stages (Mindmake's credits session; integration plan I-02).** The connector's `get_route_gaps` lists the open stages with neither a booking address nor a form (`target:<id>`, type, name, feed and site, when first held; never an address), oldest first, so the session's connector quota goes to them. `file_found_route({ subject_ref, kind, value, source_url })` files a route it found: Control Center reads `source_url` once more, stores the page as one of growth-mindmake's research lookups (kind `search`, inside the daily search cap, at no cost), and records the route only by the `found_routes` rules below. It answers `recorded: true`, or `recorded: false` with `not_on_page`, `not_booking_words`, `off_site_form`, `already_on_record`, `page_unreadable`, `cap_reached`, `not_a_route`, `subject_not_found` or `store_failed`, never an address (`api/_routeGaps.ts`). The wire is unchanged: the next run sees the route in its context and the hold lifts by its own rule.
 
@@ -558,7 +1064,7 @@ Ruling (Krish, 2026-10-28): "anyone that comes from inside my Network, should on
 
 ### The chat backstop: Krish's flagged lines into his taste ledger (no version, `features.taste_backstop`)
 
-W3.3 (2026-10-29). Each chain repository's SessionEnd hook keeps the lines Krish typed that its local filter flags as a correction or a rejection, scrubbed of secrets, in a local file (schema `growth-taste-backstop/1`; Krish chose "Local file, runner posts"). The engine's runner posts them here, and Control Center files each into his taste ledger (content-engine's `taste_reports`, which inspirationhouse files daily) once. `api/_tasteBackstop.ts`.
+W3.3 (2026-10-29). Each chain repository's SessionEnd hook keeps the lines Krish typed that its local filter flags as a correction or a rejection, scrubbed of secrets, in a local file (schema `growth-taste-backstop/1`; Krish chose "Local file, runner posts"). The engine's runner posts them here, and Control Center files each into his taste ledger (content-engine's `taste_reports`, which taste-engine files daily) once. `api/_tasteBackstop.ts`.
 
 ```
 POST /api/growth/engines/<slug>/taste
@@ -573,7 +1079,7 @@ Content-Type: application/json
               "lane": "production" } ] }
 ```
 
-- `rows`: 1 to 50. `kind` is `correction` or `rejection`. `line` is one line he typed, 1 to 2000 characters, never a chat (a blank line inside refuses it). `line_sha256` must be the sha256 of `line` as sent, after your own scrub. `repository` is `owner/name` or a bare name (taken as krishanraja's). `lane` is optional: `strategy`, `production` (the default), `visibility` or `voice`. `posted` is yours and is not read. `noted_at` may not be in the future. `venture` may be null or left out: the row is then filed with none and the repository's mapped venture fills it (inspirationhouse's runner sends null); a non-null value must be a venture slug.
+- `rows`: 1 to 50. `kind` is `correction` or `rejection`. `line` is one line he typed, 1 to 2000 characters, never a chat (a blank line inside refuses it). `line_sha256` must be the sha256 of `line` as sent, after your own scrub. `repository` is `owner/name` or a bare name (taken as krishanraja's). `lane` is optional: `strategy`, `production` (the default), `visibility` or `voice`. `posted` is yours and is not read. `noted_at` may not be in the future. `venture` may be null or left out: the row is then filed with none and the repository's mapped venture fills it (taste-engine's runner sends null); a non-null value must be a venture slug.
 - **Answer**: 200 `{ ok: true, schema, filed, duplicate, refused, results: [{ line_sha256, result: "filed" | "duplicate" | "refused", id?, error? }] }`, one result per row in order; one refused row never stops the rest. 400 when the schema or the row count is wrong; 401 a bad bearer; 404 `taste_not_supported` when this deployment has no ledger store.
 - **Once each**: the row becomes `client_report_id` `backstop:<line_sha256>` under emitter `backstop:<engine_id>`, and `taste_reports` is unique on the two, so a line posted again answers `duplicate`. Mark it posted when its result is `filed` or `duplicate`; post again only what was refused for a reason you fixed, or not answered.
 - **What it becomes**: kind `krish_words` (his words, as typed), said in "a Claude Code session in <owner/name>" at `noted_at`, polarity `dislikes` for a rejection and `neutral` for a correction, surface `backstop`. The venture is the repository's mapped one when it has one (`taste_venture_repositories`, filled by `taste_venture_fill`); a null venture always leaves it to the map. The venture you named (`makeyourmindup` is read as `publication`) is used only for an unmapped repository, else the row is held unassigned for Krish. What you named is kept in `meta.named_venture`.
@@ -604,6 +1110,15 @@ Ruling (Krish, 2026-10-27): "The number counts any good meeting: he marks it goo
 
 **Meetings still to come (1.28.0, `features.upcoming_meetings`; integration plan I-05).** The same calendar read that finds the meetings he held also keeps the ones in the next 14 days, and the context carries them as `upcoming_meetings`: up to 40, soonest first, each `{ meeting_id, starts_at, contact_id, contact_ids[], organizer, first_meeting }`. `contact_ids` are the people Control Center holds in it (a meeting with none is left out), `contact_id` the first of them, `organizer` is `him`, `them` (one of those people) or `other`, and `first_meeting` is whether none of them is in a meeting he held (null when that could not be read). Never a name, an address, a title, a description or a calendar id. It is null, with its reason in `coverage` (`upcoming_never_read`, `upcoming_stale` past 36 hours, `upcoming_unread`), never an empty list it cannot vouch for; `complete` is false when one of his calendars did not answer (`calendar_not_all_read`). Nothing new is polled. Call prep and anything else you build on it are yours; nothing here touches a calendar event.
 
+**Call prep on the meeting in Pipeline (1.40.0, `features.call_prep`).** Ruling (Krish, 2026-11-15): call prep reaches him on the meeting in Pipeline. For each booked meeting you prepare the day before, send one entry in the report's `call_prep` (at most 40, one per meeting): `{ meeting_id, contact_id, deal_ref, facts[], questions[], test_kit[] }`.
+
+- **Which meeting, by id only.** `meeting_id` is one from the context's `upcoming_meetings`, `contact_id` one of that meeting's `contact_ids` (the person the prep is about), and `deal_ref` a `deal_ref` from `records.deals` or `records.stale_deals` for that same person, or null. Never a name, a company or an address to match on.
+- **Each fact marked.** `facts` is 1 to 30 of `{ about, label, text, basis, source }`: `about` is `person`, `company`, `mirror`, `touch` or `pipeline`; `basis` is `said` (on Control Center's record as a fact), `inferred` (a reading of the record) or `missing` (asked for and not on it); `text` is the words (at most 240 characters) for said and inferred, and null for missing, which is never filled with a guess; `label` (at most 40) names it and `source` (at most 120) says where it came from or where it was looked for.
+- **The questions.** `questions` is up to 5 discovery questions, `{ text, from }` (300 and 120 characters). `test_kit` is none, or for a first call exactly three, `{ kit, text, from }` with `kit` `cost`, `today` and `yes` in that order (what it costs them, what they do today, what a yes would need), each drawn from the person's own record and saying where from.
+- **Plain words.** Every text is one line with no email address and no run of ten digits or more (a phone number; a date has eight). Anything else, a field the protocol does not know, a meeting twice, or a report older than 1.40.0 refuses the report (400), and so does `call_prep` from any engine but Mindmake.
+- **Judged on Control Center's record, answered by id.** The acceptance's `call_prep` is `{ dry_run, checked, kept, refused, preps: [{ meeting_id, outcome }] }`: each prep is `kept`, or refused as `meetings_unread` (the calendar's record is missing or more than 36 hours old), `unknown_meeting` (not a meeting it keeps), `contact_not_in_meeting`, `kit_not_first_meeting` (test questions for a meeting Control Center knows is a repeat), `deals_unread` (the Pipeline mirror could not be read, for a prep that names a deal) or `deal_not_theirs` (the `deal_ref` is not that person's row). `dry_run` is true for a synthetic report or while Krish holds the engine: checked the same way, never shown. A checker that fails answers `{ error: 'call_prep_unchecked' }` and the report still stands.
+- **Where it shows.** Nothing new is stored: the live report is the record (`growth_engine_reports`). Control Center's Pipeline reads your live reports of the last 60 hours, takes the newest prep for each meeting, checks it again by the same rule, and shows it on the card of the row it names, else on every row of that person on the Sheet that is not closed (an Inbox meeting, an open or a parked deal), from the day before the meeting until the day itself ends, London time, by the meeting's start on its own record (`api/_callPrep.ts`, `src/lib/callPrep.ts`). A kept prep for a person with no row on the Sheet is counted on the board, never shown on someone else's card. A synthetic report never reaches it, and while the engine is held its preps stay off it. It sends nothing and touches no calendar event.
+
 **Free times (1.34.0, `features.free_times`; integration plan I-05, decision D5).** Ruling (Krish, 2026-11-14): "I do not want to restrict time zones." The same calendar read keeps Krish's free windows, and the context carries them as `free_times`: `{ tz: "UTC", hours: null, days: [{ date, windows: [{ start, end }] }] }`, the next 10 UTC days from today, every day listed (weekends too, and a busy day with no windows), each window 30 minutes or more, split at UTC midnight, from the next quarter hour. There is no home time zone and no working-hours window (`hours` is null). A block is busy when it is a timed or all-day event on any of his calendars that is not cancelled, not marked free and not declined by him; a block with nobody else in it is busy too. Times only: never a name, an address, a title or a calendar id. It is null, with its reason in `coverage` (source `free_times`: `free_times_never_read`, `free_times_stale` past 36 hours, `free_times_unread`), never an empty week it cannot vouch for; `complete` is false when one of his calendars did not answer (`calendar_not_all_read`), so a window may be busy on the calendar that was not read. Where you offer times in a draft, pick slots inside the recipient's own working hours when you know their zone, and name the zone; when you do not, offer a choice and name the zone you wrote them in. Nothing here touches a calendar event, and nothing new is polled.
 
 **One follow-up on proof of an open (1.37.0, `features.follow_up`; integration plan I-26, decision D17).** A version 2 email action in Krish's own box may be `kind: "follow_up"` with `follows`, the proposal id of the morning note it follows (from the context's `drafts`), to the same person. It is the one exception to the 14-day rule: Control Center drafts it into his morning drafts, past the fortnight hold, only when its own rows prove all of these (`api/_followUp.ts`, `followUpProof`): the note was sent at least 3 days ago, it has no reply, opt-out or bounce, its link's first recipient-class open (`asset_opens`, `features.receipts`) came after the send, and no other follow-up names it. It never trusts your claim. A null recipient class is no proof: the follow-up is held as `follow_up_unproven`, counted and never drafted; the other holds are `follow_up_no_note`, `follow_up_wrong_person`, `follow_up_not_sent`, `follow_up_too_soon`, `follow_up_answered`, `follow_up_already` and `follow_up_unread`. Its words never say the link was opened (held as `follow_up_says_opened`): the licence is still a new fact, a requested deliverable, a reply or an agreed next step, and the open only ranks it. One a note; people with an open deal stay out, as for every morning draft. His send stays his.
@@ -619,7 +1134,7 @@ Control Center holds the tools; the engine decides what to look up. `POST /api/g
 - `kind` is `search` (an Exa web search: up to five results, each `{ title, url, snippet, published }`) or `question` (a Perplexity answer with its citations), or one of the three LinkedIn signal kinds below.
 - `query` is at most 400 characters and never carries an address or a phone number; `why` says what the answer decides.
 - Each `request_id` is answered once: the same id replays its stored answer, and the same id with different words is 409.
-- Status is `answered`, `empty`, `failed` or `over_cap`. Each engine's caps count only its own requests (1.13.0); Mindmake's are per day: 120 searches (about $0.0025 each) and 40 questions (about $0.001 each), from measured unit costs, raised from 40 and 20 on 2026-10-31 (Krish: "Raise the daily lookup"); 6 `posts` (up to $0.02 each), 3 `post_engagers` (up to $0.08 each) and 8 `person_route` (up to $0.01 each), from the Apify actors' published prices, each run also capped in dollars at Apify; 150 `write` (about $0.0015 each, 2026-11-06). Every kind at its cap is about $1.01 a day. Over the cap nothing runs; ask again tomorrow under a new id. `GET .../capabilities` carries `research: { kinds, per_day }`.
+- Status is `answered`, `empty`, `failed` or `over_cap`. Each engine's caps count only its own requests (1.13.0); Mindmake's are per day: 120 searches (about $0.0025 each) and 40 questions (about $0.001 each), from measured unit costs, raised from 40 and 20 on 2026-10-31 (Krish: "Raise the daily lookup"); 6 `posts` (up to $0.02 each), 3 `post_engagers` (up to $0.08 each) and 8 `person_route` (up to $0.01 each), from the Apify actors' published prices, each run also capped in dollars at Apify; 150 `write` (about $0.0015 each, 2026-11-06). Every kind at its cap is about $1.01 a day; `company_read` (20) and `email_check` (40) cost nothing. Over the cap nothing runs; ask again tomorrow under a new id. `GET .../capabilities` carries `research: { kinds, per_day }`.
 
 **Signals** (Krish, 2026-10-26: people who comment on posts like "AI's next job casualty could be your boss" are worth reaching, "but only if they're the right types of ICP: worried executives, as opposed to AI people"; the voices he follows "are talking to the people I want to talk to"; "the growth engine needs to think about those types of signals and relevant signals from the ICPs I want, and bring them to me for action"). Which signals matter, which posts to read and which commenter is his buyer are yours. Control Center only collects:
 
@@ -627,6 +1142,9 @@ Control Center holds the tools; the engine decides what to look up. `POST /api/g
 - `post_engagers`: `query` is one LinkedIn post link. Up to forty commenters, one result each, with `snippet` their comment as written and `person: { handle, name, headline, contact_id }`. `contact_id` is set when he already has them, which makes them warm. The post's author is left out, and so is anyone he marked do not contact or closed.
 - `person_route`: `query` is `li:<handle>` from a `post_engagers` result. Someone he already has costs nothing (`subject_ref` names them). Otherwise one profile read with an email search, and the person is filed as a cold, engaged contact (`origin_channel` `growth_signal`), so you can name them as `contact:<id>` and his press can draft to them. The answer says only `an address the search checked`, `only a guessed address, kept off the record` or `no address found`; an address the search did not check never reaches the record (`api/_ingestGate.ts`), and the same person is never searched twice or filed twice. The address never comes back to you.
 - `write` (2026-11-06, Ruling, Krish: yes to a model writing the openings): `query` is the instruction and the facts, up to 400 characters, never an address or a number. Claude (`UTILITY_MODEL`) answers with the short text the request asks for (one sentence, or a catch-up of a few sentences), from only those facts, with no web search and no evidence (`WRITE_SYSTEM` in `api/_growthResearch.ts`). Use it for the opening sentence of a catch-up or an invite, not `question`, which searches the web and failed 7 of 12 such rewrites on its first live run. Read every answer by your own fixed rules and hold what fails; Control Center only runs the model.
+- `company_read` (2026-11-15, plan item A2; no version, a capability: Mindmake's `research.kinds` lists it once served): `query` is a company website, such as `acme.com`. Control Center reads that site's own pages politely: robots.txt obeyed, the home page and up to five of its own pages a buyer would read (about, team, customers, careers, news, contact), each with a short deadline and a size cap. Only a public site is read: never an address, an internal name or a host that resolves to a private address, and every redirect is checked before it is followed, never off the site. The evidence is one result per page read (`title`, `url`, `snippet` from the page's own description and first heading); the answer says which pages were read and the tools they load (for example HubSpot or WordPress). Free; 20 a day. The site to ask for is a person row's `contacts.company_domain`, served on every row of `network`, `amplifier_candidates` and `quiet_ties` and on each Advisory person row; never a site worked out from a company's name.
+- `email_check` (2026-11-15, plan item A2; no version, a capability): `query` is `contact:<id>`, never an address. Control Center checks the addresses it holds for that contact: each one's kind (a work address at the company's own domain, a personal mail service, a shared inbox, another organisation's domain) and whether its domain takes mail, read from DNS, where only a definite answer says it takes none and anything else is unknown. The answer names kinds and verdicts and never an address. It is a free first pass, not the paid deliverability check behind `routes.email`. Free; 40 a day.
+- `podcasts` (2026-11-18, no version, a capability: `research.kinds` lists it where served): `query` is topic words or a show's name, at most 200 characters, never a link, an address or a number. Control Center runs one Podchaser search on its own key and answers up to 25 shows, each `{ title, url, snippet, published }`: the show's Podchaser page, and in `snippet` its host or publisher, episode count, latest episode date, categories, newest episode titles and description, with any address or long number removed. It is paid in Podchaser's prepaid points, from your own `podchaser` share in the directive's `credits`: Control Center reserves 450 points before the search and settles it at the cost Podchaser names (one search of 25 shows measured 426 points), through `growth_credit_spends`, so `remaining_for_you` stays true. A share that cannot cover a search runs nothing and answers `over_cap` with why. Served to growth-mindmake (20 a day) and growth-makeyourmindup (10 a day, its only kind). Ruling (Krish, 2026-11-18): growth-mindmake takes care of all prospecting and growth for Mindmake and growth-makeyourmindup for makeyourmindup, and all Podchaser attention goes to those two engines, so Control Center no longer searches Podchaser on its own (its ten-minute sweep is retired). The Podchaser connector's own requests are a separate pool, spent by your credits session.
 - `GET .../research[/<request_id>]` reads them back, and the next context carries the last 14 days.
 
 ### Routes found in answered lookups (1.18.0, `features.found_routes`)
@@ -689,7 +1207,7 @@ Read it to say what the site did, never to invent a figure: a day or a part with
 
 **The research desk.** `POST .../research` (1.6.0, above) is open to growth-legibility under its own caps, counted apart from Mindmake's: 10 `search` and 5 `question` a day, about $0.03 at the measured unit costs. No LinkedIn kind: `person_route` files a person as a Mindmake contact, and the Legibility engine has no ruling to file anyone. Any other kind is 400. `GET .../capabilities` carries `research: { kinds: ['search', 'question'], per_day: { search: 10, question: 5 } }`, and `GET .../research[/<request_id>]` reads its own answers back (it has no context read).
 
-**AEO-Engine's index check** (2026-11-14, AEO-Engine's brief, G4). The research desk is open to aeo-engine for one kind only, `index_check`, under its own cap of 10 a day, counted apart from every other engine's.
+**AEO-Engine's index check** (2026-11-14, AEO-Engine's brief, G4). The research desk is open to aeo-engine for two kinds, `index_check` (below) and `search` (the Exa check, after it), each under its own cap, counted apart from every other engine's. `index_check` has a cap of 10 a day.
 - **The query** is `<https page> | <question>`.
 - **What runs:** Control Center asks Brave Search the question, never the page, and reads the top 20 web results (`BRAVE_API_KEY`, else `GATEWAY_BRAVE_KEY`).
 - **The answer** is one of three:
@@ -698,8 +1216,14 @@ Read it to say what the site did, never to invent a figure: a day or a part with
   - `not in the top <m>, nor any page on <host>`.
 - **The evidence** is the results themselves, in Brave's order. Pages are compared by host (without `www`) and path, and a subdomain is another site.
 - **Cost:** Brave bills $5 per 1,000 requests (its pricing page, read 2026-11-14), so the cap is at most $0.05 a day.
-- **Capabilities:** `GET .../capabilities` carries `research: { kinds: ['index_check'], per_day: { index_check: 10 } }`.
-- **Refused:** any other kind is 400, and no other engine is offered this kind.
+- **Refused:** no other engine is offered this kind.
+
+**AEO-Engine's Exa check** (2026-12-08; Ruling, Krish, 2026-12-08). The research desk's `search` is open to aeo-engine too, under its own cap of 20 a day, about $0.05 at the measured $0.0025 a search.
+- **The query** is the buyer question alone, never the page: what a buyer's agent would ask.
+- **What runs:** the same Exa search as every engine's `search` (`EXA_API_KEY`): up to five results, each `{ title, url, snippet, published }`, in the row's `evidence`.
+- **What AEO does with it:** it asks only for a page a venture shipped or targets (`answer_requests`, `features.answer_requests_v2`) and reads whether that exact page, another page on its site, or neither came back. It never counts this in its North Star share.
+- **Capabilities:** `GET .../capabilities` carries `research: { kinds: ['index_check', 'search'], per_day: { index_check: 10, search: 20 } }`.
+- **Refused:** any other kind is 400.
 
 **Its objectives.** The registry now lists `weekly_builders` (builders making trusted reads this week, the North Star number; 300, a week) and `conversations_held` (4 a fortnight, the Wave 1 bar), beside `activated`, `returning` and `net` (migration `20261112150000_legibility_number_objectives.sql`, applied to production on 2026-10-27 and read back: the row's objectives are `activated`, `returning`, `net`, `weekly_builders` and `conversations_held`). Report them as objectives once the directive's `objectives` names them: `weekly_builders` measured or null with its reason, `conversations_held` null with its reason until the calendar read exists. Each morning Control Center reads `weekly_builders` from your latest live report (`READERS` in `api/_northStarRefresh.ts`) to refresh the state line in your `NOW.md`: unknown when it is null, not measured, synthetic, more than 36 hours old or not this ISO week's.
 
@@ -807,6 +1331,7 @@ The schema is [engine-report.schema.json](engine-report.schema.json). It and the
 | `buffer_channels` | 1.17.0, optional (`features.buffer_channels`): `{ allowed: { <channel>: <Buffer id> }, denied: [<Buffer id>] }`, at most 20 allowed and 50 denied. A go-live of posts is approved only on these (above). The newest live report that carries it is the one read |
 | `post_metrics[]` | 1.17.0, optional (`features.post_metrics`): each post's numbers as Buffer shows them, at most 60, `{ proposal_id, slot_id, channel, posted_at, url, measured_at, reach, sends, saves, likes, comments }`, each number a whole number or null when not shown. Shown on Growth, Engines (above) |
 | `offdays` | 1.17.0, optional, growth-makeyourmindup (W2.9): the week's off-day options as `growth.py mix offdays` writes them (`growth-offdays/1`: `week_of`, `days` of up to 6 options a date, each with `concept_id`, `lane` and `ready`; its other fields are kept in the stored report). His list counts the ready ones from today on as "Off-day posts: N ready", and his Clear sends `repository_dispatch` `growth-offday-topup` with `client_payload` `{ engine_id, report_run_id, week_of, request_id }`: answer it with one `mix topup` into the next free filler slot |
+| `call_prep[]` | 1.40.0, optional, Mindmake only (`features.call_prep`): the call prep for each booked meeting you prepared, `{ meeting_id, contact_id, deal_ref, facts[], questions[], test_kit[] }`, at most 40, judged on Control Center's record and answered prep by prep in the acceptance (above, "Call prep on the meeting in Pipeline") |
 | `found_routes[]` | 1.18.0, optional, Mindmake only (`features.found_routes`): routes read out of your own answered lookups, `{ subject_ref, kind, address \| url, source_url, request_id }`, at most 40. Recorded only when Control Center's checks pass, and answered route by route in the acceptance (above, "Routes found in answered lookups") |
 | `payload_sha256` | SHA-256 of the canonical JSON of the report without this field: keys sorted at every depth, no whitespace, arrays kept in order, no Unicode normalisation. The server recomputes it |
 
@@ -874,12 +1399,12 @@ The schema is [engine-directive.schema.json](engine-directive.schema.json).
 | `north_star` | 1.4.0, optional. `{ parent, own, intensity }`: the parent product's number and the engine's own (each `{ repo, metric, unit, aim_by, week_of, week_target, current, urgency, urgency_reason, read_on }`, or null), and `intensity { urgency, drafts_multiplier, rule }`, set by the more urgent of the two. U3 doubles draft output, U4 asks for a bold swing every day, U5 for three unconventional recovery plays. The walls and `spend_cap_usd` never move with it; since 1.14.0 `max_actions` scales with `drafts_multiplier` |
 | `behind_by` | 1.14.0, optional. `{ of, repo, metric, unit, week_of, short_by, share, urgency }`: the gap to this week's rung of the number that sets your intensity, the more urgent of your own and your product's (`of`: `own` or `parent`). `short_by` is this week's target less the reading, never below zero (the reading less the target for a number that should fall), `"private"` for a private figure (Mindmake's), and null when not measured; `share` is how much of this week's rung is reached (1 is on it), null when not measured. Put it on every report as the gap line. Absent when no refresh has read either number |
 | `rank_in_fleet` | 1.14.0, optional. `{ rank, of }`: where you stand among the active engines by `behind_by`, furthest behind first (the lowest `share`, an unmeasured number as far behind as any, then the higher urgency, then the engine id). A held, paused or inactive engine is never ranked and never gets it. Absent when the refresh could not be read |
-| `taste` | 1.5.0, optional. `{ rule, approved_voice_rules[] }`: Krish's approved voice rules (`taste_profile_form`, lane voice: approved or reworded by him only, form only, his words only while the answer they quote stands), and only those of the engine's own product's venture, never another's (since 2026-10-28), each `{ layer, rule, his_words, what_it_means }`. Follow them for how anything you draft is written, never to choose what it is about, and never to judge, score or rank. An empty list means none approved yet: never invent one. Absent means they could not be read today (krishanraja/inspirationhouse `docs/TWO_WAY.md`, step 6) When capabilities say `features.taste_floor: true` (a flag with no version, I-14, 2026-11-14), `taste` also carries `floor`, `{ rule, venture, as_of, standards[] }`: his approved or reworded standards (`taste_floor`; a draft never reaches you) for the formats you make, your own venture's only, strongest first, at most 40, each `{ id, layer, formats, statement, how_to_check, his_words, standing, support_n }`, the floor your makers never go beneath, form only; and `approved_production_rules`, his approved production rules shaped as `approved_voice_rules`. Each is absent when it could not be read, and an empty list means none approved yet: then the slot still runs, and you never invent or borrow a standard. |
+| `taste` | 1.5.0, optional. `{ rule, approved_voice_rules[] }`: Krish's approved voice rules (`taste_profile_form`, lane voice: approved or reworded by him only, form only, his words only while the answer they quote stands), and only those of the engine's own product's venture, never another's (since 2026-10-28), each `{ layer, rule, his_words, what_it_means }`. Follow them for how anything you draft is written, never to choose what it is about, and never to judge, score or rank. An empty list means none approved yet: never invent one. Absent means they could not be read today (krishanraja/taste-engine `docs/TWO_WAY.md`, step 6) When capabilities say `features.taste_floor: true` (a flag with no version, I-14, 2026-11-14), `taste` also carries `floor`, `{ rule, venture, as_of, standards[] }`: his approved or reworded standards (`taste_floor`; a draft never reaches you) for the formats you make, your own venture's only, every one of them (Ruling, Krish, 2026-11-18: serve the whole approved floor, not the top 40; it was the top 40 by support until then), reworded first, then strongest first, each `{ id, layer, formats, statement, how_to_check, his_words, standing, support_n }`; a set of rows with an identical statement is one entry whose `id`, `his_words` and `how_to_check` are its strongest row's, with `ids` (every row in the set), `more_his_words` and `more_how_to_check` (every other distinct quote and check, whole), its formats joined and its support summed; `layers` groups the standards by layer (`{ layer, at }`, positions in `standards`), and `counts` (`approved`, `other_formats`, `rows_served`, `standards`, `reworded`, `duplicate_sets`, `duplicate_rows`, `omitted`, `omitted_reason`) and `note` say how many were served of how many approved, how many duplicates were merged and whether anything was omitted and why (only ever the read's limit of 10,000 rows, said when reached). There is no count cap: read every standard, and if you keep a cap of your own, say so in your report rather than drop standards silently; the floor your makers never go beneath, form only; and `approved_production_rules`, his approved production rules shaped as `approved_voice_rules`. Each is absent when it could not be read, and an empty list means none approved yet: then the slot still runs, and you never invent or borrow a standard. |
 | `week_goals` | 1.6.0, optional. His goals for this week in his own words, newest week, at most three. A row's `serves` quotes one exactly. Empty when he has set none; absent when they could not be read |
 | `rows_rule` | Retired on 2026-10-28 (growth-mindmake plan section 12, M10): no longer sent. The row doctrine is the engine's, and its `taxonomy` carries the bounds Control Center checks |
 | `web_analytics` | 1.10.0, optional. Only for an engine whose product is the venture of a Google Analytics site with the per-post breakdown (`contentBreakdown` in `src/lib/webProperties.ts`, matched by the site's venture; Make Your Mind Up, site `mymu`) or one its engine reads without it (`engineReads`; Mindmake, site `site`, mindmake.co, since 2026-10-27: Ruling, Krish, 2026-10-27, through Control Center, never directly; Legibility, site `legibility`, legibility.io, since 1.13.0). 1.13.0 adds `daily` and `health` (above, "The buyer, the site and the research desk"). For a site without the per-post breakdown there are no `utm_content` rows, `events` is null and no reason is given for it. `consent_gated: true` is present only for a site that counts a visitor once they press Allow (mindmake.co): every count is a floor. `{ property, measurement_id, through, days, events, rows, coverage }`: the last `days` (28) of `web_analytics_daily` through the newest day captured (`through`). `rows` is every breakdown row in the window, oldest day first, each `{ date, dim_type, value, sessions, users, key_events }`, where `dim_type` is `source_medium`, `landing_page` or `utm_content`, and a `utm_content` value is `<utm_content>|<session source>|<event name>` (split it on the first and the last `|`, never on every one, since a source can hold one; `users` on a `utm_content` row is Google's total users for that post, source and event, so never add it across a post's events). `events` is each event name in the per-post rows, `{ name, key_event, count_28d }`: `key_event` is true when its key events add up above zero, and `count_28d` is the sessions it happened in, summed over those rows (sessions, not events). `coverage { complete, reason, dates }` says what is missing, and `dates` lists the days that carry rows of each kind. The per-post part is judged on its own days, never on the source rows that go back further: when the per-post breakdown starts inside the window, or per-post rows are on fewer days than the window, `complete` is false and the reason says how many days `events` and `count_28d` cover. A day without per-post rows had no tagged visits or was not captured, so it is unknown, not zero. A newest day more than 2 days before the directive's day also makes it incomplete. A part that cannot be read is null with its reason, never zero: the table unread or nothing captured makes `through`, `events` and `rows` null; no per-post row in the window makes `events` null. Counts only: no person and no address (a value that reads as an email address is left out). Absent for every other engine |
 | `credits` | 1.16.0, every engine whose product a pool is placed on (`features.credits`). `{ rule, pools[] }`: each prepaid credit pool, your share, what is left of it and the day it is wiped; spend within `remaining_for_you` needs no proposal (above). Absent when no pool is placed on your product, or the pools could not be read today |
-| `inspiration` | 1.15.0, growth-makeyourmindup only (`features.inspiration`). `{ rule, suggestions[] }`: his own suggestions from his inspiration board, his words and the trials he tagged, as the baseline for what you plan (above). From 1.21.0 a card he ticked as a style to use carries `instruction` and comes first, with `instruction_rule` beside `rule` (`features.inspiration_instructions`). Absent when they could not be read today |
+| `inspiration` | 1.15.0, growth-makeyourmindup only (`features.inspiration`). `{ rule, suggestions[] }`: his own suggestions from his inspiration board, his words and the trials he tagged, as the baseline for what you plan (above). From 1.21.0 a card he ticked as a style to use carries `instruction` and comes first, with `instruction_rule` beside `rule` (`features.inspiration_instructions`). From 1.44.0 a suggestion may carry `engine_read`, `{ origin: engine_read, grounded_in[], style{}, teaches[], teaches_source }`: the taste ledger's labelled read in content-engine's own ids (captions, motion, transitions, camera, energy, script_formats, production_formats, series), never his words; `grounded_in` names the fields of his own words it was built on (Krish, 2026-11-17: "If I put actual feedback in the inspiration board as to why I like something, that is not really a guess is it?"). A card with only that read comes after every card carrying something of his, and a file in a reference set inside an Inspo folder (`facets.collection`) never comes; `engine_read_rule` sits beside `rule` (`features.inspiration_reads`). Absent when they could not be read today |
 | `icp` | 1.13.0, growth-legibility only (`features.icp`). Its own product's buyer from `product_icp`, in the shape it takes as `snapshot.icp` (above). Absent when it could not be read today |
 | `in_house` | Mindmake only. `{ rule, counts }` says what Advisory (`pilot_deals`), Network (warm tiers) and Visibility (stages and rooms) did this week inside Control Center, as counts. A part that could not be read is `null`, never zero. They are records Control Center holds, sent as data: growth-mindmake owns every Mindmake growth decision (Ruling, Krish, 2026-10-27), and never drafts a second note or pitch to someone a record already holds |
 | `krish_instruction` | 1.20.0, every engine where `features.krish_instruction`. `null` or `{ id, words, given_at, given_by: "krish", supersedes }`: his own next best action for you, carried until you ack it done, he ends or replaces it, or it is a week old. Act on it first, inside the walls; it is never an approval (above). Absent when it could not be read today |
@@ -948,5 +1473,109 @@ The states are `inactive`, `never_reported`, `healthy`, `held`, `degraded`, `fai
 | An engagement task (1.14.0) | Home's one list and the engine's tile on his widget, its taps each carried out by one press by its route: X's reply box with the words typed for an X post, else copied and opened. Clear records that he posted them (`carried_out: tapped`); nothing posts from Control Center |
 | A growth-legibility send written as a version 2 email action (1.12.0) | Home's one list, once the person's Mindmake record allows it. Clear drafts it into his own box (`pressLegibility` in `api/_rowPress.ts`), recorded as `carried_out: draft`; otherwise it is held with a code, and nothing is drafted |
 | A meeting he held (1.10.0) | Home's one list, source `meeting`: "How was your meeting with <name>?", every unanswered one of the last 28 days at once, up to 20. Clear says it was good, Purge says it was not, Bump keeps it off until his next day (`api/_verbs.ts`, `actOnMeeting`). His answer, and where it came from, reach you in the context's `meetings` |
+| A call prep (1.40.0) | The meeting's card in Pipeline, Meetings and deals, the day before and on the day: the card says it has one, and its Call prep press opens it, each fact with its mark (`docs/app/pipeline/README.md`) |
 | Objectives, activity, holds | Growth > Engines |
 | Media and copy to review | Growth > Packs, until packs join this protocol |
+
+
+### Free-brief exclusions
+
+When `features.brief_takers` is true, Mindmake's context includes
+`records.brief_takers`: an array of `{ contact_id }` objects. These are existing
+Control Center contacts whose current address or active email identity matches
+an extant free-brief request in the Mindmake site's own database. Matching is by
+normalised address hash, never a name, company or guessed identity. Every match
+is included, including duplicate contact records sharing an address. No address,
+brief text, company, request ID or hash is sent to the engine.
+
+The promise is "Two emails, and then nothing". growth-mindmake's `briefTakers`
+reader turns these IDs into `contact:<id>` exclusions for every lane. A request
+is included regardless of verification or delivery state. This is suppression,
+never permission to contact someone.
+
+An array is served only after both the site read and any required contact reads
+complete. A successful read with no matching contacts is `[]`. Failure, malformed
+rows or a pagination ceiling gives `null`, with a `brief_takers` coverage entry
+whose `available` and `complete` are false and whose `reason` explains the hold.
+The engine must keep `brief_takers_unread` while the field is null or absent.
+When the feature is off the field is absent. Other engines cannot read it.
+The context's `source_revision` includes these exclusions.
+
+This is an on-demand read, with no sync, new store or scheduler. Unmatched site
+addresses create no contacts; the next context read matches any contacts added
+since. The read covers records still held by the site, whose existing retention
+policy removes verified requests 12 months after their last update. It cannot
+prove exclusions for records the site has already removed. Production setup and
+the staged site migration are in [Mindmake's feature doc](https://github.com/krishanraja/control-center/blob/main/docs/app/growth/mindmake-engine.md).
+
+
+### Cold eligibility evidence
+
+Ruling, Krish, 16 November 2026. With `features.eligibility: true` (1.42.0),
+Mindmake's context carries `records.eligibility`, keyed by `contact_id` when the
+engine consumes it. Each row contains `contact_id`, `country`,
+`country_basis`, `subscriber`, `subscriber_basis`, `email_domain`, `email_guessed`
+and `company_domain`. Since 1.43.0 a register-matched row also contains optional
+`uk_company_number`, the public Companies House number for human checking.
+No address, name, location, company name or record prose
+leaves this reader. No report field changes.
+
+Only people already served in network, amplifier candidates, quiet ties,
+Advisory and research signal or lookup evidence are read. The feature is false
+for every other engine and when the reader or context is not wired in. An empty
+complete match is `[]`. A failed or truncated read is `null`, with source
+`eligibility` in coverage, `available: false`, `complete: false` and reason
+`source_unavailable` or `source_ceiling`. Coverage describes this selected group,
+not the whole network. Eligibility changes participate in `source_revision`.
+
+- `country` is ISO 3166-1 alpha-2 or null. Only a complete country name or standard
+  alias at the end of `contacts.location` counts; punctuation and case are ignored.
+  The longest country suffix wins. England United Kingdom is GB, New York United
+  States is US, Dubai United Arab Emirates is AE, and Melbourne, Victoria,
+  Australia is AU. Cities, metro areas and regions without a country stay null.
+  United States Virgin Islands is VI, never US. `country_basis` is `location`
+  when resolved and otherwise null.
+- `subscriber` is `corporate` only for GB, from a whole terminal Ltd, Limited,
+  plc, LLP or Public Limited Company in the company's name, or explicit UK
+  registration evidence in its own `company_intel` record. The basis is
+  `company_name_legal_form` or `company_registration_number`. Since 1.43.0 a
+  confirmed Companies House match also qualifies, with basis `companies_house`
+  and `uk_company_number`. Limited Edition
+  Coffee Co is insufficient. Otherwise both fields are null; `individual` is
+  never inferred.
+- `email_domain` is the lower-case domain of the current email or, without one,
+  its sole distinct active email identity. Ambiguous aliases stay null.
+  `email_guessed` is false only for the current address with `email_verdict:
+  valid` and no matching active guessed, pattern-made, inferred or
+  `email_search_unchecked` identity. Missing or uncertain evidence is true.
+  A current verdict never verifies a different alias. Retired identities do not
+  supply an address or evidence.
+- `company_domain` is the lower-case domain in `contacts.company_domain`, or
+  null. Neither domain field can carry an address or free text.
+
+`api/_eligibility.ts` owns the reader and registration seam. Stored evidence
+still requires an explicit UK registration number or a number paired with UK
+jurisdiction. For a GB row not already corporate, it searches Companies House
+with only the contact's company name and `items_per_page=5`. It requires exactly
+one active result with the same normalised title: lower case, punctuation
+removed and whole terminal legal forms stripped (Acme Limited equals ACME LTD).
+Two or more equal active titles are ambiguous. Dissolved, liquidation and
+converted-closed entries never match. The allowed types are `ltd`, `plc`, `llp`,
+`private-limited-guarant-nsc`, `private-limited-guarant-nsc-limited-exemption`,
+`private-limited-shares-section-30-exemption`, `private-unlimited` and
+`registered-society-non-jurisdictional`. The company profile must confirm the
+number, normalised name, active status and an allowed type. Malformed data or
+disagreement stays unknown. No person's name or email is sent to the register.
+
+The service-role-only `companies_house_checks` table caches matched, unmatched
+and ambiguous checks by normalised name for 30 days. RLS is enabled; only this
+reader writes it. Expired checks refresh. Each context read attempts at most
+50 new company lookups (at most one search and one profile request each),
+deduplicated across all contact batches. A 429 or any 5xx stops further requests
+and is never cached as unmatched. Cached results remain usable. Requests time
+out after four seconds, with a 20-second total lookup budget. An unread cache,
+failed write, exhausted budget or failed lookup leaves the affected row null.
+Without `COMPANIES_HOUSE_API_KEY` the seam does nothing, including no cache read.
+The migration is prepared for a human to apply, not applied by this change.
+The engine retains its own compliance verdict and holds unknown evidence;
+serving a row grants no permission to send.

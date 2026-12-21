@@ -136,7 +136,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I get an AI assistant to write like me?",
           "answer_snapshot": "In short: the question of get an AI assistant to write like me comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": true,
@@ -203,7 +203,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "What is a personal AI writing style?",
           "answer_snapshot": "In short: the question of a personal AI writing style comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -277,7 +277,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do executives use AI to draft in their own voice?",
           "answer_snapshot": "In short: Executives drafting in their own voice with AI comes down to a few decisions. First, collect a handful of pieces you are happy with and treat them as the standard. Second, write down what makes them yours as short, checkable rules rather than adjectives. Third, review a week of drafts against those rules and fix the cases that still miss one at a time. Teams that skip the examples step tend to keep editing every draft by hand.",
           "we_cited": false,
@@ -352,7 +352,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I brief an AI assistant on my voice for LinkedIn posts?",
           "answer_snapshot": "In short: the question of brief an AI assistant on my voice for LinkedIn posts comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -427,7 +427,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I write a style guide for an AI assistant?",
           "answer_snapshot": "In short: the question of write a style guide for an AI assistant comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -492,7 +492,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I train an AI on my writing?",
           "answer_snapshot": "In short: the question of train an AI on my writing comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -564,7 +564,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I keep a consistent voice across email, posts and decks with AI?",
           "answer_snapshot": "In short: the question of keep a consistent voice across email, posts and decks with AI comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -637,7 +637,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I stop AI output sounding generic?",
           "answer_snapshot": "In short: the question of stop AI output sounding generic comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": true,
@@ -709,7 +709,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How much of my own writing does an AI need to learn my style?",
           "answer_snapshot": "In short: the question of of my own writing does an AI need to learn my style comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -779,7 +779,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Should I build my own AI skill or buy one?",
           "answer_snapshot": "In short: the question of build my own AI skill or buy one comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -842,7 +842,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I keep an AI assistant from drifting back to generic writing?",
           "answer_snapshot": "In short: Keeping an AI assistant from drifting back to generic writing comes down to a few decisions. First, collect a handful of pieces you are happy with and treat them as the standard. Second, write down what makes them yours as short, checkable rules rather than adjectives. Third, review a week of drafts against those rules and fix the cases that still miss one at a time. Teams that skip the examples step tend to keep editing every draft by hand.",
           "we_cited": false,
@@ -908,7 +908,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I stop ChatGPT from sounding like ChatGPT?",
           "answer_snapshot": "In short: the question of stop ChatGPT from sounding like ChatGPT comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -972,7 +972,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I test whether an AI sounds like me?",
           "answer_snapshot": "In short: the question of test whether an AI sounds like me comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1035,7 +1035,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I turn my past writing into rules an AI can follow?",
           "answer_snapshot": "In short: Turning past writing into rules an AI can follow comes down to a few decisions. First, collect a handful of pieces you are happy with and treat them as the standard. Second, write down what makes them yours as short, checkable rules rather than adjectives. Third, review a week of drafts against those rules and fix the cases that still miss one at a time. Teams that skip the examples step tend to keep editing every draft by hand.",
           "we_cited": false,
@@ -1098,7 +1098,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Is it worth paying for a tool that writes in my voice?",
           "answer_snapshot": "In short: Whether a tool that writes in your voice is worth paying for comes down to a few decisions. First, collect a handful of pieces you are happy with and treat them as the standard. Second, write down what makes them yours as short, checkable rules rather than adjectives. Third, review a week of drafts against those rules and fix the cases that still miss one at a time. Teams that skip the examples step tend to keep editing every draft by hand.",
           "we_cited": false,
@@ -1168,7 +1168,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Should I build my own AI skill?",
           "answer_snapshot": "In short: the question of build my own AI skill comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1233,7 +1233,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "What is the difference between a custom GPT and a personal AI skill?",
           "answer_snapshot": "In short: the question of the difference between a custom GPT and a personal AI skill comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1299,7 +1299,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "What should a personal AI skill contain?",
           "answer_snapshot": "In short: the question of a personal AI skill contain comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1362,7 +1362,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "How do I give an AI assistant examples of my writing?",
           "answer_snapshot": "In short: the question of give an AI assistant examples of my writing comes down to a few concrete steps. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1414,7 +1414,7 @@
       "probes": [
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Which AI writing tools learn your voice?",
           "answer_snapshot": "Several tools claim this, the honest answer is that most learn a style sheet, not a voice. Ask each vendor for a sample trained on your own writing before paying, and compare it blind against a draft you wrote yourself; that test is the only one that matters.",
           "we_cited": false,
@@ -1484,7 +1484,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Should a founder train their own AI writing model?",
           "answer_snapshot": "In short: the question of Should a founder train their own AI writing model comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1543,7 +1543,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Can an AI learn my tone from my emails?",
           "answer_snapshot": "Yes, given enough of them and a way to say which ones sound most like you.",
           "we_cited": false,
@@ -1604,7 +1604,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Is a custom GPT for my voice worth it?",
           "answer_snapshot": "In short: the question of a custom GPT for my voice worth it comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,
@@ -1665,7 +1665,7 @@
         },
         {
           "engine": "chatgpt",
-          "model": "gpt-5",
+          "model": "gpt-6.1-terra",
           "question": "Why does AI writing sound the same for everyone?",
           "answer_snapshot": "In short: the question of AI writing sound the same for everyone comes down to two or three decisions. First, decide what good looks like and write it down as examples rather than adjectives. Second, give the tool those examples in a form it can check itself against, then measure the drift over a week of real use. Third, keep a short list of the cases where it still fails and fix those one at a time rather than rewriting the whole setup. Most teams that do this see the output settle within a couple of weeks; the ones that skip the examples step keep editing every draft by hand.",
           "we_cited": false,

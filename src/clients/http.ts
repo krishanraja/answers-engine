@@ -6,6 +6,24 @@ export class HttpError extends Error {
   }
 }
 
+/**
+ * Statuses a provider answers when it refuses a call before doing any of it:
+ * a malformed request, a bad or empty account, a forbidden call, a model or
+ * path that does not exist, a rate limit. None is billed. A timeout (status
+ * 0) and a 5xx are not here: the provider may have done the work.
+ */
+const UNBILLED_STATUSES: readonly number[] = [400, 401, 402, 403, 404, 429]
+
+/** True when the call was refused unbilled, so its estimate goes back to the ledger. */
+export function refusedUnbilled(e: unknown): boolean {
+  return e instanceof HttpError && UNBILLED_STATUSES.includes(e.status)
+}
+
+/** True when the refusal is about the call itself and not the moment: asking again changes nothing (a retired model, a dead key). */
+export function refusedForGood(e: unknown): boolean {
+  return refusedUnbilled(e) && (e as HttpError).status !== 429
+}
+
 export interface HttpResult { status: number; ok: boolean; json: unknown; text: string; headers: Headers }
 
 export async function requestJson(

@@ -139,6 +139,7 @@ export async function verifySubject(subject: ContextSubject, questions: Proposed
     result: {
       domains: ctxDomains,
       details: flat,
+      extras: { failed_by_engine: outcome.failed_by_engine },
       panel: panel.summary,
       more: { verify: { found: questions.map(q => q.query_id), asked: queries.filter(q => q.probes.length).length, samples: payload.samples } },
     },

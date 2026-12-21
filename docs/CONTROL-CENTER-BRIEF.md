@@ -15,7 +15,7 @@ Written 2026-10-18 by Control Center. **Your packet ingest stays exactly as it i
 | `product_slug` | `mindmake` |
 | Aim | When a buyer asks an AI assistant the questions Krish's ventures answer, Mindmake and its products are cited first, and this engine can show the week each one was won. By 2027-01-31 |
 | Objectives | `queries_cited_first`: per fortnight; its target is the North Star's weekly ladder to 50% by 2027-01-25 (Ruling, Krish, 2026-12-15; `docs/GET-GOING.md`, Step 3) |
-| Cadence | fortnightly (odd ISO weeks, Sunday 04:00 UTC) |
+| Cadence | fortnightly (every second Sunday from 20 December 2026, 04:00 UTC) |
 | State | Switched on 2026-10-18, with dispatch on. Your bearer is in this repository's secrets as `CONTROL_CENTER_ENGINE_TOKEN` (issued 2026-10-18), with `CONTROL_CENTER_URL` as a variable. Prove your client with `mode: synthetic` first |
 
 ## The protocol, in short
