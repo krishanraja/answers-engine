@@ -20,6 +20,7 @@
  * one and stay comparable with every earlier run.
  */
 import { SUBSCRIPTION_KINDS } from '../config/run.js'
+import { refusedUnbilled } from '../clients/http.js'
 import { FreeTierExhausted, SubscriptionLimit, type EngineAnswer, type EngineClient } from '../clients/types.js'
 import type { Ledger } from '../lib/cost.js'
 import { errText, log } from '../lib/log.js'
@@ -103,7 +104,10 @@ export async function resample(
             const fb = engine.fallback
             if (!(e instanceof SubscriptionLimit) || !fb || capHit || !ledger.canAfford(costKindOf(fb), reserveUsd)) throw e
             ledger.charge(costKindOf(fb), `sample ${fb.engine} fallback`)
-            return { engine, a: await fb.ask(q.query, { domains }) }
+            try { return { engine, a: await fb.ask(q.query, { domains }) } } catch (fe) {
+              if (refusedUnbilled(fe)) ledger.refund(costKindOf(fb), `sample ${fb.engine} fallback`)
+              throw fe
+            }
           }
         } catch (e) {
           if (e instanceof FreeTierExhausted) {
@@ -112,6 +116,8 @@ export async function resample(
             made--
             return { engine, a: null }
           }
+          // Refused before any work was done, so not billed: the estimate goes back.
+          if (refusedUnbilled(e)) ledger.refund(costKindOf(engine), `sample ${engine.engine}`)
           out.failed++
           log('sample_failed', { engine: engine.engine, query_id: q.query_id, error: errText(e) })
           return { engine, a: null }

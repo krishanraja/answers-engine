@@ -11,7 +11,7 @@
  *                fixes, named in a kit; null when unknown.
  *   host_repos   optional: the repository that ships each host, which wins
  *                over the product's (fleet integration I-10: a fix on
- *                krishraja.com ships in krish-raja, not mindmake); null for a
+ *                krishraja.com ships in krishraja-site, not mindmake); null for a
  *                host no repository ships (a Cloudflare or Substack site).
  *                Keys are lowercase hosts without www. A host with no entry
  *                falls back to the product's repository.

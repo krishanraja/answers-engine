@@ -11,6 +11,7 @@
  */
 import { CAPS, SUBSCRIPTION_KINDS, type CostKind } from '../config/run.js'
 import { REDIRECT_HOST } from '../clients/gemini.js'
+import { refusedForGood, refusedUnbilled } from '../clients/http.js'
 import { FreeTierExhausted, SubscriptionLimit, type EngineAnswer, type EngineClient } from '../clients/types.js'
 import { emptyCompare, tallyCompare, type CompareCounts } from '../lib/compare.js'
 import type { Ledger } from '../lib/cost.js'
@@ -55,6 +56,12 @@ export interface ProbeOutcome {
   /** A gated engine's failed calls and cap skips, kept out of the packet's stats. */
   gated_failed?: number
   gated_skipped_cap?: number
+  /**
+   * Failed first asks by engine, gated engines included, for the engines with
+   * at least one. An engine here with no answer at all was silent
+   * (silentEngines, src/protocol/measure.ts).
+   */
+  failed_by_engine?: Record<string, number>
   /** URLs answers typed that no search returned (the Claude Code lane), dropped from citations. */
   typed_urls_dropped?: number
   /** compare mode: the two Claude lanes side by side, counts only. */
@@ -87,6 +94,14 @@ export interface ProbeOptions {
   /** The subject's distinctive names: each answer's name_mentioned is read against them (null without). */
   brandNames?: readonly string[]
 }
+
+/**
+ * After this many refusals in a row that asking again cannot change (a retired
+ * model, a dead key), an engine is asked nothing more of this subject: each
+ * question left counts as failed for it, uncharged, and the others keep the
+ * whole cap.
+ */
+export const REFUSALS_BEFORE_STOP = 3
 
 /** The ledger kind a probe on this engine is charged to. */
 export const costKindOf = (e: EngineClient): CostKind => e.costKind ?? e.engine
@@ -170,6 +185,7 @@ export async function probeQueries(
   const out: ProbeOutcome = {
     probesByQuery: new Map(), detailsByQuery: new Map(), evidenceByQuery: new Map(), probes: 0, probes_failed: 0, probes_skipped_cap: 0,
     probes_skipped_limit: 0, probes_limit_warning: 0, probes_fallback: 0, probes_skipped_free_tier: 0, gated_failed: 0, gated_skipped_cap: 0, typed_urls_dropped: 0,
+    failed_by_engine: {},
     asked: new Set(), partial: new Set(),
   }
   const asked = out.asked as Set<string>
@@ -182,6 +198,13 @@ export async function probeQueries(
   if (shadow) out.compare = emptyCompare()
   const ordered = (opts.preordered ? [...proposed] : orderForProbing(proposed)).slice(0, maxQueries)
   let capHit = false
+  const failedBy = out.failed_by_engine as Record<string, number>
+  const fail = (e: EngineClient) => {
+    failedBy[e.engine] = (failedBy[e.engine] ?? 0) + 1
+    if (counted(e)) out.probes_failed++
+    else out.gated_failed = (out.gated_failed ?? 0) + 1
+  }
+  const refusals = new Map<string, number>()
   // One question at a time, its engines together.
   //
   // The first live run asked five subjects x twenty questions x three
@@ -204,6 +227,11 @@ export async function probeQueries(
       // counted as skipped and never charged for a probe it will not make.
       if (engine.exhausted === true) {
         out.probes_skipped_free_tier = (out.probes_skipped_free_tier ?? 0) + 1
+        if (counted(engine)) short = true
+        continue
+      }
+      if ((refusals.get(engine.engine) ?? 0) >= REFUSALS_BEFORE_STOP) {
+        fail(engine)
         if (counted(engine)) short = true
         continue
       }
@@ -236,7 +264,7 @@ export async function probeQueries(
     if (shadowAsked && shadow) ledger.charge(costKindOf(shadow.client), `probe ${shadow.client.engine} compare`)
     const ctx = { domains: krishHitsDomains }
     const shadowAnswer: Promise<EngineAnswer | null> = shadowAsked && shadow
-      ? shadow.client.ask(q.query, ctx).catch(e => { log('probe_failed', { engine: shadow.client.engine, lane: 'compare', query_id: q.query_id, error: errText(e) }); return null })
+      ? shadow.client.ask(q.query, ctx).catch(e => { if (refusedUnbilled(e)) ledger.refund(costKindOf(shadow.client), `probe ${shadow.client.engine} compare`); log('probe_failed', { engine: shadow.client.engine, lane: 'compare', query_id: q.query_id, error: errText(e) }); return null })
       : Promise.resolve(null)
     const settled = await Promise.all(charged.map(async ({ engine, cost }): Promise<Settled> => {
       let used: EngineClient = engine
@@ -257,7 +285,10 @@ export async function probeQueries(
           if (!(e instanceof SubscriptionLimit) || !fb || capHit || !ledger.canAfford(costKindOf(fb), reserveUsd)) throw e
           usd = ledger.charge(costKindOf(fb), `probe ${fb.engine} fallback`)
           used = fb
-          a = await fb.ask(q.query, ctx)
+          try { a = await fb.ask(q.query, ctx) } catch (fe) {
+            if (refusedUnbilled(fe)) ledger.refund(costKindOf(fb), `probe ${fb.engine} fallback`)
+            throw fe
+          }
           out.probes_fallback = (out.probes_fallback ?? 0) + 1
         }
         const raw = Array.isArray(a.citations) ? a.citations.map(String) : []
@@ -288,6 +319,7 @@ export async function probeQueries(
           retrieved: Array.isArray(a.retrieved) ? a.retrieved.map(String).filter(Boolean).slice(0, 50).map(c => c.slice(0, 500)) : [],
           fan_out: Array.isArray(a.fan_out) ? a.fan_out.map(String).filter(Boolean).slice(0, 20).map(c => c.slice(0, 300)) : [],
         }
+        refusals.delete(engine.engine)
         return { engine, ok: { probe, detail, answer: a, evidence: ev } }
       } catch (e) {
         if (e instanceof FreeTierExhausted) {
@@ -295,6 +327,13 @@ export async function probeQueries(
           ledger.refund(costKindOf(engine), `probe ${engine.engine}`)
           return { engine, skippedFreeTier: true }
         }
+        // Refused before any work was done, so not billed: the estimate goes back, and the others may use it.
+        if (!limitHit && refusedUnbilled(e)) ledger.refund(costKindOf(engine), `probe ${engine.engine}`)
+        if (refusedForGood(e)) {
+          const n = (refusals.get(engine.engine) ?? 0) + 1
+          refusals.set(engine.engine, n)
+          if (n === REFUSALS_BEFORE_STOP) log('engine_stopped', { engine: engine.engine, refusals: n })
+        } else refusals.delete(engine.engine)
         if (limitHit) out.probes_skipped_limit = (out.probes_skipped_limit ?? 0) + 1
         log('probe_failed', { engine: engine.engine, query_id: q.query_id, error: errText(e) })
         return { engine }
@@ -315,8 +354,8 @@ export async function probeQueries(
       const inP = counted(r.engine)
       if (r.skippedFreeTier) { out.probes_skipped_free_tier = (out.probes_skipped_free_tier ?? 0) + 1; if (inP) short = true; continue }
       if (!r.ok) {
-        if (inP) { out.probes_failed++; short = true }
-        else out.gated_failed = (out.gated_failed ?? 0) + 1
+        fail(r.engine)
+        if (inP) short = true
         continue
       }
       qDetails.push(r.ok.detail)

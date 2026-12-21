@@ -26,10 +26,10 @@ test('host_repos: refused when a key is not a lowercase host without www, or a v
   assert.equal(parseSubjectsConfig(base).ok, true, 'host_repos is optional')
 })
 
-test('the shipped map: his own site ships in krish-raja, CTRL\'s page in mindmake-ctrl, Substack in none', () => {
+test('the shipped map: his own site ships in krishraja-site, CTRL\'s page in ctrl (never the retired repository), Substack in none', () => {
   const cfg = subjectsConfig()
-  assert.equal(ownerRepoOf('mindmake', cfg, 'www.krishraja.com'), 'krishanraja/krish-raja')
-  assert.equal(ownerRepoOf('ctrl', cfg, 'ctrl.mindmake.co'), 'krishanraja/mindmake-ctrl')
+  assert.equal(ownerRepoOf('mindmake', cfg, 'www.krishraja.com'), 'krishanraja/krishraja-site')
+  assert.equal(ownerRepoOf('ctrl', cfg, 'ctrl.mindmake.co'), 'krishanraja/ctrl')
   assert.equal(ownerRepoOf('ctrl', cfg, 'mindmake.co'), 'krishanraja/mindmake')
   assert.equal(ownerRepoOf('publication', cfg, 'home.makeyourmindup.ai'), null)
   assert.equal(ownerRepoOf('heartside', cfg, 'heartside.io'), 'krishanraja/heartside', 'no host entry: the product\'s repository')

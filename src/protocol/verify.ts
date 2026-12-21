@@ -38,7 +38,7 @@ import { inWords } from './state.js'
 import { amendedVersion, type PlanDecision } from '../schema/kit.js'
 import type { Proposal } from '../schema/report.js'
 import { parseVerifyPayload, VERIFY_HARD_MAX_USD, VERIFY_SAMPLES, verifyPayloadText, type VerifyPayload } from '../schema/verify.js'
-import { isoWeek } from './measure.js'
+import { inResearchWeek } from './measure.js'
 
 export const VERIFY_PLAN_ID = 'aeo:verify-plan:v1'
 export const VERIFY_PREFIX = 'aeo:verify:'
@@ -148,20 +148,20 @@ export function verifyPlanState(decisions: ReadonlyArray<PlanDecision | null | u
 
 /**
  * The Sunday a go-live is proposed for: on a Thursday, Friday or Saturday
- * (UTC), the coming Sunday when it falls in an even ISO week (an off week of
- * the fortnightly research). Else null.
+ * (UTC), the coming Sunday when it is an off week of the fortnightly research
+ * (inResearchWeek, src/protocol/measure.ts). Else null.
  */
 export function goLiveSunday(now: Date): string | null {
   const day = now.getUTCDay()
   if (day < 4) return null
   const sunday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + (7 - day)))
-  return isoWeek(sunday) % 2 === 0 ? ymd(sunday) : null
+  return !inResearchWeek(sunday) ? ymd(sunday) : null
 }
 
-/** Whether a YYYY-MM-DD is a Sunday in an even ISO week: the only day a verify run goes live. */
+/** Whether a YYYY-MM-DD is a Sunday the research does not run: the only day a verify run goes live. */
 export function isOffWeekSunday(date: string): boolean {
   const d = new Date(`${date}T00:00:00Z`)
-  return !Number.isNaN(d.getTime()) && d.getUTCDay() === 0 && isoWeek(d) % 2 === 0
+  return !Number.isNaN(d.getTime()) && d.getUTCDay() === 0 && !inResearchWeek(d)
 }
 
 /**

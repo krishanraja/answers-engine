@@ -18,6 +18,7 @@
  * not held, into one proposal on Krish's list). Logs carry counts.
  */
 import { CAPS, SUBSCRIPTION_KINDS } from '../config/run.js'
+import { refusedUnbilled } from '../clients/http.js'
 import { FreeTierExhausted, SubscriptionLimit, type EngineAnswer, type EngineClient } from '../clients/types.js'
 import type { Ledger } from '../lib/cost.js'
 import { errText, log } from '../lib/log.js'
@@ -144,7 +145,10 @@ export async function askBrandChecks(
           const fb = engine.fallback
           if (!(e instanceof SubscriptionLimit) || !fb || capHit || !ledger.canAfford(costKindOf(fb), reserveUsd)) throw e
           ledger.charge(costKindOf(fb), `brand ${fb.engine} fallback`)
-          return { engine, a: await fb.ask(check.question, { domains: opts.domains ?? [] }) }
+          try { return { engine, a: await fb.ask(check.question, { domains: opts.domains ?? [] }) } } catch (fe) {
+            if (refusedUnbilled(fe)) ledger.refund(costKindOf(fb), `brand ${fb.engine} fallback`)
+            throw fe
+          }
         }
       } catch (e) {
         if (e instanceof FreeTierExhausted) {
@@ -152,6 +156,8 @@ export async function askBrandChecks(
           out.asks--
           return { engine, a: null }
         }
+        // Refused before any work was done, so not billed: the estimate goes back.
+        if (refusedUnbilled(e)) ledger.refund(costKindOf(engine), `brand ${engine.engine}`)
         out.failed++
         log('brand_check_failed_call', { engine: engine.engine, error: errText(e) })
         return { engine, a: null }

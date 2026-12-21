@@ -55,7 +55,8 @@ export class Ledger {
 
   /**
    * Takes back the latest charge of this kind and label, for a call that was
-   * charged and then never made (Gemini past its free-tier share). Returns
+   * charged and then never made (Gemini past its free-tier share) or refused
+   * unbilled by its provider (refusedUnbilled, src/clients/http.ts). Returns
    * the USD taken back, 0 when no such charge is on the ledger.
    */
   refund(kind: CostKind, label = ''): number {

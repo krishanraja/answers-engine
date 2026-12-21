@@ -48,7 +48,21 @@
         "answer_requests_v2": { "type": "boolean", "description": "1.26.0, the AI-answers specialist: each answer_requests item carries note, mode, targets and shipped." },
         "aeo_kits_delivered": { "type": "boolean", "description": "1.26.0, the AI-answers specialist: the venture engines carry AEO's win kits to Krish, so propose no kit of your own." },
         "subscriber_sources": { "type": "boolean", "description": "growth-makeyourmindup (fleet integration I-09): the directive carries new subscribers by Substack source (subscribers)." },
-        "library": { "type": "boolean", "description": "1.35.0 (fleet integration I-25), growth-mindmake, growth-heartside, growth-legibility: the directive carries library, the folders and file titles under the folders it declares." }
+        "library": { "type": "boolean", "description": "1.35.0 (fleet integration I-25), growth-mindmake, growth-heartside, growth-legibility: the directive carries library, the folders and file titles under the folders it declares." },
+        "ai_trends": { "type": "boolean", "description": "1.56.0, every engine where the reading is served: the directive carries ai_trends." }
+      }
+    },
+    "ai_trends": {
+      "type": "object",
+      "description": "1.56.0 (features.ai_trends): the ai-observatory's newest weekly reading. status ok with scope full (the whole reading, only to an engine whose repository is checked private) or scope counts (as_of, domains and movers without their text, series, and the calls_summary counts only), status none before its first reading, or status not_read with why. Never an empty reading.",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["ok", "none", "not_read"] },
+        "scope": { "enum": ["full", "counts"] },
+        "run_id": { "type": "string" },
+        "reported_at": { "type": "string" },
+        "reason": { "type": "string" },
+        "reading": { "type": "object", "description": "The report's reading (engine-report.schema.json, reading), or its counts-only form for a public engine." }
       }
     },
     "library": {
@@ -780,7 +794,7 @@
         },
         "floor": {
           "type": "object",
-          "description": "I-14, features.taste_floor: his approved or reworded standards for the formats this engine makes, its own venture's only, strongest first, at most 40: the floor, never beneath. Form only. Empty standards means none approved yet; absent means unread.",
+          "description": "I-14, features.taste_floor: his approved or reworded standards for the formats this engine makes, its own venture's only, every one of them (Ruling, Krish, 2026-11-18: serve the whole approved floor, not the top 40), reworded first, then strongest first: the floor, never beneath. A set of rows with an identical statement is one entry that keeps every id (ids) and every quote (more_his_words) whole. layers groups them by layer; counts and note say how many were served of how many approved, how many duplicates were merged and whether anything was omitted and why. Form only. Empty standards means none approved yet; absent means unread.",
           "required": [
             "rule",
             "venture",
@@ -799,7 +813,6 @@
             },
             "standards": {
               "type": "array",
-              "maxItems": 40,
               "items": {
                 "type": "object",
                 "required": [
@@ -852,10 +865,16 @@
                   },
                   "support_n": {
                     "type": "integer"
-                  }
+                  },
+                  "ids": { "type": "array", "items": { "type": "string" }, "description": "Only on an entry that merges rows with an identical statement: every row id in the set, its own id first." },
+                  "more_his_words": { "type": "array", "items": { "type": "string" }, "description": "Only on a merged entry: every other distinct quote of his from the set, whole." },
+                  "more_how_to_check": { "type": "array", "items": { "type": "string" }, "description": "Only on a merged entry: every other distinct check from the set." }
                 }
               }
-            }
+            },
+            "layers": { "type": "array", "description": "The same standards grouped by layer: each layer (null for none) with the positions in standards it holds.", "items": { "type": "object", "required": ["layer", "at"], "properties": { "layer": { "type": ["string", "null"] }, "at": { "type": "array", "items": { "type": "integer" } } } } },
+            "counts": { "type": "object", "description": "What the floor says about itself, so nothing is cut silently: approved (in force for the venture, every format), other_formats (left out by design), rows_served, standards (entries once merged), reworded, duplicate_sets, duplicate_rows, omitted (only ever the read's limit of 10000 rows) and omitted_reason.", "required": ["approved", "other_formats", "rows_served", "standards", "reworded", "duplicate_sets", "duplicate_rows", "omitted", "omitted_reason"], "properties": { "approved": { "type": "integer" }, "other_formats": { "type": "integer" }, "rows_served": { "type": "integer" }, "standards": { "type": "integer" }, "reworded": { "type": "integer" }, "duplicate_sets": { "type": "integer" }, "duplicate_rows": { "type": "integer" }, "omitted": { "type": "integer" }, "omitted_reason": { "type": ["string", "null"] } } },
+            "note": { "type": "string", "description": "One sentence saying the counts plainly." }
           }
         }
       }
@@ -1304,6 +1323,10 @@
           "type": "string",
           "description": "How to use them, word for word: the baseline standard, schedule a trial or say why it waits, rebuild never copy, never judge or rank."
         },
+        "engine_read_rule": {
+          "type": "string",
+          "description": "1.44.0, optional (features.inspiration_reads): how to read a suggestion's engine_read. Present when any suggestion carries one."
+        },
         "instruction_rule": {
           "type": "string",
           "description": "1.21.0, present when any suggestion carries an instruction: what an instruction asks, word for word (use the style in your next fitting asset before its due_at, name the card in that concept's style_card, report it in inspiration_used)."
@@ -1477,6 +1500,19 @@
               "answered": {
                 "type": "boolean",
                 "description": "Whether he has answered the card on the board."
+              },
+              "engine_read": {
+                "type": "object",
+                "description": "1.44.0, optional (features.inspiration_reads): the taste ledger's own labelled read of the card in content-engine's style ids, never Krish's words. grounded_in names the fields of his own words the read was built on (empty: a bare read of the file). teaches_source krish means he said what it teaches himself.",
+                "additionalProperties": false,
+                "required": ["origin", "grounded_in", "style", "teaches", "teaches_source"],
+                "properties": {
+                  "origin": { "enum": ["engine_read"] },
+                  "grounded_in": { "type": "array", "items": { "type": "string" }, "description": "His fields the read was built on, such as why_here or would_do." },
+                  "style": { "type": "object", "additionalProperties": { "type": ["string", "array"], "items": { "type": "string" } }, "description": "Picks in content-engine's own ids: captions, motion, transitions, camera, script_formats, production_formats (lists); energy and series (one id each)." },
+                  "teaches": { "type": "array", "items": { "type": "string" }, "description": "The roles the card teaches: look, motion, captions, hook, pacing, layout, thumbnail." },
+                  "teaches_source": { "type": ["string", "null"], "enum": ["krish", "engine_guess", null] }
+                }
               },
               "instruction": {
                 "type": "object",

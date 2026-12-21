@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -9,8 +9,8 @@ import { seal, unseal } from '../src/lib/seal.js'
 import { deliver, finishResearch, runDirective, startResearch } from '../src/protocol/loop.js'
 import { main as protocolMain } from '../src/protocol/cli.js'
 import type { ProbeDetail } from '../src/lib/probeDetail.js'
-import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, isoWeek, nextScheduledRun, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
-import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, SPEND_PROPOSAL_ID, spendPayloadSha, type ResearchInput } from '../src/protocol/reports.js'
+import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, inResearchWeek, FORTNIGHT_FROM, nextScheduledRun, silentEngines, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
+import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, runFailure, SPEND_PROPOSAL_ID, spendPayloadSha, type ResearchInput } from '../src/protocol/reports.js'
 import type { AeoPacket } from '../src/schema/packet.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT, readJson } from './helpers.js'
@@ -99,13 +99,39 @@ test('cited first: the probe details decide, not the cleaned packet list', () =>
   assert.equal(bare.engines, undefined)
 })
 
-test('next scheduled run: Sunday 04:00 UTC in an odd ISO week', () => {
-  assert.equal(isoWeek(new Date('2026-10-25T00:00:00Z')), 43)
-  assert.equal(isoWeek(new Date('2026-11-01T00:00:00Z')), 44)
+test('next scheduled run: every second Sunday at 04:00 UTC, counted from one that ran', () => {
+  // The Sundays the old rule ran and skipped keep their places.
+  for (const d of ['2026-10-11', '2026-10-25', '2026-11-08', '2026-11-22', '2026-12-06', FORTNIGHT_FROM]) assert.equal(inResearchWeek(new Date(`${d}T04:00:00Z`)), true, d)
+  for (const d of ['2026-10-18', '2026-11-01', '2026-12-13', '2026-12-27']) assert.equal(inResearchWeek(new Date(`${d}T04:00:00Z`)), false, d)
   assert.equal(nextScheduledRun(new Date('2026-10-19T05:10:00Z')).toISOString(), '2026-10-25T04:00:00.000Z')
   assert.equal(nextScheduledRun(new Date('2026-10-25T03:59:00Z')).toISOString(), '2026-10-25T04:00:00.000Z')
   assert.equal(nextScheduledRun(new Date('2026-10-25T04:00:00Z')).toISOString(), '2026-11-08T04:00:00.000Z')
   assert.equal(nextScheduledRun(new Date('2026-12-30T12:00:00Z')).toISOString(), '2027-01-03T04:00:00.000Z')
+})
+
+test('the turn of a 53 week year: two research Sundays are always fourteen days apart', () => {
+  let at = new Date('2026-12-21T12:00:00Z')
+  const runs: string[] = []
+  for (let i = 0; i < 30; i++) { at = nextScheduledRun(at); runs.push(at.toISOString().slice(0, 10)) }
+  assert.deepEqual(runs.slice(0, 4), ['2027-01-03', '2027-01-17', '2027-01-31', '2027-02-14'], '10 January is an off week')
+  for (let i = 1; i < runs.length; i++) assert.equal((Date.parse(runs[i]) - Date.parse(runs[i - 1])) / 86_400_000, 14, runs[i])
+  // A start GitHub delays past midnight still reads as its own Sunday's week.
+  assert.equal(inResearchWeek(new Date('2027-01-04T01:00:00Z')), true)
+  assert.equal(inResearchWeek(new Date('2027-01-11T01:00:00Z')), false)
+})
+
+test('the workflow counts fortnights from the same Sunday, by the same rule', () => {
+  const yml = readFileSync(new URL('../.github/workflows/aeo-weekly.yml', import.meta.url), 'utf8')
+  assert.equal(/FORTNIGHT_FROM=(\S+)/.exec(yml)?.[1], FORTNIGHT_FROM)
+  // The step's own lines, run for real, against the code for every Sunday of a year either side.
+  const lines = yml.split('\n').map(l => l.trim())
+  const from = lines.findIndex(l => l.startsWith('FORTNIGHT_FROM='))
+  const rule = lines.slice(from, from + 3)
+  assert.match(rule[2], /^weeks=/)
+  assert.ok(lines[from + 3].includes('$((weeks % 2)) -ne 0'), 'an odd count is an off week')
+  const days = Array.from({ length: 60 }, (_, i) => new Date(Date.parse('2026-10-11T00:00:00Z') + i * 7 * 86_400_000).toISOString().slice(0, 10))
+  const out = execFileSync('bash', ['-c', `for TODAY in ${days.join(' ')}; do ${rule.join('; ')}; echo $((weeks % 2)); done`], { encoding: 'utf8' }).trim().split('\n')
+  assert.deepEqual(out.map(n => n === '0'), days.map(d => inResearchWeek(new Date(`${d}T00:00:00Z`))))
 })
 
 test('seal: opens only with the same secret and the same workflow run, and refuses tampering', () => {
@@ -191,6 +217,26 @@ test('research report: cited anywhere, how often each assistant searched, and th
   assert.ok(lastWeek.activity.some(a => a.line === METHOD_NOTE), 'the 6 December run still says it')
 })
 
+test('an assistant that was asked and answered nothing: the reading stands, the report says so and the run fails', () => {
+  const answered = { perplexity: { probes: 20, searched: 20, zero_citation: 0 }, claude: { probes: 20, searched: 20, zero_citation: 0 } }
+  const dead = { engines: answered, engine_failures: { chatgpt: 13 }, probes_failed: 13 }
+  const input = researchInput({ summaries: [summary({ subjects: [{ ...venture(), ...dead }] }), summary({ subjects: [{ ...prospect('secret-prospect-co'), ...dead }] }), summary({ subjects: [{ ...aspiration, ...dead }] })] })
+  const r = buildResearchReport(input)
+  assertValid(r)
+  assert.equal(r.status, 'degraded')
+  assert.equal(r.objectives[0].value, 4, 'what the others answered is still measured')
+  const hold = r.holds.find(h => h.reason === 'assistant_silent')
+  assert.match(hold?.detail ?? '', /^chatgpt answered none of its 39 asks/)
+  assert.equal(runFailure(input, r), 'assistant_silent')
+  // One answer anywhere, or never asked, is not silence.
+  assert.deepEqual(silentEngines([dead, { engines: { chatgpt: { probes: 1 } } }]), [])
+  assert.deepEqual(silentEngines([{ engines: { claude: { probes: 3 } } }]), [])
+  // A failed subject keeps its own name, and a ready report fails nothing.
+  const both = researchInput({ summaries: input.summaries.slice(0, 2) })
+  assert.equal(runFailure(both, buildResearchReport(both)), 'subject_failed')
+  assert.equal(runFailure(researchInput(), buildResearchReport(researchInput())), null)
+})
+
 test('research report: a single-subject run or a failed subject leaves the objective unknown, with a reason', () => {
   const one = buildResearchReport(researchInput({ scope: 'one', expected: ['ctrl'], summaries: [summary({ subjects: [venture()] })] }))
   assertValid(one)
@@ -214,9 +260,11 @@ test('research report: a single-subject run or a failed subject leaves the objec
 })
 
 test('research report: a spend proposal only when the cap stopped probes, with a whole-dollar amount above the cap', () => {
-  const r = buildResearchReport(researchInput({ summaries: [summary({ subjects: [venture(1, 30)], spent_usd: 4.98 }), summary({ subjects: [prospect('secret-prospect-co')] }), summary({ subjects: [aspiration] })] }))
+  const runPage = 'https://github.com/krishanraja/answers-engine/actions/runs/1'
+  const r = buildResearchReport(researchInput({ runPage, summaries: [summary({ subjects: [{ ...venture(1, 30), probes_failed: 2 }], spent_usd: 4.98 }), summary({ subjects: [prospect('secret-prospect-co')] }), summary({ subjects: [aspiration] })] }))
   assertValid(r)
   assert.equal(r.proposals.length, 1)
+  assert.deepEqual(r.proposals[0].evidence, [{ label: 'This run under its 15 USD cap: 150 answers, 2 failed, 30 not asked because of the cap.', url: runPage }], 'the ask carries what it rests on')
   const p = r.proposals[0]
   assert.equal(p.proposal_id, SPEND_PROPOSAL_ID)
   assert.equal(p.wall, 'spend')

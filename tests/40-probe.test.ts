@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CAPS } from '../src/config/run.js'
+import { HttpError } from '../src/clients/http.js'
 import { Ledger } from '../src/lib/cost.js'
 import { normaliseQuery } from '../src/lib/text.js'
 import type { ProposedQuery } from '../src/pipeline/30-propose.js'
-import { orderForProbing, probeLimitFor, probeQueries } from '../src/pipeline/40-probe.js'
+import { orderForProbing, probeLimitFor, probeQueries, REFUSALS_BEFORE_STOP } from '../src/pipeline/40-probe.js'
 import { StubEngine } from './helpers.js'
 
 const pq = (query: string, source: ProposedQuery['source'], priorDemand: number | null = null, requested = false): ProposedQuery => ({
@@ -108,4 +109,34 @@ test('the usd cap counts a question\'s engines together: none is charged past th
   assert.equal(out.probes, 2, 'each alone fits; all three together would cross')
   assert.equal(out.probes_skipped_cap, 1)
   assert.ok(ledger.total <= 0.05)
+})
+
+// The research run of 20 December 2026: OpenAI had retired the model, every
+// ChatGPT ask answered 404, each kept its estimate, and the cap stopped the
+// others about half way.
+test('an assistant that refuses every ask costs nothing, is left alone after three, and the others are asked every question', async () => {
+  const good = new StubEngine('perplexity', () => ({ text: 'x', citations: [] }))
+  const dead = new StubEngine('chatgpt', () => { throw new HttpError('openai', 404, 'The model has been deprecated') })
+  const list = Array.from({ length: 10 }, (_, i) => pq(`question number ${i}?`, 'seed'))
+  const ledger = new Ledger(0.25) // ten at 0.01 and one ask of 0.10 in flight; ten failed asks would need 1.00
+  const out = await probeQueries([good, dead], list, ['mindmake.co'], ledger)
+  assert.equal(good.asked.length, 10, 'every question reaches the assistant that works')
+  assert.equal(out.probes, 10)
+  assert.equal(out.probes_skipped_cap, 0)
+  assert.equal(dead.asked.length, REFUSALS_BEFORE_STOP)
+  assert.equal(out.probes_failed, 10, 'a question it was not asked again is still a question it did not answer')
+  assert.deepEqual(out.failed_by_engine, { chatgpt: 10 })
+  assert.ok(Math.abs(ledger.total - 0.10) < 1e-9, 'only the answers are charged')
+})
+
+test('a rate limit is refunded and asked again; a timeout and a server error keep their charge, because the provider may have billed', async () => {
+  const list = [pq('one?', 'seed'), pq('two?', 'seed'), pq('three?', 'seed'), pq('four?', 'seed'), pq('five?', 'seed')]
+  for (const [status, charged] of [[400, 0], [401, 0], [403, 0], [429, 0], [0, 5], [500, 5], [503, 5]] as const) {
+    const e = new StubEngine('perplexity', () => { throw new HttpError('perplexity', status, 'no') })
+    const ledger = new Ledger(10)
+    const out = await probeQueries([e], list, ['mindmake.co'], ledger)
+    assert.equal(out.probes_failed, 5, String(status))
+    assert.ok(Math.abs(ledger.total - charged * ledger.priceOf('perplexity')) < 1e-9, `${status} leaves ${charged} charged`)
+    assert.equal(e.asked.length, [400, 401, 403].includes(status) ? REFUSALS_BEFORE_STOP : 5, `${status} asked`)
+  }
 })

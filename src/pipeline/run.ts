@@ -137,9 +137,10 @@ export type { SubjectDiagnosis }
 /**
  * What the probes counted beyond the packet's stats, for the sealed summary
  * only: the subscription's limit, the API fallback, Gemini's free tier, a
- * gated engine's failures, typed URLs dropped, and the compare tally.
+ * gated engine's failures, each engine's failures, typed URLs dropped, and
+ * the compare tally.
  */
-export type ProbeExtras = Pick<ProbeOutcome, 'probes_skipped_limit' | 'probes_limit_warning' | 'probes_fallback' | 'probes_skipped_free_tier' | 'gated_failed' | 'gated_skipped_cap' | 'typed_urls_dropped' | 'compare'> & {
+export type ProbeExtras = Pick<ProbeOutcome, 'probes_skipped_limit' | 'probes_limit_warning' | 'probes_fallback' | 'probes_skipped_free_tier' | 'gated_failed' | 'gated_skipped_cap' | 'typed_urls_dropped' | 'failed_by_engine' | 'compare'> & {
   /** The engines asked whose probes stayed out of the packet (gated). */
   gated_engines?: string[]
 }
@@ -358,6 +359,7 @@ export async function runSubject(subject: ContextSubject, shared: Shared, deps: 
     gated_failed: outcome.gated_failed,
     gated_skipped_cap: outcome.gated_skipped_cap,
     typed_urls_dropped: outcome.typed_urls_dropped,
+    failed_by_engine: outcome.failed_by_engine,
     ...(outcome.compare ? { compare: outcome.compare } : {}),
     ...(gated.length ? { gated_engines: gated } : {}),
   }

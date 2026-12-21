@@ -22,7 +22,7 @@ import { GrowthEngineHttp, ProtocolError } from '../clients/growthEngine.js'
 import { errText, log } from '../lib/log.js'
 import { validateReport, type Attempt, type Decision, type Directive, type EngineReport } from '../schema/report.js'
 import { bundleProblems, protocolCopyState, readBundle, servedBundle } from './bundle.js'
-import { buildDirectiveReport, buildResearchReport, buildVerifyReport, CHECKIN_PREFIX, DECISIONS_LOOKBACK_DAYS, KIT_PROPOSAL_PREFIX, pendingKitOf, researchRunId, STALE_DAYS, type Envelope, type ResearchInput, type StateContext, type StoredResearch, type VerifyReportInput } from './reports.js'
+import { buildDirectiveReport, buildResearchReport, buildVerifyReport, CHECKIN_PREFIX, DECISIONS_LOOKBACK_DAYS, KIT_PROPOSAL_PREFIX, pendingKitOf, researchRunId, runFailure, STALE_DAYS, type Envelope, type ResearchInput, type StateContext, type StoredResearch, type VerifyReportInput } from './reports.js'
 import { isVerifyDecisionId, VERIFY_EPOCH, VERIFY_PREFIX, verifyRunId, verifySundaysToRead, type VerifyRunRead } from './verify.js'
 import type { PlanDecision } from '../schema/kit.js'
 import { readRepoState } from './state.js'
@@ -360,7 +360,7 @@ export async function finishResearch(c: Client, ids: ResearchIds, input: Omit<Re
     phase = 'decisions'
     await readDecisions(c, report, now())
     // The report landed; the attempt still says whether the research did.
-    const failedWork = input.planError ? input.planError : report.status === 'degraded' ? 'subject_failed' : null
+    const failedWork = input.planError ? input.planError : runFailure(input, report)
     await terminal(c, attempt, failedWork ? 'failed' : 'succeeded', failedWork ? 'research' : 'done', failedWork, now)
     return { status: failedWork ? 'failed' : 'succeeded', error_code: failedWork, report, replayed }
   } catch (e) {
@@ -401,7 +401,7 @@ export async function finishVerify(c: Client, ids: ResearchIds, input: Omit<Veri
     const { replayed } = await deliver(c, report)
     phase = 'decisions'
     await readDecisions(c, report, now())
-    const failedWork = input.planError ? input.planError : report.status === 'degraded' ? 'subject_failed' : null
+    const failedWork = input.planError ? input.planError : runFailure(input, report)
     await terminal(c, attempt, failedWork ? 'failed' : 'succeeded', failedWork ? 'verify' : 'done', failedWork, now)
     log('protocol_verify', { run_id: ids.runId, events: report.events.length, closed: report.events.some(e => e.proposal_id?.startsWith(VERIFY_PREFIX)) })
     return { status: failedWork ? 'failed' : 'succeeded', error_code: failedWork, report, replayed }

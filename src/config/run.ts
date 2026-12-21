@@ -240,16 +240,21 @@ export const CAPS = {
 
 /**
  * Model ids per provider, changed here only. The OpenAI id is the Responses
- * API name used with the hosted web_search tool. Both it and the Anthropic id
- * with its web search tool answer live: in the research run of 2026-11-08
- * both answered for every subject, and the few probes that failed had timed
- * out (the job logs on GitHub Actions).
+ * API name used with the hosted web_search tool. A provider retires an id on a
+ * date it publishes, and every ask then answers 404: a run where an assistant
+ * was asked and answered nothing fails (silentEngines, src/protocol/measure.ts).
  */
 export const MODELS = {
   // Both Claude lanes ask this model: the API lane by id, the Claude Code
   // lane through --model, so a compare run compares the lane and not the model.
   anthropic: 'claude-sonnet-5',
-  openai: 'gpt-5',
+  // Read 2026-12-21 on OpenAI's own pages: `gpt-5` was shut down on
+  // 2026-12-11, and this model takes web_search on the Responses API at 1 USD
+  // a million input tokens and 5 a million output, under gpt-5's price on
+  // both, so the estimate below still covers a probe. OpenAI names
+  // gpt-6.2-sol as gpt-5's replacement; at twice this price it would need a
+  // higher estimate, and the same cap would then ask fewer questions.
+  openai: 'gpt-6.1-terra',
   perplexity: 'sonar',
   // The xAI Responses API with the web_search tool (src/clients/xai.ts); the
   // flagship slug on docs.grok.com's models page, read 2026-12-15.

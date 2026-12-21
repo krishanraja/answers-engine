@@ -45,7 +45,7 @@ import {
   type ReportStatus,
   type SchemaVersion,
 } from '../schema/report.js'
-import { fortnightStart, nextScheduledRun, SCHEDULE_LATE_MS, upcomingRun, type RunSummary, type SubjectSummary } from './measure.js'
+import { fortnightStart, nextScheduledRun, SCHEDULE_LATE_MS, silentEngines, upcomingRun, type RunSummary, type SubjectSummary } from './measure.js'
 import { checkInId, CHECKIN_PREFIX, GAP_CLASSES, KIT_PROPOSAL_PREFIX, kitPlans, kitProposalId, planIdOfCheckIn, type GapClass, type KitCandidate, type KitPlan, type PlanDecision } from '../schema/kit.js'
 import { emptyStates, engineWon, PANEL_STATES, SAMPLES_PER_CONTESTED, WIN_SAMPLES, type TrackedQuestion } from '../schema/panel.js'
 import { buildEngineState, inWords, type RepoState } from './state.js'
@@ -65,6 +65,8 @@ export { CHECKIN_PREFIX, checkInId, KIT_PROPOSAL_PREFIX, kitProposalId }
 export const SPEND_TARGET = 'AEO_MAX_USD_PER_RUN'
 /** A fortnightly engine reads as stale after 15 days (ENGINE-PROTOCOL.md, Health). */
 export const STALE_DAYS = 15
+/** The hold's reason when an assistant was asked and answered nothing (silentEngines). */
+export const SILENT_REASON = 'assistant_silent'
 /**
  * How far back a research run reads Krish's decisions before it picks a kit:
  * about four research runs. A kit he declined or approved in that time never
@@ -526,7 +528,7 @@ export interface ResearchInput extends Envelope {
 interface Placed { s: SubjectSummary; label: string; counts: boolean; noSummary: boolean }
 
 /** Ventures by name; prospects, aspirations and anything unknown by number only. */
-function place(input: ResearchInput): Placed[] {
+function place(input: Pick<ResearchInput, 'expected' | 'summaries'>): Placed[] {
   const bySlug = new Map<string, { s: SubjectSummary; noSummary: boolean }>()
   for (const sum of input.summaries) for (const s of sum.subjects) bySlug.set(s.slug, { s, noSummary: false })
   // A run started by hand may name its subject by uuid; the job's summary records the
@@ -621,6 +623,18 @@ export function brandProposal(product: string, r: BrandCheckResult, expiresAt: D
   }
 }
 
+/** Why a delivered report fails its attempt: a subject that failed, else an assistant that answered nothing; null when the report is not degraded. */
+export function runFailure(input: { expected: string[]; summaries: RunSummary[] }, report: Pick<EngineReport, 'status'>): string | null {
+  if (report.status !== 'degraded') return null
+  const s = place(input)
+  return s.every(p => p.s.ok) && silentEngines(s.map(p => p.s)).length ? SILENT_REASON : 'subject_failed'
+}
+
+/** The hold for an assistant that was asked and answered nothing. */
+function silentHold(x: { engine: string; failed: number }): Hold {
+  return { reason: SILENT_REASON, detail: `${x.engine} answered none of its ${plural(x.failed, 'ask')}, so this run's reading rests on the other assistants. Its model id or its key is the first thing to check (src/config/run.ts).` }
+}
+
 export function buildResearchReport(input: ResearchInput): EngineReport {
   const placed = place(input)
   const engines = [...new Set(input.summaries.flatMap(s => s.engines))]
@@ -662,6 +676,10 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
     const e = byEngine.get(engine)
     if (e) activity.push(line(`${engine}: searched on ${e.searched} of ${plural(e.probes, 'ask')}${gated.has(engine) ? '; measured beside the packets, not counted toward questions cited first' : ''}.`))
   }
+  // An assistant asked that answered nothing: the reading rests on the others,
+  // so the report is degraded and the run fails once it is delivered.
+  const silent = silentEngines(placed.filter(p => p.s.ok).map(p => p.s))
+  for (const x of silent) holds.push(silentHold(x))
   // The Claude Code lane runs on a subscription with a rolling limit, and
   // Gemini on a free tier this engine keeps a share of: say what each stopped.
   const sum = (k: 'probes_skipped_limit' | 'probes_limit_warning' | 'probes_fallback' | 'probes_skipped_free_tier') => placed.reduce((n, p) => n + (p.s.ok ? p.s[k] ?? 0 : 0), 0)
@@ -718,7 +736,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
     holds.push({ reason: 'answer_request_not_served', detail: text })
   }
   const next = nextScheduledRun(input.observedAt)
-  activity.push(line(`Next scheduled research run: ${utc(next)} (Sundays at 04:00 UTC in odd ISO weeks).`))
+  activity.push(line(`Next scheduled research run: ${utc(next)} (every second Sunday at 04:00 UTC).`))
   // The questions a verify run would re-ask in the off week (src/protocol/verify.ts):
   // the ones a venture shipped a page for or a kit Krish approved is in flight
   // on. The daily report and the plan job read this line back, so it goes early.
@@ -750,6 +768,11 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
     // table's dearest probe: an estimate, rounded up to whole dollars.
     const jobs = input.summaries.length + placed.filter(p => p.noSummary).length
     const share = Math.max(0, ...input.summaries.map(sum => sum.spent_usd + sum.subjects.reduce((n, s) => n + (s.probes_skipped_cap ?? 0), 0) * sum.max_probe_usd))
+    // What the ask rests on: this run's own page, and its asks counted.
+    const answered = placed.reduce((n, p) => n + (p.s.probes ?? 0), 0)
+    const failedAsks = placed.reduce((n, p) => n + (p.s.probes_failed ?? 0), 0)
+    const page = input.runPage && /^https:\/\/\S+$/.test(input.runPage) ? input.runPage.slice(0, 500) : null
+    const spendEvidence = [{ label: `This run under its ${input.totalCapUsd} USD cap: ${plural(answered, 'answer')}, ${failedAsks} failed, ${skipped} not asked because of the cap.`, url: page }]
     const amount = Math.max(Math.ceil(share * Math.max(jobs, 1)), Math.floor(input.totalCapUsd) + 1)
     proposals.push({
       proposal_id: SPEND_PROPOSAL_ID,
@@ -762,7 +785,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
       objective_key: OBJECTIVE_KEY,
       exact_payload: null,
       payload_sha256: spendPayloadSha(amount),
-      evidence: [],
+      evidence: spendEvidence,
       close_condition: { event: 'spend_cap_raised', reference: SPEND_TARGET },
       expires_at: next.toISOString(),
     })
@@ -1008,7 +1031,8 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   // view: a host two subjects share counts once for each, and says so.
   if (site.n) activity.push(line(`The diagnoses used ${plural(site.pages, 'page')} of our own from ${plural(site.hosts, 'host audit')} (each host read once a run; one shared by subjects counts once for each), with ${plural(site.gates, 'failed site gate')} among them, and read ${plural(site.cited, 'page')} cited first, fetch only, never a script run.`))
 
-  const degraded = !!input.planError || placed.some(p => !p.s.ok)
+  const failedRun = !!input.planError || placed.some(p => !p.s.ok)
+  const degraded = failedRun || silent.length > 0
 
   // Krish's instruction (1.20.0). This run is the paid research the daily
   // run's ack asked for, so it moves the instruction on: started when the
@@ -1028,7 +1052,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
     if (input.planError) {
       const head = `The research run on ${day} could not read the subject list, so nothing was researched.`
       acks.push(ack(ctx, input.observedAt, 'blocked', ackLine(`${head} ${tail}`, `${head} ${short}`)))
-    } else if (degraded) {
+    } else if (failedRun) {
       const head = `The research run on ${day} failed for ${placed.length - researched} of ${placed.length} subjects.`
       acks.push(ack(ctx, input.observedAt, 'blocked', ackLine(`${head} ${tail}`, `${head} ${short}`)))
     } else acks.push(ack(ctx, input.observedAt, 'started', `A paid research run finished on ${day} with this instruction open: ${researched} of ${placed.length} subjects researched. It probes Control Center's subject list, never the instruction's words.`))
@@ -1278,7 +1302,7 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
   else activity.push(line(`No full research run has reported in the last ${STALE_DAYS} days.`))
   activity.push(line(pendingToday
     ? `Today's scheduled research run (the ${utc(next)} slot) has not reported yet; GitHub starts scheduled runs hours late.`
-    : `Next scheduled research run: ${utc(next)} (Sundays at 04:00 UTC in odd ISO weeks).`))
+    : `Next scheduled research run: ${utc(next)} (every second Sunday at 04:00 UTC).`))
   if (i.directive) activity.push(line(`Read directive ${i.directive.directive_id} (next action chosen by ${i.directive.chosen_by || 'rule'}). A directive never starts paid research here; only the fortnightly schedule and a run Krish starts by hand do.`))
   else activity.push(line(`Could not read today's directive (${i.directiveError ?? 'unknown'}); no work was started from it.`))
 
@@ -1403,7 +1427,7 @@ export interface VerifyReportInput extends Envelope {
  * proposal. Never a question, an answer or a URL.
  */
 export function buildVerifyReport(input: VerifyReportInput): EngineReport {
-  const placed = place({ ...input, scope: 'all', totalCapUsd: 0 })
+  const placed = place(input)
   const activity: ActivityLine[] = []
   const holds: Hold[] = []
   const events: ReportEvent[] = []
@@ -1449,7 +1473,9 @@ export function buildVerifyReport(input: VerifyReportInput): EngineReport {
   }
   if (events.length > EVENTS_MAX) activity.push(line(`${events.length - EVENTS_MAX} panel events past the report's ${EVENTS_MAX} are counted here only.`))
 
-  const degraded = !!input.planError || failed.length > 0 || !payload
+  const silent = silentEngines(placed.filter(p => p.s.ok).map(p => p.s))
+  for (const x of silent) holds.push(silentHold(x))
+  const degraded = !!input.planError || failed.length > 0 || !payload || silent.length > 0
   const objective = missing(`A verify run does not measure it; the research run of ${utc(nextScheduledRun(input.observedAt))} does.`)
   const state = stateFor(input, objective, [])
   return envelope(input, degraded ? 'degraded' : 'ready', [], activity, [], holds, state, [], events)

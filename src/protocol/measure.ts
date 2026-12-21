@@ -58,6 +58,7 @@ export interface SubjectExtras {
   gated_failed?: number
   gated_skipped_cap?: number
   typed_urls_dropped?: number
+  failed_by_engine?: Record<string, number>
   compare?: CompareCounts
 }
 
@@ -81,6 +82,8 @@ export interface SubjectSummary {
   cited_any?: number
   /** Per engine, counts only, gated engines included. Absent: not measured. */
   engines?: Record<string, EngineCounts>
+  /** Failed first asks per engine, gated engines included; an engine with none is left out. */
+  engine_failures?: Record<string, number>
   /** Claude probes the Claude Code subscription's limit stopped, unrecovered (each is also in probes_failed). */
   probes_skipped_limit?: number
   /** Claude probes answered while the subscription was past a warning threshold and still serving. */
@@ -257,6 +260,7 @@ function extrasOf(x: SubjectExtras | undefined): Partial<SubjectSummary> {
     if (typeof v === 'number' && v > 0) out[k] = v
   }
   n('probes_skipped_limit'); n('probes_limit_warning'); n('probes_fallback'); n('probes_skipped_free_tier'); n('gated_failed'); n('gated_skipped_cap'); n('typed_urls_dropped')
+  if (x.failed_by_engine && Object.keys(x.failed_by_engine).length) out.engine_failures = { ...x.failed_by_engine }
   if (x.gated_engines?.length) out.gated_engines = [...x.gated_engines]
   if (x.compare && x.compare.questions > 0) out.claude_compare = x.compare
   return out
@@ -308,23 +312,48 @@ export function failedSubject(slug: string, kind: SubjectKind | null): SubjectSu
   return { slug, kind, product_slug: null, ok: false, questions: null, probed_questions: null, cited_first: null, probes: null, probes_failed: null, probes_skipped_cap: null }
 }
 
-/** ISO 8601 week number of a date, in UTC. */
-export function isoWeek(d: Date): number {
-  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
-  const day = t.getUTCDay() || 7
-  t.setUTCDate(t.getUTCDate() + 4 - day)
-  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
-  return Math.ceil(((t.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
+/**
+ * The assistants that were asked over these subjects and answered nothing at
+ * all: every ask failed. A run that has one lands its reading and then fails,
+ * because its share rests on the other assistants (found 2026-12-21: OpenAI
+ * retired a model, every ChatGPT ask answered 404, and the run was green). An
+ * assistant never asked (no key, the cap, a free tier used up) is not silent.
+ */
+export function silentEngines(subjects: ReadonlyArray<{ engines?: Record<string, { probes: number }>; engine_failures?: Record<string, number> }>): Array<{ engine: string; failed: number }> {
+  const failed = new Map<string, number>()
+  const answered = new Set<string>()
+  for (const s of subjects) {
+    for (const [e, n] of Object.entries(s.engine_failures ?? {})) failed.set(e, (failed.get(e) ?? 0) + n)
+    for (const [e, c] of Object.entries(s.engines ?? {})) if (c.probes > 0) answered.add(e)
+  }
+  return [...failed].filter(([e, n]) => n > 0 && !answered.has(e)).map(([engine, n]) => ({ engine, failed: n })).sort((a, b) => a.engine.localeCompare(b.engine))
 }
 
 /**
- * The next scheduled research run strictly after `now`: Sunday 04:00 UTC in
- * an odd ISO week, the rule in .github/workflows/aeo-weekly.yml.
+ * A Sunday the research ran. Fortnights are counted from it, in
+ * .github/workflows/aeo-weekly.yml (FORTNIGHT_FROM) and here, so two research
+ * Sundays are always fourteen days apart. The rule before 2026-12-21 asked for
+ * an odd ISO week, and a 53 week year ends and the next begins on odd weeks:
+ * 3 and 10 January 2027 would both have run, past the fortnight's 30 USD.
+ */
+export const FORTNIGHT_FROM = '2026-12-20'
+
+/** Whether a date (UTC) falls in the week, Sunday to Saturday, that opens with a research Sunday. */
+export function inResearchWeek(d: Date): boolean {
+  const day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+  const weeks = Math.floor((day - Date.parse(`${FORTNIGHT_FROM}T00:00:00Z`)) / (7 * 86_400_000))
+  return weeks % 2 === 0
+}
+
+/**
+ * The next scheduled research run strictly after `now`: Sunday 04:00 UTC,
+ * every second week from FORTNIGHT_FROM, the rule in
+ * .github/workflows/aeo-weekly.yml.
  */
 export function nextScheduledRun(now: Date): Date {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 4, 0, 0))
   d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7))
-  while (d.getTime() <= now.getTime() || isoWeek(d) % 2 === 0) d.setUTCDate(d.getUTCDate() + 7)
+  while (d.getTime() <= now.getTime() || !inResearchWeek(d)) d.setUTCDate(d.getUTCDate() + 7)
   return d
 }
 
@@ -344,7 +373,7 @@ export const SCHEDULE_LATE_MS = 12 * 3_600_000
 export function upcomingRun(now: Date, reportedToday: boolean): Date {
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 4, 0, 0))
   const since = now.getTime() - today.getTime()
-  if (!reportedToday && today.getUTCDay() === 0 && isoWeek(today) % 2 === 1 && since >= 0 && since < SCHEDULE_LATE_MS) return today
+  if (!reportedToday && today.getUTCDay() === 0 && inResearchWeek(today) && since >= 0 && since < SCHEDULE_LATE_MS) return today
   return nextScheduledRun(now)
 }
 

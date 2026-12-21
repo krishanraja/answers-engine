@@ -59,7 +59,7 @@ import { seal } from './lib/seal.js'
 import { mondayOf, YMD } from './lib/week.js'
 import { runAll, type RunDeps, type RunOpts, type RunResult } from './pipeline/run.js'
 import { writePacket } from './pipeline/70-ship.js'
-import { buildRunSummary } from './protocol/measure.js'
+import { buildRunSummary, silentEngines } from './protocol/measure.js'
 import { GrowthEngineHttp, ProtocolError } from './clients/growthEngine.js'
 import type { AnswerRequest, Taste } from './schema/report.js'
 import { kitPlans, PLAN_OPEN_DAYS, type KitPlan, type PlanDecision } from './schema/kit.js'
@@ -435,12 +435,25 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   // the context lists meter_billing (src/lib/usage.ts), never as a priced row.
   if (deps.usage.subscriptionCalls) log('usage_subscription', { calls: deps.usage.subscriptionCalls, tokens: deps.usage.subscriptionTokens, posted: deps.usage.billingAccepted })
 
+  // Said here and acted on by the report job, which fails after it delivers:
+  // a failure here would start a second paid attempt with the same dead model.
+  silentIn(outcome)
   if (args.summaryOut) writeSummary(args, deps, outcome)
 
   if (failed && args.commandId !== null && !args.dry) {
     try { await deps.cc.patchCommand({ command_id: args.commandId, state: 'failed', error: failed.slice(0, 600) }) } catch (e) { log('patch_failed', { error: errText(e) }) }
   }
   return failed ? 1 : 0
+}
+
+/** The assistants this run asked that answered nothing (silentEngines), each logged by name. */
+function silentIn(outcome: RunResult | null): Array<{ engine: string; failed: number }> {
+  const silent = silentEngines((outcome?.results ?? []).map(r => ({
+    engines: Object.fromEntries((r.details ?? []).map(d => [d.engine, { probes: 1 }])),
+    engine_failures: r.extras?.failed_by_engine,
+  })))
+  for (const s of silent) log('assistant_silent', s)
+  return silent
 }
 
 /** What verifyMain may be given in place of the clock and the protocol door (tests). */
@@ -526,7 +539,8 @@ export async function verifyMain(args: CliArgs, env: NodeJS.ProcessEnv = process
   }
   if (deps.usage.subscriptionCalls) log('usage_subscription', { calls: deps.usage.subscriptionCalls, tokens: deps.usage.subscriptionTokens, posted: deps.usage.billingAccepted })
   if (args.summaryOut) writeSummary(args, deps, outcome, env, 'verify')
-  return failed ? 1 : 0
+  // The answers that came are stored above; an assistant that gave none is still a failure.
+  return failed || silentIn(outcome).length ? 1 : 0
 }
 
 /**
@@ -636,7 +650,8 @@ export async function closeMain(args: CliArgs, env: NodeJS.ProcessEnv = process.
   }
   if (deps.usage.subscriptionCalls) log('usage_subscription', { calls: deps.usage.subscriptionCalls, tokens: deps.usage.subscriptionTokens, posted: deps.usage.billingAccepted })
   if (args.summaryOut) writeSummary(args, deps, outcome, env, 'verify')
-  return failed ? 1 : 0
+  // The answers that came are stored above; an assistant that gave none is still a failure.
+  return failed || silentIn(outcome).length ? 1 : 0
 }
 
 const invokedDirectly = process.argv[1] && /src[\\/]index\.(ts|js)$/.test(process.argv[1])
