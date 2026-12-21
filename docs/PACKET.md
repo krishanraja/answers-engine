@@ -1,6 +1,6 @@
 # The packet, in plain English
 
-`docs/packet.schema.json` is AeoPacket v1: one week of answer-engine research for one subject, POSTed by this engine to Control Center's `POST /api/aeo/ingest`. This page says what each field is for. The schema is the authority on shape; `src/schema/packet.ts` is the TypeScript mirror and the validator the pipeline runs before anything leaves the machine. Since 2026-11-13 the schema also describes the optional fields Control Center is asked to accept (`docs/briefs/2026-11-13-aeo-specialist.md`, section D); each is sent only when Control Center lists its feature (below, "Gated fields"), so with none listed the packet is exactly the closed v1 shape Control Center holds today.
+`docs/packet.schema.json` is AeoPacket v1: one week of answer-engine research for one subject, POSTed by this engine to Control Center's `POST /api/aeo/ingest`. This page says what each field is for. The schema is the authority on shape; `src/schema/packet.ts` is the TypeScript mirror and the validator the pipeline runs before anything leaves the machine. Since 2026-11-13 the schema also describes the optional fields Control Center is asked to accept (`docs/briefs/2026-11-13-aeo-specialist.md`, section D); each is sent only when Control Center lists its feature (below, "Gated fields"), so with none listed the packet is exactly the closed v1 shape. The content engine, which serves the ingest, holds the same schema with every optional field (compared 2026-12-21).
 
 Three rules hold for every string in the packet, whatever the field: no em dash, no email address, no @handle. The validator refuses the whole packet on the first breach. Control Center's ingest enforces the same and adds a few more (below), which this validator mirrors so a packet that passes here passes there.
 
@@ -18,7 +18,7 @@ Three rules hold for every string in the packet, whatever the field: no em dash,
 | `subject` | `id`, `kind` (venture, prospect, aspiration), `slug`, `product_slug`. A venture names its Growth product slug; the other kinds carry null. Never the name: a prospect's name stays in Control Center. |
 | `week_start` | See Timing. |
 | `generated_at` | ISO timestamp of the packet. |
-| `engines` | The engines whose answers the packet carries: the default three plus grok when a key exists. Unique, at least one. A gated engine (gemini, below) is asked but is not listed here until the context opens it. |
+| `engines` | The engines whose answers the packet carries: the default three plus grok when a key exists (it does since December 2026). Unique, at least one. A gated engine (gemini, below) is asked but is not listed here until the context opens it. |
 | `themes_status` | `ok`: calls were attributed and themes written. `no_calls`: the transcript source answered and there were no calls in the window. `no_attributed_calls`: there were calls, none belonged to this subject at confidence 0.6 or above. `transcripts_unavailable`: no transcript source is connected, or it failed; never reported as a quiet week. `not_applicable`: aspirations, which have no calls, and a verify run's packet, which reads none (README, "The verify lane"). No transcript source is connected, so every venture and prospect packet says `transcripts_unavailable`. |
 | `themes` | Five to ten buyer themes from this subject's calls, each with `calls` (distinct calls behind it) and up to six `evidence` items. Empty unless the status is ok. |
 | `calls` | `considered`: transcripts in the fourteen-day window (seven until 2026-11-12). `attributed`: how many the classifier gave to this subject. |
@@ -56,7 +56,7 @@ An evidence item is `call_ref` (the first eight hex characters of a sha256 of th
 
 ## What a probe's citations and we_cited mean
 
-Since 2026-11-13 (first live in the research run of 22 November 2026), `probes[].citations` is the sources the answer cites **in its text**, in the order it first cites them, each URL once. It is not every page the assistant's search returned. Per engine:
+Since 2026-11-13 (first stored from the research run of 20 December 2026; the runs of 22 November and 6 December asked and stored nothing), `probes[].citations` is the sources the answer cites **in its text**, in the order it first cites them, each URL once. It is not every page the assistant's search returned. Per engine:
 
 | Engine | Where its citations come from |
 |---|---|
@@ -72,7 +72,7 @@ Two readings of "cited first" exist, and they agree only when Control Center rea
 - **The engine's objective**, `queries_cited_first` in the research report, counted here from the uncleaned inline citations, against the subject's domains with Krish's ruled corrections applied and a path-aware match.
 - **The North Star share Krish reads**, computed in Control Center (`READERS['aeo-engine']` in its `api/_northStarRefresh.ts`) from the packets' probes against its own domain lists. It matches the engine's count only if it also matches a domain with a path only under that path, applies `config/own-domains.json` (fractionl.us never ours; krishraja.ai, krishraja.com and themindmaker.ai ours for every prospect and for Mindmake), and reads `citations[0]`. The cleaning difference above it cannot close: the packet's shape is closed, so it never carries the uncleaned first source. `docs/CONTROL-CENTER-BRIEF.md` carries the ask.
 
-Two other readings take the same list, so they move with it from 22 November: `demand_basis.llm_demand` counts answers with two or more citations, now cited ones only, and `gap.competitor_domains` and `competitor_gap` count the hosts an answer cites, no longer every host Claude's search returned. A demand score's trend across that run reads the change of measurement as well as any change in demand.
+Two other readings take the same list, so they move with it from the first run stored under the new measurement, 20 December 2026: `demand_basis.llm_demand` counts answers with two or more citations, now cited ones only, and `gap.competitor_domains` and `competitor_gap` count the hosts an answer cites, no longer every host Claude's search returned. A demand score's trend across that run reads the change of measurement as well as any change in demand.
 
 `we_cited` is true when the answer names one of our domains in its text, or cites a URL on one of them in its inline citations. A page the search returned and the answer did not cite no longer makes it true (that was how Claude's probes read until 2026-11-13), a domain inside another URL's query string no longer counts, and a domain with a path counts only under that path.
 
