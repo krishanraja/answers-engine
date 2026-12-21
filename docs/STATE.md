@@ -11,7 +11,7 @@ Last verified: 2026-12-21 for "Live now" and "Waiting", against GitHub Actions r
 - **Who answered:** Perplexity, Claude on the subscription lane (`code_then_api`) and, for the first time in a scheduled run, Grok. Gemini was asked and is not counted in the share (`AEO_GEMINI_COUNTS` is empty).
 - **The cap stops the paid assistants about half way** through each venture's questions, partly because failed ChatGPT asks are charged at their estimate.
 - **Win kits belong to the ventures.** Control Center says `aeo_kits_delivered`, so this engine proposes no kit. No kit plan is open, so no verify plan has gone live.
-- **The daily close check has asked nothing yet.** From 16 to 19 December it passed with no questions; on 20 December it failed as built, `stale_research`, because the context's prior week was still that of 2 November when it ran in the research week itself. The first check that can read the 20 December research runs in the week of 21 December; no such run is recorded here.
+- **The daily close check asked its first question on 21 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)): one close question, asked of Claude, Perplexity and ChatGPT, with the packet accepted. ChatGPT failed with the same 404. Before that, from 16 to 19 December it passed with no questions; on 20 December it failed as built, `stale_research`, because the context's prior week was still that of 2 November when it ran in the research week itself.
 - **The daily directive** ran every day read here (10 to 21 December), each a success. The protocol copy is 1.38.0 and Control Center serves 1.60.0 (`protocol_copy: behind`); any 1.x directive is accepted.
 - **The Exa check** has been skipped every day, because `AEO_EXA_CHECK` is not `on`. Control Center now offers `search` to this engine (`AEO_RESEARCH_CAPS`, at most 20 a day). The Brave index check ran on 20 December, and every request was answered.
 
@@ -100,7 +100,7 @@ GET-GOING Steps 1 and 9, and the part of the North Star that says "the week each
 Ruling (Krish, 2026-12-15): Markdown copies and llms.txt carrying the same words as the live page, AI crawler visit counts, daily checks on close buyer questions inside the fortnight's 30 USD, off-site citation routes prepared up to the send, and Grok. Built and tested offline with synthetic fixtures only (`tests/markdown-mirror.test.ts`, `tests/close.test.ts`, `tests/off-site-routes.test.ts`, `tests/crawlers.test.ts`, `tests/clients.test.ts`); none has run live.
 
 - The research run's hard ceiling is 23 USD (`RESEARCH_HARD_MAX_USD`), the fortnight's 30 less fourteen daily close checks at 0.50; a variable set to 30 is clamped to 23.
-- The daily close check runs every day unless the repository variable `AEO_CLOSE_CHECK` is `off` (Ruling, Krish, 2026-12-15: switched on, on by default); it has run daily since 16 December and has not yet had a question to ask ("Live now").
+- The daily close check runs every day unless the repository variable `AEO_CLOSE_CHECK` is `off` (Ruling, Krish, 2026-12-15: switched on, on by default); it has run daily since 16 December and first had a question to ask on 21 December ("Live now").
 - `off_site_routes` reaches a packet only when the context lists it, and the content engine's code now does (read 2026-12-21); `ai_crawlers` was served for five of the eight ventures on 20 December.
 - Grok on the Responses API (`grok-4.7`) answered live on 20 December, with no failed ask.
 
