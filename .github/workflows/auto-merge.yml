@@ -1,10 +1,21 @@
 name: Auto-merge
 
-# Our own pull requests merge themselves as soon as this repository's own
-# checks ("CI") are green (Ruling, Krish, 2026-11-14, decision 1.11:
+# Our own pull requests merge themselves as soon as every check on their head
+# commit is green ("CI" and "Repository operating context" here) (Ruling, Krish, 2026-11-14, decision 1.11:
 # own-pull-requests-only auto-merge in the six engines, the form of
 # control-center's auto-merge.yml). Red checks never merge: the branch is
-# fixed and the next green run merges it. A draft pull request is left alone.
+# fixed and the next green run merges it. A draft pull request, or one labelled
+# `keep`, is left alone.
+#
+# Until 22 December 2026 only the run named CI was counted, so #97 merged while
+# its closeout check was red. Now no check on the head commit may be failed or
+# still running (AGENTS.md, "Authority"; Rulings, Krish, 2026-11-18, 2026-11-24
+# and 2026-12-07): each check that ends starts this workflow, and the last green
+# one merges. .github/scripts/auto-merge-checks.jq holds that rule. It reads
+# workflow runs, which is every check this repository has; a check from an
+# outside app would need adding to it. The push copy of CI may be the last to
+# end, so its end starts this too; the rules below still merge only our own
+# ready pull request, at exactly that commit, with its own checks run.
 #
 # Only our own pull requests merge themselves: the check run must come from
 # this repository, and the pull request must have its branch here (never a
@@ -20,7 +31,7 @@ name: Auto-merge
 # notes into NOW.md.
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["CI", "Repository operating context"]
     types: [completed]
 
 permissions:
@@ -36,7 +47,7 @@ jobs:
   merge:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push') &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
@@ -52,16 +63,16 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           OWNER: ${{ github.repository_owner }}
-          CHECKS: CI
+          REQUIRED: '["CI", "Repository operating context"]'
         run: |
           prs=$(gh pr list -R "$REPO" --head "$BRANCH" --state open \
-            --json number,headRefOid,isDraft,isCrossRepository,author,headRepositoryOwner)
+            --json number,headRefOid,isDraft,isCrossRepository,author,headRepositoryOwner,labels)
           pr=$(printf '%s' "$prs" | jq -r --arg sha "$SHA" --arg owner "$OWNER" -f .github/scripts/auto-merge-pick.jq)
           if [ -z "$pr" ]; then echo "No open, ready pull request of ours at $SHA on $BRANCH; nothing to merge."; exit 0; fi
-          waiting=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" \
-            --jq "[.workflow_runs[] | select(.name == \"$CHECKS\") | select(.status != \"completed\" or .conclusion != \"success\")] | length")
-          if [ "$waiting" != "0" ]; then echo "$waiting other $CHECKS run(s) on $SHA are not green yet; the last green one merges."; exit 0; fi
-          gh pr merge "$pr" -R "$REPO" --squash --delete-branch
+          runs=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100")
+          held=$(printf '%s' "$runs" | jq -r --argjson required "$REQUIRED" -f .github/scripts/auto-merge-checks.jq)
+          if [ -n "$held" ]; then printf 'Not merging #%s at %s: a check failed, is still running or has not started.\n%s\n' "$pr" "$SHA" "$held"; exit 0; fi
+          gh pr merge "$pr" -R "$REPO" --squash --delete-branch --match-head-commit "$SHA"
           echo "Merged #$pr ($SHA) on green checks."
           # The merge's push starts no workflow, so start the closeout fold by hand.
           gh workflow run closeout-fold.yml -R "$REPO" --ref main || echo "::warning::the closeout fold was not started."
