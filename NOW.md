@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-21
+as_of: 2026-12-22
 head: 7df5051
 lifecycle: building
 production_url: none
@@ -22,18 +22,17 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-21)
+## Where it is right now (as of 2026-12-22)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
-- ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January. This replaces the lines below that say ChatGPT is on the retired model, the protocol copy is 1.38.0 and the fortnight has a hole at new year. (2026-12-21)
+- ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January. (2026-12-21)
 - **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`. It is the first research stored since 8 November; the runs of 22 November and 6 December asked their questions and stored nothing. The 1.5% above comes from this run.
-- **ChatGPT is not in that reading.** Every ChatGPT ask came back 404, because OpenAI has retired `gpt-5` (`MODELS.openai`, `src/config/run.ts`), and the run still passed green. The failed asks also used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. Fixing it is the Next line below.
+- **ChatGPT is not in that reading.** Every ChatGPT ask that Sunday came back 404, because OpenAI had retired the model asked for then, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the first line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
 - **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini is asked and left out of the share until Krish rules it in.
-- **Daily close check: working since 21 December.** It asked its first question that day ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)), stored the result and stayed inside its cap. Perplexity and Claude answered; ChatGPT came back 404 here too, so every day until the Next line below is done costs a ChatGPT reading.
+- **Daily close check: working since 21 December.** It asked its first question that day ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)), stored the result and stayed inside its cap. Perplexity and Claude answered; ChatGPT came back 404 here too, before the model was replaced that night, so the next daily check is the first to ask the new one.
 - **Win kits belong to the ventures' own growth engines** (`aeo_kits_delivered` is on), so this engine proposes none. Verify runs are built and have never gone live: they need a shipped question or an approved plan, then Krish's yes to the spend. Held: Legibility and Full Time get no kit until Krish releases them (`config/subjects.json`).
-- **The daily directive** has succeeded every day read, 10 to 21 December. The protocol copy here is 1.38.0 and Control Center serves 1.60.0. Any 1.x still works; a session clears the gap by copying the bundle again byte for byte (`tests/bundle.test.ts`).
-- **The fortnight has a hole at new year.** 3 and 10 January 2027 are both odd ISO weeks, so research would run on two Sundays in a row and pass Krish's ceiling of 30 USD a fortnight. Any session can fix it before 10 January (`docs/GET-GOING.md`, Step 13).
+- **The daily directive** has succeeded every day read, 10 to 21 December. The protocol copy is Control Center's 1.61.0 bundle (copied 22 December). Any 1.x still works; each run says when Control Center serves a newer one (`protocol_copy`), and a session clears that by copying the bundle again byte for byte (`tests/bundle.test.ts`).
 - **The Exa check is shut by one switch.** Control Center now offers the search, but every scheduled run to 21 December was skipped because the variable `AEO_EXA_CHECK` is not `on`, although Krish's yes to it is recorded on 8 December. It opens when Krish, or a session with access to this repository's Actions variables, sets it to `on`.
 
 ## What changed recently
@@ -63,11 +62,11 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 6. `docs/NEVER-PUBLISH.md`: what a writer may not take from this repo.
 7. `docs/NORTH_STAR.md`: the aim Krish set; only he changes it.
 8. `docs/GET-GOING.md`: the build checklist that "Get going" works through, one unticked step at a time.
-9. `docs/CONTROL-CENTER-BRIEF.md` and `docs/control-center/ENGINE-PROTOCOL.md`: the growth engine protocol this engine reports through, as Control Center briefed it (with how this repository answers 1.20.0) and a copy of its spec. The spec lives in [Control Center](https://github.com/krishanraja/control-center/blob/main/docs/app/growth/ENGINE-PROTOCOL.md); the copy is behind it (1.38.0 against 1.60.0).
+9. `docs/CONTROL-CENTER-BRIEF.md` and `docs/control-center/ENGINE-PROTOCOL.md`: the growth engine protocol this engine reports through, as Control Center briefed it (with how this repository answers 1.20.0) and a copy of its spec. The spec lives in [Control Center](https://github.com/krishanraja/control-center/blob/main/docs/app/growth/ENGINE-PROTOCOL.md); the copy is 1.61.0, taken on 22 December 2026.
 
 ## Do not trust
 
-- `docs/control-center/`: Control Center's protocol bundle (`docs/app/growth/protocol-bundle/`), copied byte for byte: ENGINE-PROTOCOL.md, both schemas, the worked example and `bundle.json` (version 1.38.0, each file's sha256, one `bundle_sha256`). Never edited here: a new version is a fresh copy, which `tests/bundle.test.ts` checks, and each run reports `protocol_copy` against the bundle capabilities serve (`src/protocol/bundle.ts`).
+- `docs/control-center/`: Control Center's protocol bundle (`docs/app/growth/protocol-bundle/`), copied byte for byte: ENGINE-PROTOCOL.md, both schemas, the worked example and `bundle.json` (version 1.61.0, each file's sha256, one `bundle_sha256`). Never edited here: a new version is a fresh copy, which `tests/bundle.test.ts` checks, and each run reports `protocol_copy` against the bundle capabilities serve (`src/protocol/bundle.ts`).
 - `docs/NORTH_STAR.md`: its stamp (2026-11-12) is older than the latest code changes. The text is Krish's and stands; only he changes the file, stamp included.
 - `AGENTS.md`, the Krish canon block: belongs to the harness; its start marker names its release.
 - The name `AEO-Engine`: the repository became `answers-engine` on 2026-11-24. The old name stays in `docs/NORTH_STAR.md`, `docs/HARNESS_CONTEXT.md`, the schema's `$id`, code and dated records, and redirects.
