@@ -2,7 +2,7 @@
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
 as_of: 2026-12-22
-head: 7df5051
+head: 5255168
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
