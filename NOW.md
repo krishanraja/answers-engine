@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-22
-head: 5255168
+as_of: 2026-12-23
+head: 332d995
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
@@ -22,7 +22,7 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-22)
+## Where it is right now (as of 2026-12-23)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
