@@ -22,3 +22,6 @@ jobs:
       # tests/fixtures, and the CLI test runs the whole pipeline against them.
       - run: npm test
       - run: npm run check:config
+      # docs/QUALITY_MANUAL.md: every path it names exists and every check runs when it says.
+      - run: node scripts/check-quality-manual.mjs --self-test
+      - run: node scripts/check-quality-manual.mjs
