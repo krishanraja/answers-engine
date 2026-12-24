@@ -29,7 +29,7 @@ import { attachFeatures } from './68-features.js'
 import { brandNamesOf } from '../lib/names.js'
 import type { ProbeDetail } from '../lib/probeDetail.js'
 import { auditHosts, EMPTY_AUDIT, failedGates, siteAudit, type HostAuditResult, type SiteAudit } from './15-site.js'
-import { firstCitedEntries, matchPages, mentionFetchesPerHost, readFirstCited, thirdPartyPerHost, type CitedEntry, type PageMatch } from './45-pages.js'
+import { firstCitedEntries, livePages, matchPages, mentionFetchesPerHost, readFirstCited, thirdPartyPerHost, type CitedEntry, type PageMatch } from './45-pages.js'
 import { scoreQueries, rowPriority } from './50-score.js'
 import { diagnoseAll, type Diagnosis } from './52-diagnose.js'
 import { buildKits, gapCounts, kitCandidate, withEvidence, type Kit } from './62-kits.js'
@@ -176,8 +176,9 @@ async function diagnoseSubject(
   const details = packetOnly(outcome.detailsByQuery, set)
   const evidence = packetOnly(outcome.evidenceByQuery, set)
   const audit = await auditing
-  // We have a site and no page of it was read: a missing page is unknown, never "write one".
-  const siteUnread = auditHosts(domains).length > 0 && audit.pages.length === 0
+  // We have a site and no page of it was read (none reached, or each refused or
+  // failed): a missing page is unknown, never "write one".
+  const siteUnread = auditHosts(domains).length > 0 && livePages(audit.pages).length === 0
   if (siteUnread) log('site_unread', { subject: subject.slug, hosts: audit.hosts.length })
   const matches = await withFallback('page_match', () => matchPages(proposed, audit.pages), () => new Map<string, PageMatch>(), { subject: subject.slug })
   const entries = await withFallback('first_cited', () => firstCitedEntries(evidence, domains), () => new Map<string, CitedEntry[]>(), { subject: subject.slug })

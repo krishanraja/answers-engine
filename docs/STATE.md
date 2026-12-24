@@ -106,7 +106,7 @@ Ruling (Krish, 2026-12-15): Markdown copies and llms.txt carrying the same words
 
 ## Changed on 2026-12-24, tested offline, first live on 3 January 2027
 
-- **An unread site is unknown.** When a run reads no page of a venture's or prospect's site (the site job failed, or robots.txt closed every host), a question no assistant named us on is `unknown`. Until now it read `no_page`, and the recommendation and the kit said to write a page nobody had looked for. The log line is `site_unread` (`src/pipeline/52-diagnose.ts`, `src/pipeline/run.ts`; `tests/answers.test.ts`, `tests/diagnosis.test.ts`).
+- **An unread site is unknown.** When a run reads no page of a venture's or prospect's site (the site job failed, robots.txt closed every host, or every page answered with an error), a question no assistant named us on is `unknown`. Until now it read `no_page`, and the recommendation and the kit said to write a page nobody had looked for. The log line is `site_unread` (`src/pipeline/52-diagnose.ts`, `src/pipeline/run.ts`; `tests/answers.test.ts`, `tests/diagnosis.test.ts`).
 - **A proposed question may not name us.** The model was always told not to; now the code drops one that names the venture's product (or Mindmake, for a prospect), and logs `propose_named_us` with a count. A venture's own request, a question carried from last week and one an input already held stay. Products whose names are common words have no name to match (`config/subjects.json`), so theirs are not caught (`src/pipeline/30-propose.ts`, `tests/30-propose.test.ts`).
 
 ## Built, not proven

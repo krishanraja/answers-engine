@@ -165,8 +165,8 @@ test('a requested question of one meaningful word is still asked', async () => {
   assert.equal(proposed[0].requested, true)
 })
 
-/** The site job's record of a venture's site: its home page, read. */
-const homeAudit = (): HostAuditResult => ({ host: 'heartside.example', gates: [], requests: 1, errors: 0, pages: [{ url: 'https://heartside.example/', status: 200, title: 'Home', h1: 'Home', h1_count: 1, h2_count: 0, words: 300, has_answer_first: true, noindex: false, canonical_self: true, date_published: null, date_modified: null, client_rendered: false }] })
+/** The site job's record of a venture's site: its home page, and what it answered. */
+const homeAudit = (status = 200): HostAuditResult => ({ host: 'heartside.example', gates: [], requests: 1, errors: 0, pages: [{ url: 'https://heartside.example/', status, title: 'Home', h1: 'Home', h1_count: 1, h2_count: 0, words: 300, has_answer_first: true, noindex: false, canonical_self: true, date_published: null, date_modified: null, client_rendered: false }] })
 
 /**
  * The whole subject run, as the CLI composes it (runAll: propose, the probe
@@ -175,7 +175,7 @@ const homeAudit = (): HostAuditResult => ({ host: 'heartside.example', gates: []
  * high prior demand. Only the shared spend share, and whether the run's site
  * audit read the venture's site, differ between the cases.
  */
-async function runRequested(capUsd: number, siteRead = true) {
+async function runRequested(capUsd: number, site: 'read' | 'not reached' | 'refused' = 'read') {
   const asked = Array.from({ length: 25 }, (_, i) => `Which personalised present suits owner kind${i}?`)
   const own = Array.from({ length: 30 }, (_, i) => `How do I choose a dog gift for occasion${i}?`)
   const venture = {
@@ -195,7 +195,7 @@ async function runRequested(capUsd: number, siteRead = true) {
   const model = new StubModel(req => req.stage === 'propose' ? JSON.stringify({ queries: own.map(query => ({ query, source: 'gap', touchpoint_id: null })) }) : 'THROW')
   const engines = (['perplexity', 'chatgpt', 'claude'] as const).map(e => new StubEngine(e, () => ({ text: 'An answer.', citations: ['https://x.example/a'], searched: true })))
   const ledger = new Ledger(capUsd)
-  const deps: RunDeps = { cc, transcripts: null, engines, model, ledger, usage: new UsageMeter(), mintId: uuidFromKey, now: new Date('2026-11-22T10:00:00Z'), requests: [request({ questions: asked })], sharedAudit: siteRead ? new Map([['heartside.example', homeAudit()]]) : new Map() }
+  const deps: RunDeps = { cc, transcripts: null, engines, model, ledger, usage: new UsageMeter(), mintId: uuidFromKey, now: new Date('2026-11-22T10:00:00Z'), requests: [request({ questions: asked })], sharedAudit: site === 'not reached' ? new Map() : new Map([['heartside.example', homeAudit(site === 'read' ? 200 : 403)]]) }
   const { result } = await captureStderr(() => runAll(deps, { subject: 'all', weekStart: '2026-11-16', dry: false, outPath: null, commandId: null }))
   return { asked, engines, ledger, result, packet: ingested[0] }
 }
@@ -241,11 +241,13 @@ test('runAll: a share too small for the request leaves it unserved, says so by c
 })
 
 test('runAll: with our site unread, a question nobody cites us on is unknown, and no kit or recommendation says to write a page', async () => {
-  const unread = (await runRequested(25, false)).result.results[0]
-  assert.equal(unread.diagnosis?.gap_classes.no_page, 0)
-  assert.ok((unread.diagnosis?.gap_classes.unknown ?? 0) > 0)
-  assert.equal(unread.diagnosis?.kit_candidate ?? null, null)
-  assert.deepEqual(unread.packet.recommendations, [])
+  for (const site of ['not reached', 'refused'] as const) {
+    const unread = (await runRequested(25, site)).result.results[0]
+    assert.equal(unread.diagnosis?.gap_classes.no_page, 0, site)
+    assert.ok((unread.diagnosis?.gap_classes.unknown ?? 0) > 0, site)
+    assert.equal(unread.diagnosis?.kit_candidate ?? null, null, site)
+    assert.deepEqual(unread.packet.recommendations, [], site)
+  }
   const read = (await runRequested(25)).result.results[0]
   assert.ok((read.diagnosis?.gap_classes.no_page ?? 0) > 0, 'the same run with the site read says no page')
   assert.ok(read.packet.recommendations.length > 0)

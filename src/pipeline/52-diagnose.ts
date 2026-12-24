@@ -57,8 +57,9 @@ export interface Diagnosis {
 
 /**
  * `siteUnread`: we have a site and this run read no page of it (the site job
- * failed, or robots.txt closed or hid every host). Saying "no page of ours
- * answers it" would then be a guess, and its fix, a new page, may repeat one we have.
+ * failed, robots.txt closed or hid every host, or every page answered with an
+ * error). Saying "no page of ours answers it" would then be a guess, and its
+ * fix, a new page, may repeat one we have.
  */
 export function gapClassOf(details: readonly ProbeDetail[], ourBestUrl: string | null, siteUnread = false): GapClass {
   if (!details.length) return 'unknown'
