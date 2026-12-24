@@ -100,6 +100,16 @@ export function brandNamesFor(subject: { product_slug?: string | null; brand_nam
   return subject.product_slug ? [...(cfg.brandNames?.[subject.product_slug] ?? [])] : []
 }
 
+/**
+ * The names that would be ours in a question: a venture's own distinctive
+ * names, Mindmake's for a prospect (its "ours" is Mindmake), none for an
+ * aspiration, which never counts in the share.
+ */
+export function ourNamesFor(subject: { kind: string; product_slug?: string | null; brand_names?: unknown }, cfg: SubjectsConfig): string[] {
+  if (subject.kind === 'venture') return brandNamesFor(subject, cfg)
+  return subject.kind === 'prospect' ? [...(cfg.brandNames?.mindmake ?? [])] : []
+}
+
 export function subjectsConfigPath(): string {
   const candidates = ['../../config/subjects.json', '../../../config/subjects.json'].map(rel => fileURLToPath(new URL(rel, import.meta.url)))
   return candidates.find(p => existsSync(p)) ?? candidates[0]

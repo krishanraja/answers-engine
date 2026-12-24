@@ -216,7 +216,7 @@ const FIX_SENTENCE: Record<Diagnosis['gap_class'], string> = {
   retrieved_not_cited: 'An engine\'s search returns our page and the answer cites others: make the page worth citing, answer first.',
   not_retrieved: 'We have a page for this that no engine\'s search returns: make it findable.',
   no_page: 'No page of ours answers this question: write one, in the buyer\'s words.',
-  unknown: 'No engine answered this question this run.',
+  unknown: 'No engine answered this question this run, or our site could not be read.',
 }
 
 function fallbackRecommendation(q: PacketQuery, n: number, neverSay: readonly string[], d?: Diagnosis): Recommendation {
