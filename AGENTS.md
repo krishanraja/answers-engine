@@ -39,6 +39,8 @@ Read `NOW.md` first.
 
 Rules: `docs/PACKET.md`, `docs/STATE.md`.
 
+Before you change what a part produces, read its entry in `docs/QUALITY_MANUAL.md`: the bar, the check and the last result.
+
 <!-- krish-canon:start release=v2026.12.12.2 sha=f6e828e05fd2 rendered=2026-12-15 -->
 ## Krish canon
 

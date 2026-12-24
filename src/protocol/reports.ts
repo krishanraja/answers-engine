@@ -263,7 +263,7 @@ const KIT_WHY: Record<KitCandidate['gap_class'], string> = {
   retrieved_not_cited: 'An assistant\'s search returns a page of ours for this question, and its answer cites others.',
   not_retrieved: 'We have a page for this question that no assistant\'s search returned.',
   no_page: 'No page of ours answers this question, and the assistants cite others.',
-  unknown: 'No assistant answered this question.',
+  unknown: 'No assistant answered this question, or our site could not be read.',
 }
 
 /**
@@ -319,7 +319,7 @@ const GAP_WORDS: Record<GapClass, string> = {
   retrieved_not_cited: 'retrieved, not cited',
   not_retrieved: 'our page is not retrieved',
   no_page: 'no page of ours answers it',
-  unknown: 'no engine answered',
+  unknown: 'not known: no engine answered, or our site could not be read',
 }
 
 const isGap = (v: string): v is GapClass => (GAP_CLASSES as readonly string[]).includes(v)
@@ -996,7 +996,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   // Last, so the 40-line cap can only ever cut this detail.
   const classLine = (g: Record<string, number>) => {
     const parts = [`${g.won} won`, `${g.cited_not_first} cited not first`, `${g.retrieved_not_cited} retrieved not cited`, `${g.not_retrieved} with a page not retrieved`, `${g.no_page} with no page`]
-    if (g.unknown) parts.push(`${g.unknown} not answered`)
+    if (g.unknown) parts.push(`${g.unknown} not known`)
     return parts.join(', ')
   }
   // Each venture's gap classes, then its cited pages, AI referrals and brand

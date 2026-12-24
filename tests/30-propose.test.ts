@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OfflineModel } from '../src/clients/offline.js'
+import { ourNamesFor, subjectsConfig } from '../src/config/subjects.js'
 import { uuidFromKey } from '../src/index.js'
 import { Ledger } from '../src/lib/cost.js'
 import { gapFor } from '../src/pipeline/20-gap.js'
@@ -56,4 +57,21 @@ test('bad sources become seed, short queries are dropped, the list is capped at 
   assert.equal(out[0].source, 'seed')
   assert.equal(out[1].touchpoint_id, 'a1000000-0000-4000-8000-000000000002')
   assert.equal(out[2].touchpoint_id, null)
+})
+
+test('a question the model wrote that names us is dropped; one a venture asked for, or an input already carried, is kept', async () => {
+  const written = ['Is Heartside a good gift shop?', 'Which present suits a dog lover?', 'heartsides of beef: which cut is best?', 'How does Heartside compare with other shops?']
+  const venture = { ...ctrl, prior: { week_start: '2026-11-02', watch_list: [], recommendations: [], queries: [{ query_id: 'c0000000-0000-4000-8000-000000000001', query: 'How does Heartside compare with other shops?', demand_score: 10, status: 'watch' as const, trend: 'flat' as const }] } }
+  const model = new StubModel(JSON.stringify({ queries: written.map(query => ({ query, source: 'seed', touchpoint_id: null })) }))
+  const out = await proposeQueries(model, new Ledger(10), venture, ctx, [], gap, uuidFromKey, ['What is Heartside?'], ['Heartside'])
+  const asked = out.map(q => q.query)
+  assert.ok(!asked.includes(written[0]))
+  assert.deepEqual(asked.slice(0, 4), ['What is Heartside?', ...written.slice(1)])
+})
+
+test('whose names count as ours: a venture its own, a prospect Mindmake, an aspiration none', () => {
+  const cfg = subjectsConfig()
+  assert.deepEqual(ourNamesFor({ kind: 'venture', product_slug: 'heartside' }, cfg), ['Heartside'])
+  assert.deepEqual(ourNamesFor({ kind: 'prospect', product_slug: null }, cfg), ['Mindmake'])
+  assert.deepEqual(ourNamesFor({ kind: 'aspiration', product_slug: null }, cfg), [])
 })

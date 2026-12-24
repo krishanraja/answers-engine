@@ -58,6 +58,8 @@ test('diagnose: each gap class, in order', () => {
     ['no page', [detail(1, 'chatgpt'), detail(1, 'claude')], null, 'no_page'],
   ]
   for (const [why, ds, best, want] of rows) assert.equal(gapClassOf(ds, best), want, why)
+  // Our site was not read this run: only what the answers themselves show is known.
+  for (const [why, ds, best, want] of rows) assert.equal(gapClassOf(ds, best, true), want === 'no_page' ? 'unknown' : want, `${why}, site unread`)
 })
 
 test('diagnose: the first cited page is the first engine\'s, and general platforms owning the firsts mark it', () => {

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { CAPS } from '../config/run.js'
 import type { ControlCenterClient, EngineClient, TranscriptSource, ModelClient } from '../clients/types.js'
 import { CachedSite, type SiteFetcher } from '../clients/site.js'
-import { brandNamesFor, subjectsConfig, isHeld } from '../config/subjects.js'
+import { brandNamesFor, ourNamesFor, subjectsConfig, isHeld } from '../config/subjects.js'
 import type { Ledger } from '../lib/cost.js'
 import { errText, log } from '../lib/log.js'
 import type { UsageMeter } from '../lib/usage.js'
@@ -28,8 +28,8 @@ import { panelFor, panelQuestions, sampleSet, selectPanel, shippedOf, type Panel
 import { attachFeatures } from './68-features.js'
 import { brandNamesOf } from '../lib/names.js'
 import type { ProbeDetail } from '../lib/probeDetail.js'
-import { EMPTY_AUDIT, failedGates, siteAudit, type HostAuditResult, type SiteAudit } from './15-site.js'
-import { firstCitedEntries, matchPages, mentionFetchesPerHost, readFirstCited, thirdPartyPerHost, type CitedEntry, type PageMatch } from './45-pages.js'
+import { auditHosts, EMPTY_AUDIT, failedGates, siteAudit, type HostAuditResult, type SiteAudit } from './15-site.js'
+import { firstCitedEntries, livePages, matchPages, mentionFetchesPerHost, readFirstCited, thirdPartyPerHost, type CitedEntry, type PageMatch } from './45-pages.js'
 import { scoreQueries, rowPriority } from './50-score.js'
 import { diagnoseAll, type Diagnosis } from './52-diagnose.js'
 import { buildKits, gapCounts, kitCandidate, withEvidence, type Kit } from './62-kits.js'
@@ -171,15 +171,19 @@ async function diagnoseSubject(
   outcome: ProbeOutcome,
   engines: readonly Engine[],
   auditing: Promise<SiteAudit>,
-): Promise<{ audit: SiteAudit; diagnoses: Map<string, Diagnosis>; matches: Map<string, PageMatch>; details: Map<string, ProbeDetail[]>; evidence: Map<string, ProbeEvidence[]>; entries: Map<string, CitedEntry[]> }> {
+): Promise<{ audit: SiteAudit; siteUnread: boolean; diagnoses: Map<string, Diagnosis>; matches: Map<string, PageMatch>; details: Map<string, ProbeDetail[]>; evidence: Map<string, ProbeEvidence[]>; entries: Map<string, CitedEntry[]> }> {
   const set = new Set<string>(engines)
   const details = packetOnly(outcome.detailsByQuery, set)
   const evidence = packetOnly(outcome.evidenceByQuery, set)
   const audit = await auditing
+  // We have a site and no page of it was read (none reached, or each refused or
+  // failed): a missing page is unknown, never "write one".
+  const siteUnread = auditHosts(domains).length > 0 && livePages(audit.pages).length === 0
+  if (siteUnread) log('site_unread', { subject: subject.slug, hosts: audit.hosts.length })
   const matches = await withFallback('page_match', () => matchPages(proposed, audit.pages), () => new Map<string, PageMatch>(), { subject: subject.slug })
   const entries = await withFallback('first_cited', () => firstCitedEntries(evidence, domains), () => new Map<string, CitedEntry[]>(), { subject: subject.slug })
-  const diagnoses = await withFallback('diagnose', () => diagnoseAll(proposed, details, matches, entries, evidence, domains), () => new Map<string, Diagnosis>(), { subject: subject.slug })
-  return { audit, diagnoses, matches, details, evidence, entries }
+  const diagnoses = await withFallback('diagnose', () => diagnoseAll(proposed, details, matches, entries, evidence, domains, siteUnread), () => new Map<string, Diagnosis>(), { subject: subject.slug })
+  return { audit, siteUnread, diagnoses, matches, details, evidence, entries }
 }
 
 /** The venture requests a subject answers: a venture subject, its own product's requests only. Pure. */
@@ -233,7 +237,8 @@ export async function runSubject(subject: ContextSubject, shared: Shared, deps: 
   const asks = requestsFor(subject, deps.requests)
   const requested = asks.flatMap(r => r.questions)
   if (requested.length) log('answer_requests', { subject: subject.slug, questions: requested.length })
-  const proposedOwn = await proposeQueries(deps.model, deps.ledger, subject, ctx, themes.themes, gap, deps.mintId, requested)
+  const ourNames = await withFallback('our_names', () => ourNamesFor(subject, subjectsConfig()), [] as string[], { subject: subject.slug })
+  const proposedOwn = await proposeQueries(deps.model, deps.ledger, subject, ctx, themes.themes, gap, deps.mintId, requested, ourNames)
   // Stage 55, the panel, for a subject that counts (a venture or a prospect):
   // the questions a venture shipped a page for, the kits in flight and last
   // run's wins are asked even when the proposal left them out, and the
@@ -296,7 +301,7 @@ export async function runSubject(subject: ContextSubject, shared: Shared, deps: 
     if (read) {
       citedRead = read.read
       diag.entries = read.byQuery
-      diagnoses = await withFallback('diagnose', () => diagnoseAll(proposed, diag.details, diag.matches, read.byQuery, diag.evidence, domains), diagnoses, { subject: subject.slug })
+      diagnoses = await withFallback('diagnose', () => diagnoseAll(proposed, diag.details, diag.matches, read.byQuery, diag.evidence, domains, diag.siteUnread), diagnoses, { subject: subject.slug })
     }
   }
   // Stage 48: a venture's cited-pages sheet (held ventures included:

@@ -10,6 +10,7 @@ import { asArray, asRecord, asString } from '../clients/http.js'
 import type { ModelClient } from '../clients/types.js'
 import type { Ledger } from '../lib/cost.js'
 import { errText, log } from '../lib/log.js'
+import { nameMentioned } from '../lib/names.js'
 import { CLEAN, normaliseQuery, questionsFrom, robustJson, scrubPII, toQuestion } from '../lib/text.js'
 import type { AeoContext, ContextSubject, PriorQuery } from '../schema/context.js'
 import { QUERY_SOURCES, UUID_RE, type QuerySource, type Theme } from '../schema/packet.js'
@@ -100,6 +101,12 @@ export async function proposeQueries(
    * seeds, so the model and the caps never drop one.
    */
   requested: readonly string[] = [],
+  /**
+   * Our distinctive names. A question that names us is one we are almost sure
+   * to be cited for, so a model-written one is dropped (PROPOSE_SYSTEM has
+   * always asked for none) unless an input or last week already carried it.
+   */
+  ownNames: readonly string[] = [],
 ): Promise<ProposedQuery[]> {
   const touchpointIds = new Set((subject.touchpoints ?? []).map(t => t.id))
   const touchpointByNorm = new Map<string, string>()
@@ -107,6 +114,8 @@ export async function proposeQueries(
   const priorByNorm = new Map<string, PriorQuery>()
   for (const q of subject.prior?.queries ?? []) if (UUID_RE.test(q.query_id)) priorByNorm.set(normaliseQuery(q.query), q)
 
+  const given = new Set([...deterministicCandidates(subject, gap).map(c => normaliseQuery(c.query)), ...priorByNorm.keys()])
+  let namedUs = 0
   let candidates: Candidate[] = []
   try {
     ledger.charge('propose', `propose ${subject.slug}`)
@@ -115,8 +124,11 @@ export async function proposeQueries(
       const r = asRecord(item)
       const source = QUERY_SOURCES.includes(r.source as QuerySource) ? (r.source as QuerySource) : 'seed'
       const tid = asString(r.touchpoint_id)
-      candidates.push({ query: scrubPII(CLEAN(r.query, 400), subject.never_say), source, touchpoint_id: touchpointIds.has(tid) ? tid : null })
+      const query = scrubPII(CLEAN(r.query, 400), subject.never_say)
+      if (nameMentioned(query, ownNames) && !given.has(normaliseQuery(query))) { namedUs++; continue }
+      candidates.push({ query, source, touchpoint_id: touchpointIds.has(tid) ? tid : null })
     }
+    if (namedUs) log('propose_named_us', { subject: subject.slug, dropped: namedUs })
     if (!candidates.length) throw new Error('model returned no queries')
   } catch (e) {
     log('propose_fallback', { subject: subject.slug, error: errText(e) })

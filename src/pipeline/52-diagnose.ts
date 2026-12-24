@@ -8,7 +8,7 @@
  *   retrieved_not_cited  an engine's search returned a page of ours, and the answer cited others
  *   not_retrieved        a page of ours answers the question, and no engine's search returned one
  *   no_page              no page of ours answers it
- *   unknown              no engine answered it
+ *   unknown              no engine answered it, or no page of ours could be read, so nobody can say whether one does
  *
  * Each class names its fix: a cited page is moved up, a retrieved page made
  * worth citing, an unretrieved page made findable, a missing page written.
@@ -30,7 +30,7 @@ export const GAP_LABEL: Record<GapClass, string> = {
   retrieved_not_cited: 'retrieved, not cited',
   not_retrieved: 'our page is not retrieved',
   no_page: 'no page of ours answers it',
-  unknown: 'no engine answered',
+  unknown: 'not known: no engine answered, or our site could not be read',
 }
 
 export interface Diagnosis {
@@ -55,13 +55,19 @@ export interface Diagnosis {
   owned_by_platform: boolean
 }
 
-export function gapClassOf(details: readonly ProbeDetail[], ourBestUrl: string | null): GapClass {
+/**
+ * `siteUnread`: we have a site and this run read no page of it (the site job
+ * failed, robots.txt closed or hid every host, or every page answered with an
+ * error). Saying "no page of ours answers it" would then be a guess, and its
+ * fix, a new page, may repeat one we have.
+ */
+export function gapClassOf(details: readonly ProbeDetail[], ourBestUrl: string | null, siteUnread = false): GapClass {
   if (!details.length) return 'unknown'
   if (details.some(d => d.first_host_ours)) return 'won'
   if (details.some(d => d.cited_any)) return 'cited_not_first'
   if (details.some(d => d.retrieved_ours)) return 'retrieved_not_cited'
   if (ourBestUrl) return 'not_retrieved'
-  return 'no_page'
+  return siteUnread ? 'unknown' : 'no_page'
 }
 
 /**
@@ -92,12 +98,12 @@ export function ourCitedUrl(gap: GapClass, evidence: readonly ProbeEvidence[] | 
   return null
 }
 
-export function diagnose(queryId: string, details: readonly ProbeDetail[], match: PageMatch | undefined, cited: readonly CitedEntry[] | undefined, evidence?: readonly ProbeEvidence[], domains: readonly string[] = []): Diagnosis {
+export function diagnose(queryId: string, details: readonly ProbeDetail[], match: PageMatch | undefined, cited: readonly CitedEntry[] | undefined, evidence?: readonly ProbeEvidence[], domains: readonly string[] = [], siteUnread = false): Diagnosis {
   const our = match?.our_best_url ?? null
   const first = cited?.[0]
   // One vote per engine's first citation, not one per distinct host.
   const firsts = (cited ?? []).map(c => c.host).filter(Boolean)
-  const gap_class = gapClassOf(details, our)
+  const gap_class = gapClassOf(details, our, siteUnread)
   return {
     query_id: queryId,
     gap_class,
@@ -117,9 +123,10 @@ export function diagnoseAll(
   cited: ReadonlyMap<string, readonly CitedEntry[]>,
   evidence?: ReadonlyMap<string, readonly ProbeEvidence[]>,
   domains: readonly string[] = [],
+  siteUnread = false,
 ): Map<string, Diagnosis> {
   const out = new Map<string, Diagnosis>()
-  for (const q of queries) out.set(q.query_id, diagnose(q.query_id, details.get(q.query_id) ?? [], matches.get(q.query_id), cited.get(q.query_id), evidence?.get(q.query_id), domains))
+  for (const q of queries) out.set(q.query_id, diagnose(q.query_id, details.get(q.query_id) ?? [], matches.get(q.query_id), cited.get(q.query_id), evidence?.get(q.query_id), domains, siteUnread))
   return out
 }
 

@@ -9,7 +9,7 @@
 #    Setting it is Krish's yes to the spend: at most 20 searches a UTC day,
 #    about 0.05 USD at Control Center's measured 0.0025 a search.
 # 2. The check holds until Control Center offers the research desk's `search`
-#    kind to this engine (today it offers `index_check` only).
+#    kind to this engine (it has since December 2026: docs/STATE.md).
 #
 # Control Center holds the Exa key and runs the search. This workflow holds no
 # paid key and never calls the research CLI. Counts only in the log.

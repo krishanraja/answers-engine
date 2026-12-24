@@ -88,9 +88,14 @@ export function matchScore(question: string, text: string, generic: ReadonlySet<
   return { alignment: round2(matched / q.length), matched, distinct: q.length }
 }
 
+/** The pages of ours that answered with a page: a refusal or an error (a 403, a 503) says nothing about what the page holds. */
+export function livePages(pages: readonly AuditPage[]): AuditPage[] {
+  return pages.filter(p => p.status >= 200 && p.status < 300)
+}
+
 /** Our best page per question. Only pages that answered 2xx are candidates; ties keep the audit's order. */
 export function matchPages(queries: ReadonlyArray<{ query_id: string; query: string }>, pages: readonly AuditPage[], min: number = CAPS.PAGE_MATCH_MIN): Map<string, PageMatch> {
-  const live = pages.filter(p => p.status >= 200 && p.status < 300)
+  const live = livePages(pages)
   const generic = genericWordsFor(queries.map(q => q.query))
   const out = new Map<string, PageMatch>()
   for (const q of queries) {
