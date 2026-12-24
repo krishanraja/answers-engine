@@ -22,12 +22,12 @@ This repository is public. Examples here come from the invented fixtures in `tes
 ### Asking the assistants
 
 - **Bar.** Every assistant asked gives answers, and every answer comes from a web search. An answer that failed is unknown, never a loss. Spend stays inside 30 USD a fortnight, 23 of it research (Krish, 14 November and 15 December).
-- **Good.** 20 December: eight ventures asked and eight packets accepted ([the run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)).
+- **Good.** 20 December: eight ventures asked, with Perplexity, Claude and, for the first time on schedule, Grok answering ([the run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)).
 - **Bad.** The same run: every ChatGPT ask came back 404 because the provider had retired the model, and the run stayed green. Before that, about 87% of ChatGPT answers since September carried no citation, because the search was never forced (commit 99bf7de, 13 November).
 - **Check.** Blocks the merge: `npm test` runs `tests/protocol.test.ts` (an assistant that answers nothing fails the run), `tests/clients.test.ts` (search is required) and `tests/run-cap.test.ts` (the cap). They use faked answers, so they cannot see a provider change something. The live run then fails by itself.
 - **Judge.** The run's report in Control Center, which counts answers and failures for each assistant.
 - **Last result.** 20 December: Perplexity, Claude and Grok answered, ChatGPT did not. Its replacement model has not answered live yet.
-- **Raise it.** Do step 12 of [GET-GOING.md](GET-GOING.md): read the first daily check that asks ChatGPT. Then add each model's published retirement date beside its id in `src/config/run.ts` and a test that fails 30 days before it.
+- **Raise it.** Do step 12 of [GET-GOING.md](GET-GOING.md): read the first daily check that asks ChatGPT. Then add each model's published retirement date beside its id in `src/config/run.ts`, and a line in the daily report (`src/protocol/reports.ts`) from 30 days before it. Do not make that a test: a date would turn unrelated pull requests red.
 - **Stop when.** Two research runs in a row have every counted assistant answering.
 
 ### The first-citation reading
@@ -57,7 +57,7 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bar.** One of six causes per question, listed in [PACKET.md](PACKET.md) under "Why a question is not won". What nobody looked at is `unknown`.
 - **Good.** The first recommendation in `tests/fixtures/expected/packet.ctrl.json`: retrieved and not cited, with our page named and the page cited first described.
 - **Bad.** Until 24 December, a run that could not read our site called every question it could not place "no page of ours answers it" and advised writing one. We might already have had the page.
-- **Check.** Blocks the merge: `npm test` runs `tests/diagnosis.test.ts` (each cause, and an unread site), `tests/answers.test.ts` (a whole run with the site unread) and `tests/site.test.ts`. They do not say whether the right page was matched: that rests on shared words in a title, at a line of 0.35.
+- **Check.** Blocks the merge: `npm test` runs `tests/diagnosis.test.ts` (each cause, and an unread site), `tests/answers.test.ts` (a whole run with the site not reached, and with every page refused) and `tests/site.test.ts`. A site read only in part still counts a page it missed as no page: at most 25 pages a host are read. They do not say whether the right page was matched: that rests on shared words in a title, at a line of 0.35.
 - **Judge.** The person who opens the page named and the page cited first. None is assigned.
 - **Last result.** Never measured against a person's reading.
 - **Raise it.** Take 20 questions from the run of 3 January, name the cause by hand without seeing the engine's, and compare. Then move the matching line in `src/config/run.ts` (`PAGE_MATCH_MIN`) only if the wrong ones share a pattern.
@@ -77,12 +77,12 @@ This repository is public. Examples here come from the invented fixtures in `tes
 ### Win kits
 
 - **Bar.** One question, one page to write or fix, the pages it must beat and the repository that ships it. The next run counts it as won when it is cited first on 2 of 3 answers from one assistant (`VERIFY_SUCCESS` in `src/pipeline/62-kits.ts`). Krish holds Legibility and Full Time, so they get none.
-- **Good.** The only first citation in two fortnights went to a mindmake.co answer page written for exactly that question ([the brief of 13 November](briefs/2026-11-13-aeo-specialist.md)).
+- **Good.** No kit has won yet. The nearest thing: up to 13 November, the only citation of ours in two fortnights went to a mindmake.co answer page written for exactly that question ([the brief of 13 November](briefs/2026-11-13-aeo-specialist.md)).
 - **Bad.** Until 21 December kits for ctrl.mindmake.co and krishraja.com were addressed to a repository that does not ship those sites (commit addae2c).
 - **Check.** Blocks the merge: `npm test` runs `tests/diagnosis.test.ts` (what a kit holds and who gets none), `tests/kits.test.ts` and `tests/host-repos.test.ts` (who ships it). They cannot say whether the page would win.
 - **Judge.** The assistants, asked again after the page ships. The venture's own growth engine proposes the kit and Krish decides.
 - **Last result.** No kit has been measured after shipping. Verify runs, which re-ask a shipped question, have never gone live.
-- **Raise it.** Ship one kit through a venture's engine, then propose the verify run Krish must approve (at most 3 USD each; [README](../README.md), "The verify lane"). Then run the test at the top of this page.
+- **Raise it.** Ship one kit through a venture's engine, which finds it in the packet Control Center holds. Then propose the verify run Krish must approve (at most 3 USD each; [README](../README.md), "The verify lane"). Then run the test at the top of this page.
 - **Stop when.** A cause fails three kits in a row: stop making kits for it until the method changes.
 
 ### Cited pages, brand checks and outcomes
@@ -103,7 +103,7 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bad.** 16 to 19 December: green every day while asking nothing (commit a3def20).
 - **Check.** Blocks the merge: `npm test` runs `tests/close.test.ts`, which runs a whole day offline, stale research included.
 - **Judge.** The next research run, which asks the same questions again.
-- **Last result.** 21 December: one question. Perplexity and Claude answered, ChatGPT returned 404.
+- **Last result.** 21 December: one question. Perplexity and Claude answered, ChatGPT returned 404. Later days are read live in the runs of `.github/workflows/aeo-close-daily.yml`.
 - **Raise it.** Read each day until ChatGPT answers. Then compare the daily answers with the research of 3 January and note how often they agree.
 - **Stop when.** It finds no change that the fortnightly run would have missed, in eight weeks. Then turn it off and save up to 7 USD a fortnight.
 
@@ -146,7 +146,7 @@ Use "What Get going does" in [GET-GOING.md](GET-GOING.md): one step, one pull re
 - Reading absence as opportunity (commit a17a5f3), or an unread page as a missing one.
 - A retry with its own budget. On 14 November the second try started a fresh cap (commit 5b5c0b0).
 - Merging while any check is red. #97 did on 22 December (commit 332d995).
-- Rebuilding the call reader's old source or a browser for the site reader. Both were removed or refused (commits 0c33506 and b70a8e1).
+- Bringing back the removed call transcript service, or a browser for the site reader (commits 0c33506 and b70a8e1).
 
 ## Misses that became checks
 
@@ -161,12 +161,12 @@ Use "What Get going does" in [GET-GOING.md](GET-GOING.md): one step, one pull re
 | 24 December | An unread site was reported as a missing page | `tests/diagnosis.test.ts`, `tests/answers.test.ts` |
 | 24 December | A proposed question could name our own product | `tests/30-propose.test.ts` |
 | 8 December | Every index check was refused and the run was green | no check yet: the request's shape is tested, the live refusal is not reported |
-| none seen | A recommendation could quote a number its evidence lacks | no check yet |
 
 ## Open
 
 - Whether a kit wins a question. Needs a shipped page, then Krish's yes to a verify run of at most 3 USD.
 - Whether Gemini's answers count in the share. Krish's decision. It is already asked, so counting it costs nothing more; it would change what the share means.
+- Prospects and companies to be like. The code reads them too ([README](../README.md)); the run of 20 December asked ventures only.
 - Themes from sales calls. No call source is connected, so every packet says `transcripts_unavailable`.
 - Rewording in Krish's voice is built and has never run live. He had approved no voice rule when last read, on 8 November.
 - The daily Exa check is built and shut by one repository variable (README, "Repository variables"). It would cost at most 0.05 USD a day.
