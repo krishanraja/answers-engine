@@ -8,6 +8,10 @@ Last verified: 2026-11-12
 
 Set by Krish on 18 October 2026. It is not reached yet. It is what every session in this repository works toward.
 
+Serves: the goal "The first name leaders say" in Krish's goals (ai-harness `state/goals.yaml`), and through it the Ikigai's "I see what is coming before it is obvious and make it legible to people while it still counts".
+
+Job: get Mindmake and its products named first when a buyer asks an AI assistant.
+
 ## The number
 
 **Share of tracked buyer questions where Mindmake or one of its products is the first citation**: 50% by 25 January 2027, on a linear weekly ladder. The first honest reading becomes week one, and the ladder is drawn from it.
