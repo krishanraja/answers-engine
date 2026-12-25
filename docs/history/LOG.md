@@ -5,6 +5,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-25
+
+- stamped at `8010f80`: two commits since `4d86895`, the quality manual (#101) and a closeout fold. `NOW.md` already carried both from the session's own closeout and the audit passes; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
+
 ## 2026-12-24
 
 - NOW.md audit fix at `4d86895`: "Where it is right now" cut from 11 bullets to 8 by moving three process bullets (steward pin, merge-hold rule, protocol copy 1.61.0) to "What changed recently" with their dates. Closeout fold of 2026-12-22 already in `NOW.md`. `head` and `as_of` advanced; `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
