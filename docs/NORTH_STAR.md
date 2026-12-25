@@ -8,9 +8,9 @@ Last verified: 2026-11-12
 
 Set by Krish on 18 October 2026. It is not reached yet. It is what every session in this repository works toward.
 
-Serves: the goal "The first name leaders say" in Krish's goals (ai-harness `state/goals.yaml`), and through it the Ikigai's "I see what is coming before it is obvious and make it legible to people while it still counts".
+Serves: the goal "Leaders name Mindmake first when asked who helps with AI", which is one of Krish's goals (they are kept in ai-harness `state/goals.yaml`). Buyers now ask AI assistants who can help them, and this project works to get Mindmake named first. The goal comes from this line of his Ikigai, which is his written purpose, in his own words: "I see what is coming before it is obvious and make it legible to people while it still counts."
 
-Job: get Mindmake and its products named first when a buyer asks an AI assistant.
+Job: get Mindmake and its products named first when a buyer asks an AI assistant such as ChatGPT.
 
 ## The number
 
