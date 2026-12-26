@@ -167,6 +167,12 @@ export const ORDER_NOTE_AFTER_WEEK = '2026-12-14'
 export const ORDER_NOTE_BEFORE_WEEK = '2027-01-11'
 export const ORDER_NOTE = 'Do not compare this reading with the research of 20 December 2026. The questions nearest a win are now asked first, and the spending cap stops the ones asked last, so the share can rise without a single new win. ChatGPT also answers again. To see what really changed, read the line that starts "Panel moves", which compares the same questions with last time. If there is no such line, no question was won or lost.'
 
+/**
+ * Said beside ORDER_NOTE's window when Gemini's answers are in the packet for
+ * the first time (Ruling, Krish, 2026-12-26: count Gemini from 3 January).
+ */
+export const GEMINI_NOTE = 'Gemini\'s answers count in this reading for the first time, so there is one more assistant that can cite our sites first. That is a second reason not to compare it with the research of 20 December 2026.'
+
 /** Control Center stores an instruction `expired` once it is this many days old (ENGINE-PROTOCOL.md, 1.20.0). */
 export const INSTRUCTION_LIFE_DAYS = 7
 
@@ -730,7 +736,10 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   const activity: ActivityLine[] = []
   const holds: Hold[] = []
 
-  if (weekStart && weekStart > ORDER_NOTE_AFTER_WEEK && weekStart < ORDER_NOTE_BEFORE_WEEK) activity.push(line(ORDER_NOTE))
+  if (weekStart && weekStart > ORDER_NOTE_AFTER_WEEK && weekStart < ORDER_NOTE_BEFORE_WEEK) {
+    activity.push(line(ORDER_NOTE))
+    if (placed.some(p => p.s.ok && p.s.engines?.gemini && !p.s.gated_engines?.includes('gemini'))) activity.push(line(GEMINI_NOTE))
+  }
   if (input.planError) {
     activity.push(line(`Could not read the subject list from Control Center (${input.planError}), so no subject was researched.`))
     holds.push({ reason: input.planError.slice(0, 200), detail: 'The plan job could not list the subjects; nothing was probed and nothing was guessed.' })
@@ -1244,8 +1253,8 @@ const VARIABLES_AT = 'in this repository\'s settings, under Secrets and variable
 export function switchLines(s: Switches | null | undefined): string[] {
   if (!s) return []
   const out: string[] = []
-  if (s.exa_check.toLowerCase() !== 'on') out.push(`Waiting on Krish: the Exa search check is off. It asks once a day whether Exa's search finds each page we want cited, at most 20 searches and about 0.05 USD a day through Control Center. He said yes on 8 December 2026 and it was never switched on, so it needs his yes again: he sets AEO_EXA_CHECK to on ${VARIABLES_AT}.`)
-  if (s.gemini_counts.trim().toLowerCase() !== 'true') out.push(`Waiting on Krish: Gemini is asked and its answers do not count in the share. If he wants them counted, he sets AEO_GEMINI_COUNTS to true ${VARIABLES_AT}. That changes what the number measures, so the first reading after it cannot be compared with the one before.`)
+  if (s.exa_check.toLowerCase() !== 'on') out.push(`Waiting on Krish: the Exa search check is off. It asks once a day whether Exa's search finds each page we want cited, at most 20 searches and about 0.05 USD a day through Control Center. He said yes to it on 26 December 2026, and it starts once he sets AEO_EXA_CHECK to on ${VARIABLES_AT}.`)
+  if (s.gemini_counts.trim().toLowerCase() !== 'true') out.push(`Waiting on Krish: Gemini is asked and its answers do not count in the share yet. He said yes to counting them on 26 December 2026, and they count from the first research run after he sets AEO_GEMINI_COUNTS to true ${VARIABLES_AT}. That changes what the number measures, so the first reading after it cannot be compared with the one before.`)
   return out
 }
 
@@ -1473,7 +1482,7 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
   else activity.push(line(`No full research run has reported in the last ${STALE_DAYS} days.`))
   // The reading carried below is that run's, so its warning goes with it, and the kits it found waiting.
   const lastLines = i.last && Array.isArray(i.last.report.activity) ? (i.last.report.activity as ActivityLine[]).map(a => a?.line).filter((l): l is string => typeof l === 'string') : []
-  for (const l of lastLines) if (l === ORDER_NOTE || l.startsWith(WAITING_HEAD)) activity.push(line(l))
+  for (const l of lastLines) if (l === ORDER_NOTE || l === GEMINI_NOTE || l.startsWith(WAITING_HEAD)) activity.push(line(l))
   activity.push(line(pendingToday
     ? `Today's scheduled research run (the ${utc(next)} slot) has not reported yet; GitHub starts scheduled runs hours late.`
     : `Next scheduled research run: ${utc(next)} (every second Sunday at 04:00 UTC).`))

@@ -165,7 +165,7 @@ Use "What Get going does" in [GET-GOING.md](GET-GOING.md): one step, one pull re
 ## Open
 
 - Whether a kit wins a question. Needs a shipped page, then Krish's yes to a verify run of at most 3 USD.
-- Whether Gemini's answers count in the share. Krish's decision. It is already asked, so counting it costs nothing more; it would change what the share means.
+- Gemini's answers count in the share from the first research run after Krish sets `AEO_GEMINI_COUNTS` (Ruling, Krish, 2026-12-26: "Yes to all", to counting Gemini from 3 January). It is already asked, so counting it costs nothing more. That first reading cannot be compared with 20 December 2026.
 - Prospects and companies to be like. The code reads them too ([README](../README.md)); the run of 20 December asked ventures only.
 - Themes from sales calls. No call source is connected, so every packet says `transcripts_unavailable`.
 - Rewording in Krish's voice is built and has never run live. He had approved no voice rule when last read, on 8 November.

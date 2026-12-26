@@ -11,7 +11,8 @@ import { main as protocolMain } from '../src/protocol/cli.js'
 import type { ProbeDetail } from '../src/lib/probeDetail.js'
 import { RESEARCH_HARD_MAX_USD, runCapUsd } from '../src/config/run.js'
 import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, inResearchWeek, FORTNIGHT_FROM, nextScheduledRun, silentEngines, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
-import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, shareReadings, SPEND_PROPOSAL_ID, switchesFrom, switchLines, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
+import type { SubjectSummary } from '../src/protocol/measure.js'
+import { buildDirectiveReport, buildResearchReport, GEMINI_NOTE, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, shareReadings, SPEND_PROPOSAL_ID, switchesFrom, switchLines, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
 import type { AeoPacket } from '../src/schema/packet.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT, readJson } from './helpers.js'
@@ -292,6 +293,14 @@ test('the 3 January report says it cannot be compared with 20 December, the dail
   assertValid(jan4)
   assert.ok(says(jan4), 'the reading is carried with its warning')
   assert.equal(says(daily(jan17, '2027-01-18')), false)
+  // Gemini counted for the first time is a second reason, said only when its answers are in the packet.
+  const gemini = { gemini: { probes: 5, searched: 5, zero_citation: 0 } }
+  const withGemini = (over: Partial<SubjectSummary>) => buildResearchReport(researchInput({ observedAt: new Date('2027-01-03T10:00:00Z'), runId: 'aeo:2027-01-03:research', expected: ['ctrl'], summaries: [summary({ week_start: '2026-12-28', subjects: [{ ...venture(), engines: gemini, ...over }] })] }))
+  const counted = withGemini({})
+  assertValid(counted)
+  assert.deepEqual(counted.activity.slice(0, 2).map(a => a.line), [ORDER_NOTE, GEMINI_NOTE])
+  assert.ok(daily(counted, '2027-01-04').activity.some(a => a.line === GEMINI_NOTE))
+  for (const r of [jan3, withGemini({ gated_engines: ['gemini'] })]) assert.ok(!r.activity.some(a => a.line === GEMINI_NOTE), 'asked and left out is no reason')
 })
 
 test('the share with and without the held ventures and the questions not worth chasing: one line, and the number itself unchanged', () => {
