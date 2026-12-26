@@ -79,10 +79,10 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bar.** One question, one page to write or fix, the pages it must beat and the repository that ships it. The next run counts it as won when it is cited first on 2 of 3 answers from one assistant (`VERIFY_SUCCESS` in `src/pipeline/62-kits.ts`). Krish holds Legibility and Full Time, so they get none.
 - **Good.** No kit has won yet. The nearest thing: up to 13 November, the only citation of ours in two fortnights went to a mindmake.co answer page written for exactly that question ([the brief of 13 November](briefs/2026-11-13-aeo-specialist.md)).
 - **Bad.** Until 21 December kits for ctrl.mindmake.co and krishraja.com were addressed to a repository that does not ship those sites (commit addae2c).
-- **Check.** Blocks the merge: `npm test` runs `tests/diagnosis.test.ts` (what a kit holds and who gets none), `tests/kits.test.ts` and `tests/host-repos.test.ts` (who ships it). They cannot say whether the page would win.
+- **Check.** Blocks the merge: `npm test` runs `tests/diagnosis.test.ts` (what a kit holds and who gets none), `tests/kits.test.ts`, `tests/host-repos.test.ts` (who ships it) and `tests/venture-contract.test.ts` (how a shipped page is declared). They cannot say whether the page would win.
 - **Judge.** The assistants, asked again after the page ships. The venture's own growth engine proposes the kit and Krish decides.
 - **Last result.** No kit has been measured after shipping. Verify runs, which re-ask a shipped question, have never gone live.
-- **Raise it.** Ship one kit through a venture's engine, which finds it in the packet Control Center holds. Then propose the verify run Krish must approve (at most 3 USD each; [README](../README.md), "The verify lane"). Then run the test at the top of this page.
+- **Raise it.** Ship one kit through a venture's engine, which follows [VENTURE-CONTRACT.md](VENTURE-CONTRACT.md) to name the page before it ships and declare it after. Then propose the verify run Krish must approve (at most 3 USD each; [README](../README.md), "The verify lane"). Then run the test at the top of this page.
 - **Stop when.** A cause fails three kits in a row: stop making kits for it until the method changes.
 
 ### Cited pages, brand checks and outcomes

@@ -2,6 +2,26 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the contract a venture's engine follows to ship a kit
+
+Why: no win kit has ever been shipped as a page and asked again, so nobody
+knows whether a kit works. The protocol has had the two messages that close
+that gap since 1.26.0 (`targets` before shipping, `shipped` after), but no
+page told a venture's engine when to send which, and three sessions are about
+to build it. Ruling (Krish, 2026-12-26): "Attach and build there.", chosen
+from the planning session's options.
+
+What would fail without it: `POST answers` replaces an open request unless
+told to append, so a declaration sent on its own terms would throw away the
+questions waiting there; and a declaration that names its question in other
+words matches nothing here.
+
+Mechanism: `docs/VENTURE-CONTRACT.md`. `tests/venture-contract.test.ts` holds
+every quoted line to the protocol copy, sends both example messages through
+this engine's own reader (`parseAnswerRequests`, `requestShipped`,
+`selectPanel`), and proves a declared question is asked first and sampled
+three times.
+
 ## 2026-12-15: the close check on by default, and the target is the ladder
 
 Why: Ruling (Krish, 2026-12-15): "do all the rest", approving the open
