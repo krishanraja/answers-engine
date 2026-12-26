@@ -9,8 +9,9 @@ import { seal, unseal } from '../src/lib/seal.js'
 import { deliver, finishResearch, runDirective, startResearch } from '../src/protocol/loop.js'
 import { main as protocolMain } from '../src/protocol/cli.js'
 import type { ProbeDetail } from '../src/lib/probeDetail.js'
+import { RESEARCH_HARD_MAX_USD, runCapUsd } from '../src/config/run.js'
 import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, inResearchWeek, FORTNIGHT_FROM, nextScheduledRun, silentEngines, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
-import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, runFailure, SPEND_PROPOSAL_ID, spendPayloadSha, type ResearchInput } from '../src/protocol/reports.js'
+import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, runFailure, SPEND_PROPOSAL_ID, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
 import type { AeoPacket } from '../src/schema/packet.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT, readJson } from './helpers.js'
@@ -273,6 +274,44 @@ test('research report: a spend proposal only when the cap stopped probes, with a
   assert.equal(p.payload_sha256, spendPayloadSha(p.amount_usd as number))
   assert.equal(p.expires_at, '2026-11-08T04:00:00.000Z')
   assert.equal(r.holds[0].reason, 'spend_cap_reached')
+})
+
+test('the spend ask never names an amount the code refuses: below the ceiling it stops at it, at the ceiling there is none', () => {
+  const capped = (totalCapUsd: number) => buildResearchReport(researchInput({ totalCapUsd, expected: ['ctrl'], summaries: [summary({ subjects: [venture(1, 900)], spent_usd: totalCapUsd })] }))
+  for (const cap of [1, 15, 22, 22.5]) {
+    const r = capped(cap)
+    assertValid(r)
+    const p = r.proposals.find(x => x.proposal_id === SPEND_PROPOSAL_ID)
+    assert.ok(p, `an ask under a cap of ${cap}`)
+    assert.ok((p.amount_usd as number) > cap && p.amount_usd === runCapUsd(String(p.amount_usd)), `the run would really take ${p.amount_usd}`)
+  }
+  assert.match(capped(15).proposals[0].why, /it would take 51 USD to ask every one; 23 USD is the most the code allows a research run, so this asks more of them, not all\./)
+
+  const at = capped(RESEARCH_HARD_MAX_USD)
+  assertValid(at)
+  assert.deepEqual(at.proposals, [], 'no spend ask at the ceiling')
+  const hold = at.holds.find(h => h.reason === 'spend_cap_reached')
+  assert.match(hold?.detail ?? '', /900 question and assistant pairs were not asked/)
+  assert.match(hold?.detail ?? '', /already the most a research run may spend: 23 USD.*30 USD Krish allows a fortnight less 14 daily checks at 0\.50 each.*need his ruling/)
+  assert.ok(at.activity.some(a => /a cap of about 59 USD.*No spend ask is made\.$/.test(a.line)), 'the whole sentence fits the line')
+})
+
+test('the daily report withdraws a stored ask for more than the code allows, and keeps one it can honour', () => {
+  const research = buildResearchReport(researchInput({ observedAt: new Date('2026-12-20T09:00:00Z'), runId: 'aeo:2026-12-20:research', expected: ['ctrl'], summaries: [summary({ subjects: [venture(1, 30)] })] }))
+  const daily = (amount_usd: number, decisions: DecisionLite[] = []) => {
+    const ask = { ...research.proposals[0], amount_usd, payload_sha256: spendPayloadSha(amount_usd) }
+    const report = { ...research, proposals: [ask] } as unknown as Record<string, unknown>
+    return buildDirectiveReport({ runId: 'aeo:2026-12-27:directive', mode: 'synthetic', observedAt: new Date('2026-12-27T05:12:00Z'), revision: 'abc', capturedAt: new Date('2026-12-27T05:11:00Z'), directive: { directive_id: 'aeo:2026-12-27', chosen_by: 'rule', decisions_since: decisions }, directiveError: null, last: { run_id: research.run_id, accepted_at: '2026-12-20T09:00:05Z', report }, lastError: null })
+  }
+  const gone = daily(41)
+  assertValid(gone)
+  assert.deepEqual(gone.proposals, [])
+  assert.ok(gone.activity.some(a => /asked for a cap of 41 USD, which the code would refuse, so the ask is withdrawn\..*then a change to the code\.$/.test(a.line)))
+  assert.equal(daily(23).proposals.length, 1)
+  // One he already approved says what his yes can and cannot do.
+  const yes = daily(41, [{ proposal_id: SPEND_PROPOSAL_ID, decision: 'approved', decided_at: '2026-12-21T09:00:00Z', payload_sha256: spendPayloadSha(41) }])
+  assertValid(yes)
+  assert.ok(yes.activity.some(a => /never past 23 USD a research run/.test(a.line)))
 })
 
 test('directive report: unknown until a research run reports, then carried, then stale', () => {

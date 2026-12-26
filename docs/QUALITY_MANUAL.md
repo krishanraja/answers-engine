@@ -111,7 +111,7 @@ This repository is public. Examples here come from the invented fixtures in `tes
 
 - **Bar.** One report a run, valid against the copied schema, read back by its digest. An assistant that answered nothing makes it `degraded`.
 - **Good.** Every daily run read from 10 to 21 December succeeded ([STATE.md](STATE.md)).
-- **Bad.** 23 October: a second wake on one day was refused as `report_conflict`.
+- **Bad.** 23 October: a second wake on one day was refused as `report_conflict`. Until 26 December a run already at its 23 USD ceiling could ask Krish for a higher cap that the code would have ignored.
 - **Check.** Blocks the merge: `npm test` runs `tests/protocol.test.ts`, `tests/autonomy.test.ts`, `tests/bundle.test.ts` and `tests/packet.test.ts` against a local stand-in. Run by hand: `npm run rehearse` asks production whether it accepts the packet's shape and writes no packet.
 - **Judge.** Control Center's own validator.
 - **Last result.** 20 December: eight packets accepted and the report delivered `ready`. The runs of 22 November and 6 December asked their questions and stored nothing.
