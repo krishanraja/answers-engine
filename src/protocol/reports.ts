@@ -56,6 +56,7 @@ import type { CitedPagesCounts } from '../schema/citedPages.js'
 import type { OutcomeCounts } from '../schema/outcome.js'
 import { buildGoLive, checkInSundays, goLiveDecisionAt, goLiveSunday, nextOffWeekSunday, pastOffWeekSundays, planWeek, renderVerifyCheckIn, SKIP_LOOKBACK_DAYS, sundayOutcomes, VERIFY_CHECKIN_ID, VERIFY_DONE_EVENT, VERIFY_PLAN_ID, verifyGoLiveId, verifyIdsIn, verifyIdsLine, verifyPlanProposal, verifyPlanState, type VerifyRunRead } from './verify.js'
 import type { VerifyPayload } from '../schema/verify.js'
+import { answeredOn, forecast, forecastLine, forecastProposal, LADDER_PLAN_ID, RECALIBRATION_ID } from './forecast.js'
 
 export const SPEND_PROPOSAL_ID = 'aeo:spend:max-usd-per-run'
 // A win kit's plan id, aeo:kit:<product_slug>:<first 8 of query_id>, and its
@@ -1349,6 +1350,36 @@ export function weeklyCheckIn(plan: KitPlan, research: { run_id: string; observe
   return { payload: text.length <= 8000 ? text : `${text.slice(0, 8000 - 20)}\n(cut to fit)`, question }
 }
 
+/** The last research report's first citations and questions asked, both measured; else null. */
+function lastReading(last: StoredResearch | null, objective: ObjectiveReading): { first: number; asked: number; day: string } | null {
+  const objs = last && Array.isArray(last.report.objectives) ? (last.report.objectives as ObjectiveReading[]) : []
+  const asked = objs.find(o => o?.key === ASKED_KEY)
+  const at = Date.parse(objective.window_end ?? '')
+  if (objective.availability !== 'measured' || objective.value === null || asked?.availability !== 'measured' || typeof asked.value !== 'number' || !Number.isFinite(at)) return null
+  return { first: objective.value, asked: asked.value, day: new Date(at).toISOString().slice(0, 10) }
+}
+
+/**
+ * The forecast on the daily report (src/protocol/forecast.ts): one line, and
+ * one ask behind strategy, the ladder as a standing plan or, when the present
+ * route cannot reach the target, the recalibration. An ask he has answered,
+ * on any version, is not made again, and with his decisions unread none is
+ * made, since a No could be hidden.
+ */
+function forecastAsks(i: DirectiveInput, objective: ObjectiveReading, next: Date): { lines: ActivityLine[]; proposals: Proposal[] } {
+  const f = forecast({ repo: i.state?.repo, last: i.last, reading: lastReading(i.last, objective), next })
+  const lines = [line(forecastLine(f))]
+  if (f.state === 'unknown' || !i.decisions) return { lines, proposals: [] }
+  const decisions = [...(i.directive?.decisions_since ?? []), ...i.decisions] as PlanDecision[]
+  const id = f.reaches ? LADDER_PLAN_ID : RECALIBRATION_ID
+  const answered = answeredOn(id, decisions)
+  if (!answered) return { lines, proposals: [forecastProposal(f, next)] }
+  const what = f.reaches ? 'the ladder plan' : 'the recalibration of the North Star'
+  const then = f.reaches ? '' : ' Only he changes docs/NORTH_STAR.md, and until he does the target stays.'
+  lines.push(line(`Krish ${answered.decision} ${what} on ${answered.decided_at.slice(0, 10)}, so it is not asked again.${then}`))
+  return { lines, proposals: [] }
+}
+
 function carriedObjective(i: DirectiveInput, nextRun: Date): ObjectiveReading {
   const next = utc(nextRun)
   if (i.lastError) return missing(`The last research report could not be read back (${i.lastError}); the next research run is ${next}.`)
@@ -1461,6 +1492,9 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
   activity.push(...verify.lines)
 
   const objective = carriedObjective(i, next)
+  const ahead = forecastAsks(i, objective, next)
+  activity.push(...ahead.lines)
+  carried.push(...ahead.proposals)
   const status: ReportStatus = objective.availability === 'measured' && i.directive ? 'ready' : 'degraded'
 
   // Krish's instruction (1.20.0), first in the report. This run reads and

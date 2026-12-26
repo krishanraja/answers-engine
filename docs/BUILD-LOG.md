@@ -2,6 +2,30 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: a forecast against the ladder
+
+Why: the report gave the share and the target, and never the sum between
+them: how many first citations each venture must win by which run, and whether
+what is being worked can get there.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: `src/protocol/forecast.ts`, called by the daily report. The share
+due at each research run lies on the straight line from this week's target
+(the state line in `NOW.md`) to the target at the deadline. The needed count
+is that share of the questions the last run asked, rounded up. Each venture's
+counts are read back from the research report's own "Why ... are not won"
+lines. The route's reach is a ceiling: every question won now or one step
+away, held ventures' aside.
+
+One ask, not two: while the ceiling reaches the target the ladder is proposed
+as a standing plan; when it does not, the ask is a recalibration. A plan he
+cannot meet is not worth his yes. Either is asked until he answers once.
+
+Limits: it assumes the next runs ask as many questions as the last, and that
+one page wins one question. It names no odds, because no page has been
+measured after shipping yet. The first forecast rests on the 20 December run,
+which had no ChatGPT answers.
+
 ## 2026-12-26: a page nobody declared is noticed
 
 Why: a shipped page is asked about first only when its venture declares it
