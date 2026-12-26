@@ -2,6 +2,18 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: one deadline, 25 January 2027
+
+Ruling (Krish, 2026-12-26): "Yes to all", to correcting the answers engine's deadline to 25 January.
+
+Mechanism: Control Center's registry row for this engine now says 2027-01-25,
+as read back by the session that changed it, and so does its copy of this
+engine's brief. The Aim row of `docs/CONTROL-CENTER-BRIEF.md` follows. The
+North Star already said 25 January and is untouched. `docs/DEADLINE-CHOICE.md`,
+which held the choice, is removed as it asked.
+
+Limit: two paid research runs are left before that date, 3 and 17 January.
+
 ## 2026-12-26: the final text of protocol 1.62.0
 
 Why: Control Center changed the shared text after this engine copied it, and
