@@ -26,8 +26,8 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bad.** The same run: every ChatGPT ask came back 404 because the provider had retired the model, and the run stayed green. Before that, about 87% of ChatGPT answers since September carried no citation, because the search was never forced (commit 99bf7de, 13 November).
 - **Check.** Blocks the merge: `npm test` runs `tests/protocol.test.ts` (an assistant that answers nothing fails the run), `tests/clients.test.ts` (search is required) and `tests/run-cap.test.ts` (the cap). They use faked answers, so they cannot see a provider change something. The live run then fails by itself.
 - **Judge.** The run's report in Control Center, which counts answers and failures for each assistant.
-- **Last result.** 20 December: Perplexity, Claude and Grok answered, ChatGPT did not. Its replacement model has not answered live yet.
-- **Raise it.** Do step 12 of [GET-GOING.md](GET-GOING.md): read the first daily check that asks ChatGPT. Then add each model's published retirement date beside its id in `src/config/run.ts`, and a line in the daily report (`src/protocol/reports.ts`) from 30 days before it. Do not make that a test: a date would turn unrelated pull requests red.
+- **Last result.** 20 December, the last research run: Perplexity, Claude and Grok answered, ChatGPT did not. 22 to 25 December, the daily check: ChatGPT's replacement model answered its one question on each of the four days, with a search each time ([25 December](https://github.com/krishanraja/answers-engine/actions/runs/51835909397)). It has not been asked a full run's questions yet.
+- **Raise it.** Read the run of 3 January 2027 for ChatGPT's answers and failures. Then add each model's published retirement date beside its id in `src/config/run.ts`, and a line in the daily report (`src/protocol/reports.ts`) from 30 days before it. Do not make that a test: a date would turn unrelated pull requests red.
 - **Stop when.** Two research runs in a row have every counted assistant answering.
 
 ### The first-citation reading
@@ -103,8 +103,8 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bad.** 16 to 19 December: green every day while asking nothing (commit a3def20).
 - **Check.** Blocks the merge: `npm test` runs `tests/close.test.ts`, which runs a whole day offline, stale research included.
 - **Judge.** The next research run, which asks the same questions again.
-- **Last result.** 21 December: one question. Perplexity and Claude answered, ChatGPT returned 404. Later days are read live in the runs of `.github/workflows/aeo-close-daily.yml`.
-- **Raise it.** Read each day until ChatGPT answers. Then compare the daily answers with the research of 3 January and note how often they agree.
+- **Last result.** 22 to 25 December: one question a day, and Claude, Perplexity and ChatGPT each answered it every day. On 21 December ChatGPT returned 404. Later days are read live in the runs of `.github/workflows/aeo-close-daily.yml`.
+- **Raise it.** Compare the daily answers with the research of 3 January and note how often they agree.
 - **Stop when.** It finds no change that the fortnightly run would have missed, in eight weeks. Then turn it off and save up to 7 USD a fortnight.
 
 ### The report to Control Center
@@ -136,7 +136,7 @@ Use "What Get going does" in [GET-GOING.md](GET-GOING.md): one step, one pull re
 ## Focus on
 
 - One verify run on one shipped page. Built on 13 November (commit 8c849f3) and never live.
-- ChatGPT answering again, before anybody compares two readings of the share.
+- The first full research run with ChatGPT answering, 3 January 2027, before anybody compares two readings of the share.
 - The run of 3 January: eight packets stored, every counted assistant answering, no `site_unread` in the logs.
 - Where nobody has judged the work: questions, causes and recommendations have rules and no marked examples.
 

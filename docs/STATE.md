@@ -4,10 +4,11 @@ Status: Current
 Owner: Krish Raja
 Last verified: 2026-12-21 for "Live now" and "Waiting", against GitHub Actions run history and job logs; 2026-12-24 for the code, by `npm test`, `npm run check:config` and `npm run typecheck`. Every dated section below is the record of its own day.
 
-## Live now (read 2026-12-21)
+## Live now (read 2026-12-21; ChatGPT read again 2026-12-26)
 
+- **ChatGPT answers again.** The daily close checks of 22, 23, 24 and 25 December each put one question to Claude, Perplexity and ChatGPT, and each counted three answers, no failed ask and no `openai_404` ([25 December](https://github.com/krishanraja/answers-engine/actions/runs/51835909397)). The research run of 3 January 2027 is the first to ask it every venture's questions.
 - **Research landed again on Sunday 20 December 2026** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): all eight ventures were asked, all eight packets were accepted by Control Center, and the run's report was delivered `ready`. It is the first research stored since 8 November. The scheduled runs of 22 November and 6 December asked their questions and stored nothing, because Control Center's digest table refused `transcripts_unavailable`; that refusal is gone.
-- **ChatGPT answered nothing in that run.** Every ask failed with 404: OpenAI had retired `gpt-5`, the id then in `MODELS.openai` (`src/config/run.ts`), and the run still passed green. Replaced on 2026-12-21, with no live answer yet to prove it. An assistant that answers nothing now degrades the report, is held as `assistant_silent` and fails the run (`docs/GET-GOING.md`, Step 12).
+- **ChatGPT answered nothing in that run.** Every ask failed with 404: OpenAI had retired `gpt-5`, the id then in `MODELS.openai` (`src/config/run.ts`), and the run still passed green. Replaced on 2026-12-21, proven live from 22 December (the line above). An assistant that answers nothing now degrades the report, is held as `assistant_silent` and fails the run (`docs/GET-GOING.md`, Step 12).
 - **Who answered:** Perplexity, Claude on the subscription lane (`code_then_api`) and, for the first time in a scheduled run, Grok. Gemini was asked and is not counted in the share (`AEO_GEMINI_COUNTS` is empty).
 - **The cap stopped the paid assistants about half way** through each venture's questions, partly because failed ChatGPT asks were charged at their estimate. Since 2026-12-21 an ask refused unbilled (400, 401, 402, 403, 404, 429) gives its estimate back, and an assistant that refuses three in a row is asked nothing more of that venture.
 - **Win kits belong to the ventures.** Control Center says `aeo_kits_delivered`, so this engine proposes no kit. No kit plan is open, so no verify plan has gone live.
