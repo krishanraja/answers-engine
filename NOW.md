@@ -26,6 +26,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
+- The research run now notices a page of ours that answers a win kit's question even when no venture declared it, and puts the question forward for the off-week re-check. Nothing is asked again until Krish approves the plan and then the run. (2026-12-26)
 - From 3 January 2027 the research report shows the share of questions where we are cited first in four ways on one line: as counted now, without the ventures Krish holds, without the questions marked not worth chasing, and without both. The number that counts is unchanged. (2026-12-26)
 - The next paid research run, on 3 January 2027, asks each venture's questions nearest a win first, so the spending cap leaves out the long shots. That can raise the share with nothing won, so the report of that day opens by saying it cannot be compared with 20 December. (2026-12-26)
 - The engine no longer asks Krish to raise the research spending cap to an amount its own code refuses. At the 23 USD ceiling it makes no such ask and says what would have to change instead. No ceiling moved. (2026-12-26)
@@ -56,7 +57,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): A session builds Step 18 of `docs/GET-GOING.md`, noticing a shipped page that answers a kit's question without waiting to be told.
+- Next (2026-12-26): A session builds Step 19 of `docs/GET-GOING.md`, a forecast for each venture against the North Star's weekly ladder.
 - Waiting on Krish: whether Gemini's answers count in the share (`AEO_GEMINI_COUNTS`), since its key is set and it is already asked.
 - Closed: the hold on Control Center migration 20261204320000 (2026-12-19). The run of 20 December stored all eight packets with the status the old table refused.
 - North Star check (2026-12-26): holds.
