@@ -2,6 +2,22 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the documents say what is true after a day of decisions
+
+Why: a fresh reader found lines the day's decisions had overtaken. The one that
+mattered was "Waiting on Krish" in `NOW.md`: `parseWaitingOnKrish` puts it in
+the daily report, so the engine would have asked him again whether Gemini
+counts, which he answered that day.
+
+Mechanism: that line now asks only for the two repository variables he alone
+sets. The state line's deadline, the protocol version, a pointer to a deleted
+file and "even-week Sunday" are corrected. Off weeks are counted from 20
+December 2026, not by the number of the week.
+
+Limit: `NOW.md` was edited by hand this once, because closeout notes cannot
+reach those lines. The stamp in `docs/NORTH_STAR.md` still says 12 November:
+only Krish changes that file.
+
 ## 2026-12-26: the North Star's deadline is 31 January 2027
 
 Ruling (Krish, 2026-12-26): "Move it to 31 January", the North Star's deadline, from 25 January. It replaces his "Yes to all" to 25 January earlier the same day.
@@ -13,8 +29,8 @@ choice, is removed. The daily forecast (`src/protocol/forecast.ts`) counts the
 research run on the deadline day and asks it for the whole 50%.
 
 Limit: 31 January is itself a research Sunday, and GitHub often starts the run
-hours late, so its reading may arrive only at the very end of the day. Until
-Control Center's registry row is changed back it says 25 January.
+hours late, so its reading may arrive only at the very end of the day. Control
+Center's registry row went back to 31 January at 20:33 UTC that day.
 
 ## 2026-12-26: the final text of protocol 1.62.0
 

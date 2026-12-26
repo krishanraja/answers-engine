@@ -138,7 +138,7 @@ test('the plan: proposed by the daily report once a question is shipped or a kit
 
 // ---------- step two: the go-live ----------
 
-test('the go-live: on the Thursday to Saturday before an even-week Sunday, canonical and sorted, the estimate rounded up and capped', () => {
+test('the go-live: on the Thursday to Saturday before an off-week Sunday, canonical and sorted, the estimate rounded up and capped', () => {
   assert.equal(goLiveSunday(new Date('2026-11-25T05:12:00Z')), null, 'Wednesday')
   for (const d of ['2026-11-26', '2026-11-27', '2026-11-28']) assert.equal(goLiveSunday(new Date(`${d}T05:12:00Z`)), SUNDAY)
   assert.equal(goLiveSunday(new Date('2026-12-03T05:12:00Z')), null, 'the Sunday after is a research Sunday')

@@ -1283,7 +1283,7 @@ export function verifyCheckInProposal(payload: string, expiresAt: Date): Proposa
  * The verify lane's asks on the daily report (src/protocol/verify.ts): the
  * standing plan, once there is a shipped question or a kit plan he approved,
  * and never again after his No; with the plan approved, on the Thursday to
- * Saturday before an even-week Sunday, that Sunday's go-live behind spend (a
+ * Saturday before an off-week Sunday, that Sunday's go-live behind spend (a
  * go-live he has decided is not asked again); and, while the plan is open,
  * its check-in, after each off-week Sunday that ran or was skipped and at
  * least weekly. After an off-week Sunday whose go-live he approved and no
