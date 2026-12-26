@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { forecast, forecastLine, forecastProposal, gapRows, LADDER_PLAN_ID, RECALIBRATION_ID, type Forecast, type ForecastInput } from '../src/protocol/forecast.js'
-import { buildDirectiveReport, buildResearchReport, type DecisionLite } from '../src/protocol/reports.js'
+import { forecast, forecastLine, forecastProposal, gapRows, LADDER_CHECKIN_ID, LADDER_PLAN_ID, RECALIBRATION_ID, type Forecast, type ForecastInput } from '../src/protocol/forecast.js'
+import { canonicalJson, sha256Hex } from '../src/lib/canonical.js'
+import { buildDirectiveReport, buildResearchReport, WAITING_HEAD, waitingLines, type DecisionLite } from '../src/protocol/reports.js'
 import type { RunSummary, SubjectSummary } from '../src/protocol/measure.js'
 import { parseLadder, type RepoState } from '../src/protocol/state.js'
+import type { KitsWaiting } from '../src/schema/kit.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT } from './helpers.js'
 import { schemaErrors } from './schema-check.js'
@@ -32,8 +34,8 @@ const research = (subjects: SubjectSummary[]): EngineReport => buildResearchRepo
 // 60 questions asked: 2 won, and the most the route can give is 2 + 5 + 3 (the held venture's 4 do not count).
 const FAR = [subject('ctrl', [2, 3, 2, 5, 18, 4]), subject('legibility', [0, 4, 0, 0, 6], { held: true }), subject('secret-prospect-co', [0, 2, 1, 7, 10], { kind: 'prospect', product_slug: null, kits: undefined, held: undefined })]
 const NEAR = [subject('ctrl', [10, 12, 8, 5, 5])]
-const daily = (last: EngineReport | null, decisions: DecisionLite[] | null = [], r: RepoState = repo()) => buildDirectiveReport({
-  runId: 'aeo:2026-12-27:directive', mode: 'synthetic', observedAt: DAILY_AT, revision: 'abc', capturedAt: DAILY_AT, directive: { directive_id: 'd', chosen_by: 'rule', decisions_since: [] }, directiveError: null,
+const daily = (last: EngineReport | null, decisions: DecisionLite[] | null = [], r: RepoState = repo(), at = DAILY_AT) => buildDirectiveReport({
+  runId: `aeo:${at.toISOString().slice(0, 10)}:directive`, mode: 'synthetic', observedAt: at, revision: 'abc', capturedAt: at, directive: { directive_id: 'd', chosen_by: 'rule', decisions_since: [] }, directiveError: null,
   last: last ? { run_id: last.run_id, accepted_at: last.observed_at, report: last as unknown as Record<string, unknown> } : null, lastError: null, decisions, state: { repo: r, instruction: null, seen: false, evidenceUrl: null },
 })
 const asks = (r: EngineReport) => r.proposals.filter(p => p.proposal_id === LADDER_PLAN_ID || p.proposal_id === RECALIBRATION_ID)
@@ -128,4 +130,53 @@ test('at its longest the forecast line fits a report line', () => {
   const f = forecast({ repo: repo({ ladder: { week_of: '2026-11-16', week_target: 1 } }), last: { run_id: 'r', report: research(FAR) as unknown as Record<string, unknown> }, reading: { first: 2, asked: 60, day: '2026-12-20' }, next: NEXT } satisfies ForecastInput)
   assert.ok(forecastLine(f).length <= 500)
   assert.ok((forecastProposal(f as Forecast, NEXT).exact_payload ?? '').length <= 8000)
+})
+
+test('check-ins: the morning after a research run and each week after it, one a week, and never after his No', () => {
+  const at = (d: string) => new Date(`${d}T05:12:00Z`)
+  const yes = (day: string): DecisionLite => ({ proposal_id: RECALIBRATION_ID, decision: 'approved', decided_at: `${day}T09:00:00Z`, payload_sha256: '0'.repeat(64) }) as DecisionLite
+  const checkIn = (r: EngineReport) => r.proposals.filter(p => p.proposal_id === LADDER_CHECKIN_ID)
+  const on = (day: string, decisions: DecisionLite[]) => { const r = daily(research(FAR), decisions, repo(), at(day)); assertValid(r); return checkIn(r) }
+  // Approved before the run of 20 December: due the next morning.
+  const [first] = on('2026-12-21', [yes('2026-12-18')])
+  assert.deepEqual([first.stage, first.parent_proposal_id, first.wall, first.amount_usd], ['check_in', RECALIBRATION_ID, 'strategy', null])
+  assert.match(first.exact_payload ?? '', /The research run of Sunday 20 December 2026 read 2 of 60 questions/)
+  assert.match(first.exact_payload ?? '', /on Sunday 3 January 2027, needs 19 \(30\.4%\): 17 more\./)
+  assert.ok(!(first.exact_payload ?? '').includes('secret-prospect-co'))
+  assert.equal(on('2026-12-24', [yes('2026-12-18')])[0].payload_sha256, first.payload_sha256, 'the same week, the same words')
+  assert.notEqual(on('2026-12-28', [yes('2026-12-18')])[0].payload_sha256, first.payload_sha256, 'a new week')
+  // Approved after the run: nothing the next morning, then a week later it says nothing new was measured.
+  assert.deepEqual(on('2026-12-23', [yes('2026-12-22')]), [])
+  assert.match(on('2026-12-30', [yes('2026-12-22')])[0].exact_payload ?? '', /Nothing has been measured since your yes\./)
+  // Answered this week: not asked again. His No: never again.
+  const answer = (decision: DecisionLite['decision']) => ({ proposal_id: LADDER_CHECKIN_ID, decision, decided_at: '2026-12-22T09:00:00Z', payload_sha256: first.payload_sha256 }) as DecisionLite
+  assert.deepEqual(on('2026-12-24', [yes('2026-12-18'), answer('approved')]), [])
+  assert.equal(on('2026-12-28', [yes('2026-12-18'), answer('approved')]).length, 1)
+  assert.deepEqual(on('2026-12-28', [yes('2026-12-18'), answer('declined')]), [])
+  assert.deepEqual(on('2026-12-28', []), [], 'no yes, no check-in')
+})
+
+test('a change he made to the plan is quoted in its check-in only when its digest checks out', () => {
+  const text = 'Work Heartside first.'
+  const changed = (sha: string): DecisionLite => ({ proposal_id: RECALIBRATION_ID, decision: 'approved', decided_at: '2026-12-18T09:00:00Z', payload_sha256: '0'.repeat(64), amended: true, exact_payload: text, amount_usd: null, amended_sha256: sha }) as DecisionLite
+  const body = (d: DecisionLite) => daily(research(FAR), [d]).proposals.find(p => p.proposal_id === LADDER_CHECKIN_ID)?.exact_payload ?? ''
+  assert.ok(body(changed(sha256Hex(canonicalJson({ amount_usd: null, exact_payload: text })))).endsWith(`Your change, as you wrote it:\n${text}`))
+  const bad = body(changed('f'.repeat(64)))
+  assert.ok(!bad.includes(text) && /did not match its digest/.test(bad))
+})
+
+test('win kits that waited a fortnight: named by id with the engine that holds them, in lines that fit, and carried by the daily report', () => {
+  const w = (n: number, owner: string | null = 'synthetic/shop', known = true): KitsWaiting => ({ q8: known ? Array.from({ length: n }, (_, i) => `aaaaaaa${i}`) : [], owner, since: '2026-12-14', known })
+  assert.deepEqual(waitingLines([{ label: 'heartside', w: w(2) }, { label: 'pulse', w: w(1, null) }, { label: 'ctrl', w: w(0, null, false) }]), [
+    'Win kits waiting a fortnight or more with no page: heartside 2 (aaaaaaa0, aaaaaaa1), held by the engine in synthetic/shop; pulse 1 (aaaaaaa0), held by no engine this one knows of.',
+    'How long the win kits of ctrl have waited is not known: Control Center did not serve the last run\'s diagnosis.',
+  ])
+  const many = waitingLines(Array.from({ length: 8 }, (_, i) => ({ label: `venture-${i}`, w: w(5) })))
+  assert.ok(many.length > 1 && many.every(l => l.length <= 500 && l.startsWith(WAITING_HEAD)))
+  assert.equal(many.join(' ').match(/aaaaaaa/g)?.length, 40, 'every kit is named')
+  const last = research([subject('ctrl', [2, 3, 2, 5, 18], { kits_waiting: w(2) }), subject('legibility', [0, 4, 0, 0, 6], { held: true, kits_waiting: w(1) })])
+  assertValid(last)
+  const named = (r: EngineReport) => r.activity.map(a => a.line).filter(l => l.startsWith(WAITING_HEAD))
+  assert.deepEqual(named(last), ['Win kits waiting a fortnight or more with no page: ctrl 2 (aaaaaaa0, aaaaaaa1), held by the engine in synthetic/shop.'], 'never a held venture\'s')
+  assert.deepEqual(named(daily(last)), named(last))
 })

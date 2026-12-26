@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { CAPS } from '../config/run.js'
 import type { ControlCenterClient, EngineClient, TranscriptSource, ModelClient } from '../clients/types.js'
 import { CachedSite, type SiteFetcher } from '../clients/site.js'
-import { brandNamesFor, ourNamesFor, subjectsConfig, isHeld } from '../config/subjects.js'
+import { ownerRepoOf, brandNamesFor, ourNamesFor, subjectsConfig, isHeld } from '../config/subjects.js'
 import type { Ledger } from '../lib/cost.js'
 import { errText, log } from '../lib/log.js'
 import type { UsageMeter } from '../lib/usage.js'
@@ -24,7 +24,7 @@ import { gapFor } from './20-gap.js'
 import { proposeQueries } from './30-propose.js'
 import { probeLimitFor, probeQueries, type ProbeEvidence, type ProbeOutcome } from './40-probe.js'
 import { resample } from './41-samples.js'
-import { noticePages } from './46-noticed.js'
+import { kitsWaiting, noticePages } from './46-noticed.js'
 import { panelFor, panelQuestions, sampleSet, selectPanel, shippedFor, shippedOf, type PanelContext } from './55-panel.js'
 import { attachFeatures } from './68-features.js'
 import { brandNamesOf } from '../lib/names.js'
@@ -37,7 +37,7 @@ import { buildKits, gapCounts, kitCandidate, withEvidence, type Kit } from './62
 import { askBrandChecks, brandChecksOf, brandSummary, type BrandSummary } from './42-brand.js'
 import { annotateOffSite, buildSheet, checkMentions, sheetCounts, transitions, type CitedPagesCounts, type Sheet } from './48-cited-pages.js'
 import { crawlerLine, outcomeCounts, outcomeLine, outcomesFor, outcomeTargets, readSignals, type OutcomeCounts, type PacketOutcome } from './63-outcomes.js'
-import { KIT_BACKUPS_MAX, type NoticedPage, type SubjectDiagnosis } from '../schema/kit.js'
+import { KIT_BACKUPS_MAX, type KitsWaiting, type NoticedPage, type SubjectDiagnosis } from '../schema/kit.js'
 import { withFallback } from './stage.js'
 import { writeDigest } from './60-digest.js'
 import { applyVoice } from './65-voice.js'
@@ -131,7 +131,7 @@ export interface SubjectResult { slug: string; packet: AeoPacket; shipped: ShipR
  * payload's questions it found and asked (src/pipeline/verify.ts). Absent:
  * not measured.
  */
-export interface SubjectMore { brand?: BrandSummary; cited_pages?: CitedPagesCounts; outcomes?: OutcomeCounts; verify?: VerifySubject; noticed?: NoticedPage[] }
+export interface SubjectMore { brand?: BrandSummary; cited_pages?: CitedPagesCounts; outcomes?: OutcomeCounts; verify?: VerifySubject; noticed?: NoticedPage[]; kits_waiting?: KitsWaiting }
 
 export type { SubjectDiagnosis }
 
@@ -414,6 +414,10 @@ export async function runSubject(subject: ContextSubject, shared: Shared, deps: 
   if (noticed.length) {
     more.noticed = noticed
     log('pages_noticed', { subject: subject.slug, address: noticed.filter(n => n.how === 'address').length, title: noticed.filter(n => n.how === 'title').length })
+  }
+  if (built.length) {
+    const waiting = kitsWaiting({ kits: built, prior: subject.prior, week: opts.weekStart, answered: new Set([...trackedIds, ...noticed.map(n => n.query_id)]), owner: ownerRepoOf(subject.product_slug, subjectsConfig()) })
+    if (waiting) more.kits_waiting = waiting
   }
   // The sheet tells each kit which off-site places already mention us (stage 48).
   const questionWords = new Map(proposed.map(q => [q.query_id, q.norm] as const))

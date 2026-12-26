@@ -46,7 +46,7 @@ import {
   type SchemaVersion,
 } from '../schema/report.js'
 import { fortnightStart, nextScheduledRun, SCHEDULE_LATE_MS, silentEngines, upcomingRun, type RunSummary, type SubjectSummary } from './measure.js'
-import { checkInId, CHECKIN_PREFIX, GAP_CLASSES, KIT_PROPOSAL_PREFIX, kitPlans, kitProposalId, planIdOfCheckIn, type GapClass, type KitCandidate, type KitPlan, type PlanDecision } from '../schema/kit.js'
+import { checkInId, CHECKIN_PREFIX, GAP_CLASSES, KIT_PROPOSAL_PREFIX, kitPlans, kitProposalId, planIdOfCheckIn, type GapClass, type KitCandidate, type KitPlan, type KitsWaiting, type PlanDecision } from '../schema/kit.js'
 import { emptyStates, engineWon, PANEL_STATES, SAMPLES_PER_CONTESTED, WIN_SAMPLES, type TrackedQuestion } from '../schema/panel.js'
 import { buildEngineState, inWords, type RepoState } from './state.js'
 import { sha8 } from '../lib/text.js'
@@ -56,7 +56,7 @@ import type { CitedPagesCounts } from '../schema/citedPages.js'
 import type { OutcomeCounts } from '../schema/outcome.js'
 import { buildGoLive, checkInSundays, goLiveDecisionAt, goLiveSunday, nextOffWeekSunday, pastOffWeekSundays, planWeek, renderVerifyCheckIn, SKIP_LOOKBACK_DAYS, sundayOutcomes, VERIFY_CHECKIN_ID, VERIFY_DONE_EVENT, VERIFY_PLAN_ID, verifyGoLiveId, verifyIdsIn, verifyIdsLine, verifyPlanProposal, verifyPlanState, type VerifyRunRead } from './verify.js'
 import type { VerifyPayload } from '../schema/verify.js'
-import { answeredOn, forecast, forecastLine, forecastProposal, LADDER_PLAN_ID, RECALIBRATION_ID } from './forecast.js'
+import { answeredOn, forecast, forecastLine, forecastProposal, LADDER_CHECKIN_ID, LADDER_PLAN_ID, ladderCheckIn, RECALIBRATION_ID } from './forecast.js'
 
 export const SPEND_PROPOSAL_ID = 'aeo:spend:max-usd-per-run'
 // A win kit's plan id, aeo:kit:<product_slug>:<first 8 of query_id>, and its
@@ -642,6 +642,25 @@ export function noticedLine(by: ReadonlyArray<{ label: string; n: number }>): st
   return `This engine found ${plural(total, 'page')} of ours that ${total === 1 ? 'seems' : 'seem'} to answer a win kit's question and that no venture declared: ${by.map(b => `${b.label} ${b.n}`).join(', ')}. ${total === 1 ? 'Its question is' : 'Their questions are'} put forward for the off-week re-check, which asks nothing until Krish approves it. A venture that declares its page gets it asked in the next research run.`
 }
 
+export const WAITING_HEAD = 'Win kits waiting a fortnight or more with no page:'
+
+/**
+ * Each win kit that has waited a fortnight, and the engine that holds it: one
+ * line, or as many as the ids need at 500 characters each. Ids only, never a
+ * question. A venture whose wait is not known is said so.
+ */
+export function waitingLines(by: ReadonlyArray<{ label: string; w: KitsWaiting }>): string[] {
+  const parts = by.filter(b => b.w.known && b.w.q8.length).map(b => `${b.label} ${b.w.q8.length} (${b.w.q8.join(', ')}), held by ${b.w.owner ? `the engine in ${b.w.owner}` : 'no engine this one knows of'}`)
+  const out: string[] = []
+  for (const part of parts) {
+    const at = out.length - 1
+    if (at >= 0 && `${out[at]}; ${part}.`.length <= 500) out[at] += `; ${part}`
+    else out.push(`${WAITING_HEAD} ${part}`)
+  }
+  const unknown = by.filter(b => !b.w.known).map(b => b.label)
+  return [...out.map(l => `${l}.`), ...(unknown.length ? [`How long the win kits of ${unknown.join(', ')} have waited is not known: Control Center did not serve the last run's diagnosis.`] : [])]
+}
+
 /** "AI referrals: N sessions to M answer pages in 28 days", GA4 and Clarity apart; unknown when neither was served. */
 export function referralsPart(o: OutcomeCounts | undefined): string {
   if (!o) return 'AI referrals: unknown (no search signals served)'
@@ -810,6 +829,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   // on. The daily report and the plan job read this line back, so it goes early.
   const verifyLine = verifyIdsLine(verifyCandidates(placed))
   if (verifyLine) activity.push(line(verifyLine))
+  for (const l of waitingLines(placed.flatMap(x => (x.s.ok && x.s.kind === 'venture' && !x.s.held && x.s.kits_waiting ? [{ label: x.label, w: x.s.kits_waiting }] : [])))) activity.push(line(l))
   const noticedBy = placed.filter(p => p.s.ok && p.s.kind === 'venture' && !p.s.held && p.s.noticed?.length)
   if (noticedBy.length) activity.push(line(noticedLine(noticedBy.map(p => ({ label: p.label, n: p.s.noticed?.length ?? 0 })))))
 
@@ -1373,11 +1393,28 @@ function forecastAsks(i: DirectiveInput, objective: ObjectiveReading, next: Date
   const decisions = [...(i.directive?.decisions_since ?? []), ...i.decisions] as PlanDecision[]
   const id = f.reaches ? LADDER_PLAN_ID : RECALIBRATION_ID
   const answered = answeredOn(id, decisions)
-  if (!answered) return { lines, proposals: [forecastProposal(f, next)] }
-  const what = f.reaches ? 'the ladder plan' : 'the recalibration of the North Star'
-  const then = f.reaches ? '' : ' Only he changes docs/NORTH_STAR.md, and until he does the target stays.'
-  lines.push(line(`Krish ${answered.decision} ${what} on ${answered.decided_at.slice(0, 10)}, so it is not asked again.${then}`))
-  return { lines, proposals: [] }
+  const proposals: Proposal[] = []
+  if (!answered) proposals.push(forecastProposal(f, next))
+  else {
+    const what = f.reaches ? 'the ladder plan' : 'the recalibration of the North Star'
+    const then = f.reaches ? '' : ' Only he changes docs/NORTH_STAR.md, and until he does the target stays.'
+    lines.push(line(`Krish ${answered.decision} ${what} on ${answered.decided_at.slice(0, 10)}, so it is not asked again.${then}`))
+  }
+  // While a yes of his stands, a check-in after every research run and each
+  // week after it (AGENTS.md, "Check in after every research run"). His No on
+  // one stops them for good.
+  const stopped = answeredOn(LADDER_CHECKIN_ID, decisions)?.decision === 'declined'
+  const plan = [LADDER_PLAN_ID, RECALIBRATION_ID].map(x => answeredOn(x, decisions)).filter((d): d is PlanDecision => d?.decision === 'approved').sort((a, b) => Date.parse(b.decided_at) - Date.parse(a.decided_at))[0]
+  if (stopped) lines.push(line('Krish stopped the plan for the ladder with a No on its check-in, so there is no further check-in.'))
+  else if (plan && Date.parse(plan.decided_at) <= i.observedAt.getTime()) {
+    const checkIn = ladderCheckIn(f, plan, i.observedAt, next)
+    // The words change with each reading and each week; one he already answered is not asked again.
+    if (checkIn && !decisions.some(d => d.proposal_id === LADDER_CHECKIN_ID && d.payload_sha256 === checkIn.payload_sha256)) {
+      proposals.push(checkIn)
+      lines.push(line('A check-in on the ladder Krish approved is on his list.'))
+    }
+  }
+  return { lines, proposals }
 }
 
 function carriedObjective(i: DirectiveInput, nextRun: Date): ObjectiveReading {
@@ -1405,8 +1442,9 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
   if (i.last) activity.push(line(`Last full research run reported at ${utc(new Date(String(i.last.report.observed_at ?? i.last.accepted_at)))} (${i.last.run_id}).`))
   else if (i.lastError) activity.push(line(`Could not read back the last research report (${i.lastError}).`))
   else activity.push(line(`No full research run has reported in the last ${STALE_DAYS} days.`))
-  // The reading carried below is that run's, so its warning goes with it.
-  if (i.last && Array.isArray(i.last.report.activity) && (i.last.report.activity as ActivityLine[]).some(a => a?.line === ORDER_NOTE)) activity.push(line(ORDER_NOTE))
+  // The reading carried below is that run's, so its warning goes with it, and the kits it found waiting.
+  const lastLines = i.last && Array.isArray(i.last.report.activity) ? (i.last.report.activity as ActivityLine[]).map(a => a?.line).filter((l): l is string => typeof l === 'string') : []
+  for (const l of lastLines) if (l === ORDER_NOTE || l.startsWith(WAITING_HEAD)) activity.push(line(l))
   activity.push(line(pendingToday
     ? `Today's scheduled research run (the ${utc(next)} slot) has not reported yet; GitHub starts scheduled runs hours late.`
     : `Next scheduled research run: ${utc(next)} (every second Sunday at 04:00 UTC).`))

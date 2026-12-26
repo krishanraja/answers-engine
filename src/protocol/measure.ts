@@ -21,7 +21,7 @@ import type { CompareCounts } from '../lib/compare.js'
 import { urlMatchesDomain } from '../lib/domains.js'
 import type { ProbeDetail } from '../lib/probeDetail.js'
 import type { AeoPacket, SubjectKind } from '../schema/packet.js'
-import { KIT_BACKUPS_MAX, type GapClass, type KitCandidate, type NoticedPage, type SiteCounts, type SubjectDiagnosis } from '../schema/kit.js'
+import { KIT_BACKUPS_MAX, type GapClass, type KitCandidate, type KitsWaiting, type NoticedPage, type SiteCounts, type SubjectDiagnosis } from '../schema/kit.js'
 import type { SubjectPanel } from '../schema/panel.js'
 import type { BrandSummary } from '../schema/brand.js'
 import type { CitedPagesCounts } from '../schema/citedPages.js'
@@ -33,7 +33,7 @@ import type { OutcomeCounts } from '../schema/outcome.js'
  * outcomes in counts; and, on a verify run, the payload's questions this
  * subject found and asked.
  */
-export interface SubjectMoreSummary { brand?: BrandSummary; cited_pages?: CitedPagesCounts; outcomes?: OutcomeCounts; verify?: VerifySubject; noticed?: NoticedPage[] }
+export interface SubjectMoreSummary { brand?: BrandSummary; cited_pages?: CitedPagesCounts; outcomes?: OutcomeCounts; verify?: VerifySubject; noticed?: NoticedPage[]; kits_waiting?: KitsWaiting }
 
 /** A verify run's subject: the payload's query ids found in its last research packet, and those put to an engine. */
 export interface VerifySubject { found: string[]; asked: number; samples: number }
@@ -152,6 +152,8 @@ export interface SubjectSummary {
   verify?: VerifySubject
   /** Pages that answer a kit's question and that nobody declared (stage 46). A venture only; absent: none noticed. */
   noticed?: NoticedPage[]
+  /** The win kits that have waited a fortnight with no page (stage 46). A venture only. */
+  kits_waiting?: KitsWaiting
 }
 
 /** One research job's output: one subject in the workflow, any number locally. */
@@ -317,6 +319,7 @@ export function summariseSubject(packet: AeoPacket, domains: readonly string[], 
     ...(more?.cited_pages && packet.subject.kind === 'venture' ? { cited_pages: { ...more.cited_pages } } : {}),
     ...(more?.outcomes && packet.subject.kind === 'venture' ? { outcomes: more.outcomes } : {}),
     ...(more?.noticed?.length && packet.subject.kind === 'venture' ? { noticed: more.noticed.map(n => ({ ...n })) } : {}),
+    ...(more?.kits_waiting && packet.subject.kind === 'venture' ? { kits_waiting: { ...more.kits_waiting, q8: [...more.kits_waiting.q8] } } : {}),
     ...(more?.verify ? { verify: { ...more.verify, found: [...more.verify.found] } } : {}),
   }
 }
