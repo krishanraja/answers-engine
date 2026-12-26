@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-25
-head: 8010f80
+as_of: 2026-12-26
+head: b20d794
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
@@ -22,16 +22,12 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-25)
+## Where it is right now (as of 2026-12-26)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
-- The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
-- The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
-- `docs/QUALITY_MANUAL.md` says how good each part is, what checks it and how to raise it, and CI checks that every file and command it names is real. Two faults are closed in code, tested offline and first live on 3 January 2027: a site nobody could read is `unknown`, where it used to be reported as a missing page to write; and a question the model writes may not name our own product. (2026-12-24)
 - ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January. (2026-12-21)
-- **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`. It is the first research stored since 8 November; the runs of 22 November and 6 December asked their questions and stored nothing. The 1.5% above comes from this run.
-- **ChatGPT is not in that reading.** Every ChatGPT ask that Sunday came back 404, because OpenAI had retired the model asked for then, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the first line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
+- **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`, the first research stored since 8 November. The 1.5% above comes from it. **ChatGPT is not in that reading:** every ChatGPT ask came back 404 because OpenAI had retired the model, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
 - **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini is asked and left out of the share until Krish rules it in.
 - **Daily close check: working since 21 December.** It asked its first question that day ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)), stored the result and stayed inside its cap. Perplexity and Claude answered; ChatGPT came back 404 here too, before the model was replaced that night, so the next daily check is the first to ask the new one.
 - **Win kits belong to the ventures' own growth engines** (`aeo_kits_delivered` is on), so this engine proposes none. Verify runs are built and have never gone live: they need a shipped question or an approved plan, then Krish's yes to the spend. Held: Legibility and Full Time get no kit until Krish releases them (`config/subjects.json`).
@@ -40,6 +36,8 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 ## What changed recently
 
+- 2026-12-25 The North Star file now names the goal of Krish's that this repository serves, says in one line what the repository is for, and both lines were then rewritten as plain sentences that make sense to someone who has never seen the project. The North Star, its number, target and date are unchanged.
+- 2026-12-24 `docs/QUALITY_MANUAL.md` says how good each part is, what checks it and how to raise it, and CI checks that every file and command it names is real. Two faults are closed in code, tested offline and first live on 3 January 2027: a site nobody could read is `unknown`, where it used to be reported as a missing page to write; and a question the model writes may not name our own product.
 - 2026-12-23 The nightly docs steward is pinned to ai-harness #424, so its work lands even when main moves while it writes. Before, such a night went to a fallback branch. (2026-12-23)
 - 2026-12-22 A pull request merges itself only when no check on its head commit has failed or is still running. #97 merged on 22 December while its closeout check was red, because only the run named CI was counted. A pull request labelled keep now waits for Krish. (2026-12-22)
 - 2026-12-22 The protocol copy is Control Center's 1.61.0 bundle, and this page no longer lists the three faults that #96 fixed (the retired ChatGPT model, the old copy, the double Sunday at new year). (2026-12-22)
