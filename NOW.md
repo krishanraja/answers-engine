@@ -26,6 +26,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 25 January 2027. A bold swing every day; work that does not move the number waits.
 
+- The engine no longer asks Krish to raise the research spending cap to an amount its own code refuses. At the 23 USD ceiling it makes no such ask and says what would have to change instead. No ceiling moved. (2026-12-26)
 - `docs/VENTURE-CONTRACT.md` tells a venture's growth engine how to ship a win kit: name the page before it ships, declare it the day it is live. Its quotations are held to the protocol copy by a test. No venture has shipped a kit yet. (2026-12-26)
 - ChatGPT answers again. The daily checks of 22, 23, 24 and 25 December each asked it one question and got an answer, with no `openai_404`. It has not yet been asked a full research run's questions. The next build steps (14 to 24) are written in `docs/GET-GOING.md`. (2026-12-26)
 - ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January. (2026-12-21)
@@ -53,7 +54,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): A session builds Step 15 of `docs/GET-GOING.md`, so the engine never asks Krish for a spending amount its own code refuses.
+- Next (2026-12-26): A session builds Step 16 of `docs/GET-GOING.md`, so the questions nearest a win are asked first, and lands it before 2 January 2027.
 - Waiting on Krish: whether Gemini's answers count in the share (`AEO_GEMINI_COUNTS`), since its key is set and it is already asked.
 - Closed: the hold on Control Center migration 20261204320000 (2026-12-19). The run of 20 December stored all eight packets with the status the old table refused.
 - North Star check (2026-12-26): holds.
