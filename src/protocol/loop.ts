@@ -243,7 +243,7 @@ export async function runDirective(c: Client, o: DirectiveOpts): Promise<LoopOut
       const d = await c.getDirective()
       served = d.directive
       // Krish's instruction rides in this object by id (1.20.0); its words never reached it.
-      directive = { directive_id: d.directive.directive_id, chosen_by: d.chosen_by, decisions_since: Array.isArray(d.directive.decisions_since) ? d.directive.decisions_since : [], instruction: d.directive.krish_instruction ?? null }
+      directive = { directive_id: d.directive.directive_id, chosen_by: d.chosen_by, decisions_since: Array.isArray(d.directive.decisions_since) ? d.directive.decisions_since : [], instruction: d.directive.krish_instruction ?? null, ...(d.directive.features ? { features: d.directive.features } : {}) }
       log('protocol_directive', directiveLog(d.directive, d.chosen_by))
     } catch (e) {
       directiveError = codeOf(e, 'directive_unavailable')

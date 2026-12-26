@@ -1,4 +1,4 @@
-# The growth engine protocol, version 1.61.0
+# The growth engine protocol, version 1.62.0
 
 Every growth engine reports into Control Center through this one protocol, and Control Center pushes each engine its next move through it ([ADR-038](https://github.com/krishanraja/control-center/blob/main/docs/DECISIONS/038-one-protocol-for-growth-engines.md)). It replaces the per-engine receivers the handoffs asked for. The engines are:
 
@@ -35,6 +35,21 @@ The strategist specialist is not Control Center's in-app strategist. The in-app 
 ## Versions
 
 Control Center only ever adds within 1.x: a new minor version adds fields, never removes or changes one, and every older 1.x report is still taken. So:
+
+1.62.0 adds the contracts the growth engines build plan shares (Rulings,
+Krish, 2026-12-26). An objective in a report may carry a `forecast`: what
+this week's step needs, what has happened, whether the present route reaches
+it, and the basis (`features.forecast`; below, "The forecast beside your
+number"). A hold may be `reading_stale`, naming the objective and how many
+days old its newest reading is (`features.reading_stale`). One go-live may
+carry a day's exact emails, `growth-batch-actions/1`, which one yes of his
+releases, each with its own receipt (`features.batch_actions`; below, "One
+approval for a day's emails"): false until Control Center's batch executor is
+switched on, and until then taken only in a synthetic report. And the shape
+of `money_counts`, how many module sales and retainers and which way they are
+moving, never an amount (`features.money_counts`, false until it is served;
+below, "Module sales and retainers"). An older report is still taken; a
+`forecast` or a batch is refused before 1.62.0.
 
 1.61.0 says two silences plainly (`features.lapsed_asks`,
 `features.unnamed_meeting_times`). `GET decisions` carries `lapsed`, the
@@ -491,6 +506,8 @@ claim. This replaces sending such a note through the n8n workflow "Mindmaker
 OS | Send Email", which kept no receipt. Unsupported channels, attachments,
 spend and direct Visibility execution are blocked. An institutional first message may use its
 linked native Advisory relationship; Visibility still owns the session and gates.
+This is one email a go-live; a day's emails under one yes are a contract of
+their own (1.62.0, "One approval for a day's emails", below).
 
 A private service-only `growth_engine_actions` journal claims each proposal once,
 inside a transaction that checks both approvals and the current registry. A send
@@ -538,6 +555,9 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `ai_trends` | 1.56.0 | every engine, where the reading is served: the directive carries `ai_trends` (below, "The AI observatory") |
 | `trend_read`, `ai_reading`, `trend_calls` | 1.56.0 | the ai-observatory alone, as a specialist: `GET context` carries `trend_read`, a report may carry `reading`, and `POST /api/trends/ai-observatory` takes `calls` (below, "The AI observatory") |
 | `trend_values`, `verdict_rulings` | 1.57.0 | the ai-observatory alone: `trend_read` carries `values`, and Krish's approval of its weekly verdicts proposal records one ruling per call (below, "The AI observatory") |
+| `forecast`, `reading_stale` | 1.62.0 | every engine: an objective may carry a `forecast`, and a hold may be `reading_stale` with the reading's age (below, "The forecast beside your number") |
+| `batch_actions` | 1.62.0 | growth-mindmake, once the batch executor is switched on; false for every engine until then: a go-live may carry a day's exact emails (below, "One approval for a day's emails") |
+| `money_counts` | 1.62.0 | growth-mindmake, once it is served; false until then: `GET context` carries `records.money_counts` (below, "Module sales and retainers") |
 | `lapsed_asks` | 1.61.0 | every engine: `GET decisions` carries `lapsed` |
 | `unnamed_meeting_times` | 1.61.0 | growth-mindmake, where the context is served: the `meetings` coverage line may carry `unnamed_held_at` (below) |
 | `lane_a`, `revenue_by_ref` | 1.60.0 | growth-mindmake alone: `GET context` carries `lane_a` and `records.revenue_events`, a send off the rows may be a Lane A note and a strategy call its batch approval (below, "Lane A: his personal asks") |
@@ -611,7 +631,7 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 
 ### The AI observatory (1.56.0, 1.57.0)
 
-Ruling (Krish, 2026-12-03): calls are dated, scored and internal only. Make Your Mind Up stays 5 Whys; leaders, the strategist and Krish see the calls. krishanraja/ai-observatory, a private specialist, reads Control Center's trend store each week, writes one reading, makes dated calls on fixed numeric series and scores them against a "trend continues" baseline. Control Center keeps the store and serves the reads ([docs/app/everywhere/trends.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/trends.md)).
+Ruling (Krish, 2026-12-03): calls are dated and scored, and Make Your Mind Up stays 5 Whys. Ruling (Krish, 2026-12-25), on who sees one: while it is open, Krish, the strategist and paying clients; once it is scored, right or wrong, it may go public, each post on his yes. No engine that publishes is ever served a call. krishanraja/ai-observatory, a private specialist, reads Control Center's trend store each week, writes one reading, makes dated calls on fixed numeric series and scores them against a "trend continues" baseline. Control Center keeps the store and serves the reads ([docs/app/everywhere/trends.md](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/trends.md)).
 
 **`trend_read`, in the ai-observatory's `GET context`** (`features.trend_read`; `no-store`). Every part is bounded and says how it went: `{ "status": "not_read", "reason" }` when it failed or passed its bound, never an empty list or a zero.
 
@@ -926,13 +946,13 @@ Ruling (Krish, 2026-10-27): "After one of Jonny's pitches to someone else's show
 Ruling (Krish, 2026-11-13): morning drafts in Gmail with no press. He sends from Gmail. A draft he has not sent within 3 days is binned (his standing yes, for that bin only). You write the words; Control Center drafts them into his own Gmail and never sends.
 
 - **What is drafted.** Every email row action on any of the five rows whose `mailbox` is null or `krish` (never `jonny`, whose pitches are Jonny's lane above), that passes the same walls as his press (`rowCandidates`, read afresh by the lane itself, never another drafter's copy: live, current words, nobody he ruled out or wrote to in the last 14 days, nobody whose answer may ask for no more email, an address on record), with nobody drafted to from either box in the last 14 days and nobody sent a note in the 14 days after its send, and one draft a person: the best ranked of theirs. Right before each claim the proposal (still pending, not expired, not bumped) and the person (not do not contact or closed, no answer asking for no more email) are read again, so a press, a No or a do-not-contact in the minutes before is never drafted (`moved_on`). Your words pass his voice check first (`channel: email`); a hard fail is held, never rewritten, and the run says why (`voice_held`, `voice_reason`). An asset goes as the person's own SendLinks link, or the draft waits with its claim given back (`asset_held`). His Gmail must answer as his own box first (`verifyMailbox`), and the draft carries his own Gmail signature.
-- **One draft a proposal, ten a day, one open draft a person, whatever runs at once.** The table holds it, not a read: one draft per `proposal_id` across the lane and his own Draft press (which files its claim first as `job: row_press`, so whichever comes second is refused and his press says "Already drafted in your Gmail."), ten numbered places a day (`drafted_on`, `slot` 1 to 10, unique by box and day), and one morning draft a person not yet sent or binned. A second run that loses a place or a person is told so (`capped`, `taken`), never an error to him.
+- **One draft a proposal, ten a day, one open draft a person, whatever runs at once.** The table holds it, not a read: one draft at a time per `proposal_id` across the lane and his own Draft press (which files its claim first as `job: row_press`, so whichever comes second is refused and his press says "Already drafted in your Gmail."), ten numbered places a day (`drafted_on`, `slot` 1 to 10, unique by box and day), and one morning draft a person not yet sent or binned. A second run that loses a place or a person is told so (`capped`, `taken`), never an error to him.
 - **The order and the cap.** By your `rank`, then the row (`network`, `partners`, `reach_out`, `events`, `visibility`), then the proposal id. At most 10 a day in his box (his own civil day, in the time zone he set), at most 5 a run, every 2 minutes with the widget push and never later than 40 seconds into it (`out_of_time`), and only in his morning, from 05:00 until noon in that time zone (`MORNING_HOURS`): a row you send later waits for the next morning (the run says `after_hours`), so the drafts are one batch at the top of his Drafts.
-- **The proposal stays pending.** Drafting is not carrying it out: nothing is recorded on the proposal until he sends it. While it sits in his Gmail it leaves the widget and the Pipeline, and his one list counts it as waiting on a draft in his Gmail and names it with a press that opens the draft itself, and so does any other action to the same person (held `in_morning_drafts`); a proposal once drafted is never offered again, whatever became of the draft. A note he sent holds its person for 14 days after the send across every lane, his press and Jonny's pitches too (held `written_to_lately`). A draft holds its person while it can still be there: a recorded draft until a day past the bin, and a claim with no draft yet until its draft is found or shown not to exist.
+- **The proposal stays pending.** Drafting is not carrying it out: nothing is recorded on the proposal until he sends it. While it sits in his Gmail it leaves the widget and the Pipeline, and his one list counts it as waiting on a draft in his Gmail and names it with a press that opens the draft itself, and so does any other action to the same person (held `in_morning_drafts`); a proposal he sent, or whose draft he deleted himself, is never offered again. One he left until the 3-day bin cleared it rests until 14 days after it was written, and is then offered and drafted again, under every wall and inside the same ten a day, for as long as your latest run still puts it forward (ADR-055). A note he sent holds its person for 14 days after the send across every lane, his press and Jonny's pitches too (held `written_to_lately`). A draft holds its person while it can still be there: a recorded draft until a day past the bin, and a claim with no draft yet until its draft is found or shown not to exist.
 - **A claim is never given back blind.** A draft is recorded before it counts. When Gmail may have made a draft without saying so (a timeout, a dropped answer), or its record cannot be written and Gmail will not take it back, the claim stays (`unsure`). A claim a run was cut off on, 15 minutes old with no draft, is looked for in his Drafts (a read: a draft to that address with that subject since the claim). Found, it is recorded and followed like any other (`claims_adopted`) only when the draft's opening is the lane's own words, so the bin can never reach a draft he wrote himself; a draft that is not the lane's gives the claim back. None in his Drafts, his sent mail is searched the same way: a send there keeps the claim, so the proposal is never drafted to them again. None in either, the claim is given back (`claims_cleared`); anything unreadable keeps it for the next read (`claims_kept`), looked at again at most every 6 hours.
 - **His send.** Read from the draft's thread in his box, at most every half hour for 30 days: when he sends it, `sent_at` is recorded and the proposal is carried out as a draft (`carried_out: draft`, as his own press records one; the executor never sends it). A send he scheduled counts as sent for every hold and is never binned or deleted; it is recorded once it goes.
 - **The first answer, from the recipient only.** Only a message from the address his note went to, or another address Control Center holds for that person, is their answer; a cc'd colleague, an assistant or anyone else is passed over, and a later message from the recipient is still read. A reply sets `replied_at`. Words that may ask not to be written to again (please unsubscribe, unsubscribe me, remove or take me off your list, remove me at the end of a sentence, remove or delete my address or details, stop emailing me, do not contact or email me, don't reach out again, opt me out, opt out of your emails; never "remove me from the cc", "our unsubscribe rate" or "don't email me here, use my new address") set `opted_out_at` and `replied_at`. That is a guess from words, so it never marks anyone do not contact: it keeps the person out of every lane that drafts on its own (the rows, so the widget, the Draft press and the morning lane, and Jonny's pitches; `optedOut` in `api/_rowPress.ts`), and their reply waits on his list for him to read. A mail server's failure notice is looked for before any automatic answer (a bounce often carries `Auto-Submitted`) and sets `bounced_at`; it marks the address invalid only when the notice names the address the note went to and the person still holds it, so a bounce for a cc'd colleague's address marks nothing. A person answering his subject is never a bounce, whatever the subject says, unless a mail server sent it. A notice that delivery is only delayed is neither, and nor is an automatic answer: its headers first (`Auto-Submitted`, `X-Autoreply`, `X-Autorespond`, `Precedence` auto_reply, bulk or junk, `X-Auto-Response-Suppress`), then its own subject, then an opening that says out of the office, away or on leave with when it ends, and never one that answers him (a question, a yes, a time to talk), which is a person who happens to be away.
-- **The bin, and closing.** A row is closed unsent only after a thread read that succeeded and shows no send and nothing scheduled; an unreadable thread is tried again, never closed. Each read looks at the draft itself by its own id (a read): gone, he deleted it, and it is closed at once as `discarded`, freeing the person. A draft he has not sent 72 hours after it was made is deleted from his Drafts, by its own draft id only (the bin is the lane's only delete), and stamped `binned_at`. A delete Gmail refuses leaves it for the next run. Either way the proposal leaves pending the way your own withdrawal does (`expired`, `done_evidence: { kind: "binned", reason, people_draft_id }`), never as his No or his Clear, so nothing counts it as waiting on his yes. When he marks the person do not contact, or you take the ask back, after it was drafted, nothing deletes the draft before the bin: his list names it for him to delete ("<name> is now marked do not contact. Delete the draft to them in Gmail.", held `morning_draft_to_delete`).
+- **The bin, and closing.** A row is closed unsent only after a thread read that succeeded and shows no send and nothing scheduled; an unreadable thread is tried again, never closed. Each read looks at the draft itself by its own id (a read): gone, he deleted it, and it is closed at once as `discarded`, freeing the person. A draft he has not sent 72 hours after it was made is deleted from his Drafts, by its own draft id only (the bin is the lane's only delete), and stamped `binned_at`. A delete Gmail refuses leaves it for the next run. Either way the proposal leaves pending the way your own withdrawal does (`expired`, `done_evidence: { kind: "binned", reason, people_draft_id }`), never as his No or his Clear, so nothing counts it as waiting on his yes. Keep proposing one the bin cleared when it is still right: it can be drafted again from 14 days after it was written. Its first row then gives up its `proposal_id` (null in `drafts`) and keeps its dates, its `contact_id` and its `approach`, `proposal:<the proposal's id>`. One he deleted is his answer: do not propose it again. When he marks the person do not contact, or you take the ask back, after it was drafted, nothing deletes the draft before the bin: his list names it for him to delete ("<name> is now marked do not contact. Delete the draft to them in Gmail.", held `morning_draft_to_delete`).
 - **A reply comes to his list.** When the recipient answers a note he sent (`replied_at`, not a bounce), it is one item on his one list, "<first name> replied. Book the call", with one press that opens their reply in his own Gmail and the step "Reply with two or three times you are free this week." (the `reply` source, `api/_waiting.ts`; Ruling, Krish, 2026-11-13). One a person: a person's newest reply decides, and Advisory's deal for the same person wins, a pitch to a show that names them included. It closes itself when the call is on his calendar (the same `meeting_booked` check a deal that replied uses, counting only a call made at or after the reply, so the next of a standing catch-up never counts), which stamps the draft's `booked_at` with when the call was made. His Clear (he booked it or answered them himself) takes it off his list but not out of that calendar look: he most often answers with times and the call lands a day later, and that booking still reaches `booked_at`. His Purge (it is going nowhere) ends the look with no booking. A reply whose words may ask for no more email is its own item, "<first name> replied and may be asking not to be emailed again", the same press, the step "Read it. Nothing more goes to them from the drafting lanes either way.", closed only by his Clear or Purge (`his_word`), never by a call. Neither is written into your context, and nothing is sent. Until migration `20261113150000_morning_replies.sql` is applied nothing is asked.
 - **In the context.** `drafts` carries each one as `job: morning`, `mailbox: krish`, with its `proposal_id`, its `visibility_target_id` for a stage, and `sent_at`, `replied_at`, `booked_at` (when the call on his calendar was made, after their reply, whether or not he had pressed Clear), `opted_out_at`, `bounced_at` and `binned_at`; his own Draft press's claim shows as `job: row_press` (its proposal records the press). Learn from which you wrote that he sent, that were answered, that became a booked call, and that he left to the bin. **Suppress anyone with `opted_out_at`:** never propose another action to them in any lane; Control Center keeps them out of its drafting lanes and their reply is on his list, but it never marks them do not contact, so the suppression is yours as well. A bounced address is out of every route you are given. The migration is `20261113120000_morning_drafts.sql`; until it is applied nothing is drafted, the run says so, and every reader that names its columns reads without them.
 - **Switching the lane off.** Hold growth-mindmake on Growth > Engines: nothing more is drafted, and the outcome read and the bin keep running for what is already in his Drafts. Never revert the code to stop it: the code before this lane cannot see a morning draft, so it would offer the drafted proposals again, let the old Draft press make a second draft, never bin the waiting ones and never record their sends. If a revert cannot be avoided, first hold the engine, let the bin and the outcome read close every open morning draft (or delete them by their recorded ids), and only then revert.
@@ -947,6 +967,34 @@ Mindmake M1 of the plan Krish approved on 8 December 2026 (growth-mindmake `docs
 - **Which approval binds a draft: the batch approval alone.** His one Clear on `gmab-<batch>` binds every note it lists, each to its own payload digest. Control Center drafts a note only when its proposal id and digest are in a batch he approved as written (`decided_payload_sha256` is the batch's digest, nothing amended), the note is still pending and live, its `ask_ref` and its own send window are the batch's, and the window has not closed. A note whose words changed has a new digest and waits for a new batch approval; a draft already in his Gmail with the old words is taken back first, unless he worked on it. On his one list the batch is one item with every note inside it (who it goes to, its subject and its words), never fifteen asks; a batch one of whose notes changed after it was listed is held (`lane_a_note_changed`) until you send it again. A note answered on its own is refused, and so is an amended batch; a note is carried out (`carried_out: draft`, recorded when he sends it) only once its own Lane A draft is in his box. The send itself is always his press in Gmail.
 - **The drafts.** Filed in `people_drafts` as `job: lane_a`, `mailbox: krish`, with the note's `proposal_id` and its `ask_ref`, one draft a note and one draft a ref (the table holds both). The walls a morning draft has still hold: the person not do not contact or closed, not someone whose answer asked for no more email, an address on record that never asked to be deleted, Gmail answering as his own box, and his voice check (a hard fail is held, never rewritten). His approval is the batch, so there is no daily cap, no morning hours and no fortnight rule. A Lane A draft is never binned: it waits in his Drafts for his send, and is closed unsent only when he deletes it himself. His send, a reply, a bounce and an opt-out are read as a morning draft's are, a reply comes to his list as one, and a call booked after it stamps `booked_at`. In the context, `drafts` carries each with its `ask_ref`, so sent, replied and booked join to the ref.
 - **Paid, by ref (`features.revenue_by_ref`).** `records.revenue_events` is `[{ ask_ref, paid_at }]`: each ask ref on a Lane A draft or note for which Stripe holds a settled payment whose metadata carried that `ask_ref` (`paidByRef` in `api/_revenue.ts`), with when the first one settled. A refund row is never itself counted as a payment, but a payment refunded later still reads as paid: the read does not net refunds off. Null when a read failed, which is unknown, never unpaid.
+
+### One approval for a day's emails (1.62.0, `features.batch_actions`)
+
+Ruling (Krish, 2026-12-26): "Yes, except my network." One approval of a day's exact batch releases every email in it, each with its own receipt. Anyone inside his own network stays in his hands, as he ruled on 28 October. **While the flag is false nothing here is carried out:** a live report carrying a batch is refused, so no yes of his can rest on something nothing would send. Build and prove your side with synthetic reports, which are checked in full.
+
+- **One go-live, one box, one day.** `wall: send`, `stage: go_live`, `parent_proposal_id` its approved plan, `channel: email`, no `row`, and `amount_usd` null or 0. Its `exact_payload` is the JSON text of:
+
+```json
+{
+  "schema": "growth-batch-actions/1",
+  "day": "2027-01-11",
+  "mailbox": "jonny",
+  "not_before": "2027-01-11T08:00:00Z",
+  "expires_at": "2027-01-12T18:00:00Z",
+  "actions": [
+    { "action_id": "pitch-0001", "payload_sha256": "<64 hex>", "action": { "version": 2, "channel": "email", "recipient_contact_id": "<contact id>", "subject": "...", "body": "...", "form": null, "mailbox": "jonny" } }
+  ]
+}
+```
+
+- **The emails.** 1 to 40, each a whole version 2 email action to a different contact, naming the batch's own `mailbox`. `jonny` is Jonny's box. `krish` is for cold emails alone, each carrying its `cold` mark ("Cold email", below). A Lane A note or a `follow_up` is Krish's own to send, so it is never in a batch. No action carries an address: Control Center reads it from the contact. The words have no blank space around them, so what he reads is what is sent.
+- **The digests.** Each `payload_sha256` in the list is SHA-256 of canonical JSON of that `action` exactly as sent, and the proposal's own `payload_sha256` is SHA-256 of canonical JSON of the whole batch. Both are recomputed when the report arrives, and a wrong one refuses the report.
+- **The window.** `expires_at` is after `not_before` by at most 50 hours. Nothing is sent outside it, and an email not sent by then needs a new yes. The text is at most 200,000 characters, inside the report's own 512 KB.
+- **`action_id` is one message, for good.** It is yours, stable, and never used again for another message. Each is claimed once across every batch you ever send, so a second batch naming one already claimed sends nothing for it. A message whose words change after his yes has a new digest, so his yes no longer covers it: it goes back to him in a new batch under a new `action_id`. He approves a batch as written or declines it with a reason; it is never amended.
+- **Who is never sent to.** Control Center reads each person again when it claims their email. Anyone whose `in_network` is true, or could not be read, is refused with the hold `network_is_krish`; you leave them out of the batch yourself ("Inside his network", below). A person closed, marked do not contact, with no usable address, or whose reply asked for no more email is refused too. One refused email never stops the others.
+- **The receipts.** `POST /api/growth/engines/<slug>/execute/<proposal_id>` carries out what the approved batch has left, and may be called again safely: it sends only what was never claimed. `GET` on the same path only reads. Both answer `{ ok, batch: { proposal_id, payload_sha256, mailbox, day }, receipts: [{ action_id, payload_sha256, state, hold, provider_id, submitted_at, verified_at }] }`, one receipt for every email in the batch, in its order. `state` is `waiting` (not yet claimed), `held` (refused, with `hold` saying why), `claimed`, `submitted` (Gmail took it), `verified` or `unknown`. `ok` is true only when every email is `verified` or `held`.
+- **Verified means read back.** Only an independent read of the sent message, in the box it left from, with the same recipient, subject and words, makes it `verified`. An email whose send could not be confirmed stays `claimed` or `unknown` and is never sent again.
+- **Count only `verified`.** A yes is not a send, and neither is `submitted`.
 
 ### Cold email: one click or STOP deletes the address (1.39.0, `features.cold_email`)
 
@@ -1042,6 +1090,50 @@ Each morning Control Center reads your repository's North Star number from your 
 The target your directive gives that objective is your own repository's: the `target` of the `north-star-metric` block in your `docs/NORTH_STAR.md`, read by the same morning refresh, never the registry's copy (`withOwnTarget` in `api/_growthEngines.ts`, `ENGINE_NUMBER_OBJECTIVES` in `api/_northStarRefresh.ts`). When Krish raises it in your repository, the next directive carries it with no migration here. Until the block has been read, the registry's target stands.
 
 A completed week's count (a window that started before this week's rung) is measured against that week's rung and dated its last day, and your line says "in the week of" that Monday, never "this week" (`countedWeekOf`). Unknown, never zero, when the report is synthetic, more than 36 hours old, null, not a number (a whole count for people or meetings), or another window: the line then stays as your own session last wrote it.
+
+### The forecast beside your number (1.62.0, `features.forecast`, `features.reading_stale`)
+
+A number says where you are. A forecast says whether the way you are working reaches the next step of your ladder. Send it on the objective it is about, once a week or whenever it changes:
+
+```json
+"forecast": {
+  "from": "2027-01-11", "to": "2027-01-17",
+  "needed": 6, "happened": 2, "reaches": "no",
+  "basis": "Two of the last forty emails became a meeting. Six meetings need about 120 emails, and 40 were sent.",
+  "inputs": [{ "measure": "emails sent", "needed": 120, "happened": 40 }]
+}
+```
+
+| Field | What it is |
+|---|---|
+| `from`, `to` | the first and last day it speaks about |
+| `needed` | what this week's step needs, in the objective's own unit |
+| `happened` | what has happened so far in those days, in the same unit |
+| `reaches` | `yes`, `no` or `unknown`: whether carrying on the present way reaches the step |
+| `basis` | whole sentences saying which real counts it rests on and the sum, at most 1,000 characters |
+| `inputs` | optional, up to 8 counts it depends on, each `{ measure, needed, happened }` |
+
+- **Not measured is `null`, never 0.** When `needed`, `happened` or any input's number is null, `reaches` must be `unknown`; the report is refused otherwise. State a need only from rates you have observed.
+- **It changes nothing else.** A forecast never moves a target, a date or the ladder. When the step cannot be reached, propose a recalibration behind the strategy wall, and Krish decides.
+- **Public repositories:** `basis` and `measure` are plain words, never a person, an address or an amount of money.
+
+**When the reading itself is old.** If the number you steer by is older than your own freshness limit, say so as a hold: `{ "reason": "reading_stale", "objective_key": "<your objective>", "age_days": 16, "detail": "..." }`. `age_days` is how old the newest reading is when you report, or `null` when it was never read. Both fields are required on a `reading_stale` hold from 1.62.0, and mean nothing on any other hold.
+
+### Module sales and retainers, counts only (1.62.0, `features.money_counts`)
+
+growth-mindmake's repository is public, so it is told how many and which way, never how much. Once served, `records.money_counts` in `GET context` is:
+
+```json
+{
+  "as_of": "2027-01-11T05:10:00Z",
+  "module_sales": { "availability": "measured", "reason": null, "current": 2, "previous": 1, "direction": "up" },
+  "retainers": { "availability": "missing", "reason": "source_not_connected", "current": null, "previous": null, "direction": "unknown" }
+}
+```
+
+- `module_sales` counts the sales settled in the last 28 days (`current`) and in the 28 days before (`previous`). `retainers` counts those running now and those running 28 days ago.
+- `direction` is `up`, `down`, `level` or `unknown`. `availability` is `measured` or `missing`, with `reason` when it is missing. Null is unknown, never none.
+- No amount, currency, customer, product name or payment id is ever in it. Your report may carry the count.
 
 ### An asset in an email: one SendLinks link per person (no version, `features.asset_links`)
 
@@ -1328,11 +1420,11 @@ The schema is [engine-report.schema.json](engine-report.schema.json). It and the
 | `observed_at` | When the facts were read |
 | `source` | `{ revision, captured_at }`: the commit or snapshot the run used |
 | `status` | `ready`, `held` (it ran and held its work, with reasons) or `degraded` (some sources missing). A business hold is not an error |
-| `objectives[]` | One reading per objective: `{ key, value, unit, window_start, window_end, timezone, availability: measured\|missing\|stale, reason }`. Unknown is `value: null` with a reason, never zero. A measured zero is `0` |
+| `objectives[]` | One reading per objective: `{ key, value, unit, window_start, window_end, timezone, availability: measured\|missing\|stale, reason[, forecast] }` (`forecast`, 1.62.0, above). Unknown is `value: null` with a reason, never zero. A measured zero is `0` |
 | `activity[]` | What it did: `{ line, evidence_url }`, in plain words |
 | `proposals[]` | At most 10, or 40 from 1.6.0, each shaped as below |
 | `events[]` | What closed: `{ event, proposal_id, at, evidence_url }`. An event closes a proposal only when it names that proposal and the event in its `close_condition`, and closes a walled proposal only after Krish approved it |
-| `holds[]` | `{ reason, detail }` for anything it held |
+| `holds[]` | `{ reason, detail }` for anything it held; `reading_stale` also carries `objective_key` and `age_days` (1.62.0) |
 | `inspiration_used[]` | 1.21.0, optional, growth-makeyourmindup (`features.inspiration_used`): the cards Krish ticked as a style to use that an asset you made used, `{ card_id, asset, made_at }`, at most 40. `asset` is what you made, in words, never an address or a link; `made_at` an ISO time or null. A use reported after his tick closes it (above, "His inspiration board") |
 | `priorities[]`, `obsessions[]`, `next_steps[]`, `instruction_acks[]` | 1.20.0, optional, only when the directive says `features.engine_state`: your state on every place, and what you did with his instruction (above, "Krish's instruction and the engine's state") |
 | `withdrawn[]` | 1.10.0, optional (capabilities say `features.withdrawn: true`): your own pending proposals you take back, `{ proposal_id, reason }`, at most 40. Each one Krish has not decided becomes `expired` with your reason kept (`done_evidence: { kind: 'withdrawn', reason, run_id }`) and leaves his list; one he decided, or another engine's, is left as it is. A proposal may not be both proposed and withdrawn in one report, and a reason is words, never an address. Use it when the record a proposal rested on is gone, so it could never run |

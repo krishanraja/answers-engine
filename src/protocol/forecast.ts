@@ -26,7 +26,7 @@
  */
 import { canonicalJson, sha256Hex } from '../lib/canonical.js'
 import { amendedVersion, type PlanDecision } from '../schema/kit.js'
-import type { Proposal } from '../schema/report.js'
+import type { ObjectiveForecast, Proposal } from '../schema/report.js'
 import { nextScheduledRun } from './measure.js'
 import { inWords, type RepoState } from './state.js'
 
@@ -159,6 +159,28 @@ export function forecast(i: ForecastInput): ForecastRead {
 const day = (d: string) => inWords(new Date(`${d}T00:00:00Z`)).replace(/ at .*$/, '')
 const pct = (first: number, asked: number) => `${((100 * first) / asked).toFixed(1)}%`
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * The forecast as the objective carries it (protocol 1.62.0): the next
+ * research run's step, against the newest reading. The route's reach is a
+ * ceiling, so it can prove a no and never a yes: yes is said only when the
+ * newest reading already meets the step, and in between it is unknown.
+ */
+export function objectiveForecast(f: ForecastRead, at: Date, next: Date): ObjectiveForecast {
+  if (f.state === 'unknown') {
+    const to = ymd(next)
+    return { from: ymd(at) < to ? ymd(at) : to, to, needed: null, happened: null, reaches: 'unknown', basis: `Not known, because ${f.reason}.`.slice(0, 1000) }
+  }
+  const step = f.runs[0]
+  const reaches = f.first >= step.needed ? 'yes' : f.reach < step.needed ? 'no' : 'unknown'
+  const why = reaches === 'yes' ? 'The newest reading already meets it.'
+    : reaches === 'no' ? 'That is fewer than the step needs, so it takes new wins from other pages.'
+      : 'That would be enough, and how many of them will be won is not known.'
+  return {
+    from: f.from.day, to: step.date, needed: step.needed, happened: f.first, reaches,
+    basis: `The research run of ${day(f.from.day)} asked ${f.asked} questions and ${f.first} had one of our sites cited first. The straight line to ${f.target}% by ${day(f.deadline)} is ${step.share.toFixed(1)}% at the run of ${day(step.date)}, which is ${step.needed} if it asks as many. Winning every question that is one step away as well would give ${f.reach}. ${why}`.slice(0, 1000),
+  }
+}
 
 /** The forecast as one line of the daily report: counts, or why it is unknown. */
 export function forecastLine(f: ForecastRead): string {

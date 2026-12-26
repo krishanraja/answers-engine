@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { forecast, forecastLine, forecastProposal, gapRows, LADDER_CHECKIN_ID, LADDER_PLAN_ID, RECALIBRATION_ID, type Forecast, type ForecastInput } from '../src/protocol/forecast.js'
-import { canonicalJson, sha256Hex } from '../src/lib/canonical.js'
+import { forecast, forecastLine, forecastProposal, gapRows, LADDER_CHECKIN_ID, LADDER_PLAN_ID, objectiveForecast, RECALIBRATION_ID, type Forecast, type ForecastInput } from '../src/protocol/forecast.js'
+import { canonicalJson, reportDigest, sha256Hex } from '../src/lib/canonical.js'
 import { buildDirectiveReport, buildResearchReport, WAITING_HEAD, waitingLines, type DecisionLite } from '../src/protocol/reports.js'
 import type { RunSummary, SubjectSummary } from '../src/protocol/measure.js'
 import { parseLadder, type RepoState } from '../src/protocol/state.js'
 import type { KitsWaiting } from '../src/schema/kit.js'
-import { validateReport, type EngineReport } from '../src/schema/report.js'
+import { parseFeatures, validateReport, type DirectiveFeatures, type EngineReport } from '../src/schema/report.js'
 import { ROOT } from './helpers.js'
 import { schemaErrors } from './schema-check.js'
 
@@ -34,8 +34,8 @@ const research = (subjects: SubjectSummary[]): EngineReport => buildResearchRepo
 // 60 questions asked: 2 won, and the most the route can give is 2 + 5 + 3 (the held venture's 4 do not count).
 const FAR = [subject('ctrl', [2, 3, 2, 5, 18, 4]), subject('legibility', [0, 4, 0, 0, 6], { held: true }), subject('secret-prospect-co', [0, 2, 1, 7, 10], { kind: 'prospect', product_slug: null, kits: undefined, held: undefined })]
 const NEAR = [subject('ctrl', [10, 12, 8, 5, 5])]
-const daily = (last: EngineReport | null, decisions: DecisionLite[] | null = [], r: RepoState = repo(), at = DAILY_AT) => buildDirectiveReport({
-  runId: `aeo:${at.toISOString().slice(0, 10)}:directive`, mode: 'synthetic', observedAt: at, revision: 'abc', capturedAt: at, directive: { directive_id: 'd', chosen_by: 'rule', decisions_since: [] }, directiveError: null,
+const daily = (last: EngineReport | null, decisions: DecisionLite[] | null = [], r: RepoState = repo(), at = DAILY_AT, flags: Partial<DirectiveFeatures> = {}) => buildDirectiveReport({
+  runId: `aeo:${at.toISOString().slice(0, 10)}:directive`, mode: 'synthetic', observedAt: at, revision: 'abc', capturedAt: at, directive: { directive_id: 'd', chosen_by: 'rule', decisions_since: [], features: { engine_state: true, krish_instruction: false, ...flags } }, directiveError: null,
   last: last ? { run_id: last.run_id, accepted_at: last.observed_at, report: last as unknown as Record<string, unknown> } : null, lastError: null, decisions, state: { repo: r, instruction: null, seen: false, evidenceUrl: null },
 })
 const asks = (r: EngineReport) => r.proposals.filter(p => p.proposal_id === LADDER_PLAN_ID || p.proposal_id === RECALIBRATION_ID)
@@ -179,4 +179,44 @@ test('win kits that waited a fortnight: named by id with the engine that holds t
   const named = (r: EngineReport) => r.activity.map(a => a.line).filter(l => l.startsWith(WAITING_HEAD))
   assert.deepEqual(named(last), ['Win kits waiting a fortnight or more with no page: ctrl 2 (aaaaaaa0, aaaaaaa1), held by the engine in synthetic/shop.'], 'never a held venture\'s')
   assert.deepEqual(named(daily(last)), named(last))
+})
+
+test('protocol 1.62.0: the forecast goes on the objective only where Control Center takes it, and says yes, no or unknown honestly', () => {
+  const on = (last: EngineReport | null, r = repo()) => { const x = daily(last, [], r, DAILY_AT, { forecast: true }); assertValid(x); return x }
+  const off = daily(research(FAR))
+  assertValid(off)
+  assert.deepEqual([off.schema_version, 'forecast' in off.objectives[0]], ['1.20.0', false])
+  const no = on(research(FAR))
+  assert.equal(no.schema_version, '1.62.0')
+  const { basis, ...f } = no.objectives[0].forecast!
+  assert.deepEqual(f, { from: '2026-12-20', to: '2027-01-03', needed: 19, happened: 2, reaches: 'no' })
+  assert.match(basis, /asked 60 questions and 2 had one of our sites cited first\./)
+  assert.ok(!basis.includes('secret-prospect-co') && basis.length <= 1000)
+  // 10 won and 20 a step away can meet the 13 due, which proves nothing about how many will be won.
+  assert.equal(on(research(NEAR)).objectives[0].forecast!.reaches, 'unknown')
+  assert.equal(on(research([subject('ctrl', [30, 0, 0, 5, 5])])).objectives[0].forecast!.reaches, 'yes')
+  // An input nobody read: no number, and unknown.
+  const unread = on(research(FAR), repo({ ladder: null })).objectives[0].forecast!
+  assert.deepEqual([unread.needed, unread.happened, unread.reaches], [null, null, 'unknown'])
+  assert.match(unread.basis, /^Not known, because /)
+  assert.equal(on(null).objectives[0].forecast!.reaches, 'unknown')
+  // The validator refuses what Control Center would.
+  const bad = structuredClone(no)
+  bad.objectives[0].forecast!.needed = null
+  bad.payload_sha256 = reportDigest(bad as unknown as Record<string, unknown>)
+  assert.match(JSON.stringify(validateReport(bad)), /unknown while a number is not measured/)
+  const old = structuredClone(no); old.schema_version = '1.20.0'
+  old.payload_sha256 = reportDigest(old as unknown as Record<string, unknown>)
+  assert.match(JSON.stringify(validateReport(old)), /needs schema_version 1\.62\.0/)
+  assert.deepEqual(parseFeatures({ engine_state: true, krish_instruction: true, forecast: true, reading_stale: 'yes' }), { engine_state: true, krish_instruction: true, forecast: true })
+})
+
+test('protocol 1.62.0: a reading past 15 days is a reading_stale hold with its age, only where Control Center takes it', () => {
+  const late = new Date('2027-01-06T05:12:00Z')
+  const r = daily(research(FAR), [], repo(), late, { reading_stale: true })
+  assertValid(r)
+  assert.equal(r.schema_version, '1.62.0')
+  assert.deepEqual(r.holds.filter(h => h.reason === 'reading_stale').map(h => [h.objective_key, h.age_days]), [['queries_cited_first', 17]])
+  assert.deepEqual(daily(research(FAR), [], repo(), late).holds.filter(h => h.reason === 'reading_stale'), [])
+  assert.deepEqual(daily(research(FAR), [], repo(), DAILY_AT, { reading_stale: true }).holds.filter(h => h.reason === 'reading_stale'), [], 'a fresh one is no hold')
 })
