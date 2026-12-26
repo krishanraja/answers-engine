@@ -1218,6 +1218,33 @@ export interface DirectiveInput extends Envelope {
    * Undefined: none was read.
    */
   verifyRuns?: VerifyRunRead[] | null
+  /** The two switches only Krish flips, as the workflow reads them. Absent: not read, so nothing is said of them. */
+  switches?: Switches | null
+}
+
+/** The repository variables only Krish sets, as this wake's workflow passes them; an unset variable is an empty string. */
+export interface Switches { exa_check: string; gemini_counts: string }
+
+/** The switches as the workflow passes them, or null when it passes neither (a run outside it cannot tell). */
+export function switchesFrom(env: Readonly<Record<string, string | undefined>>): Switches | null {
+  if (env.AEO_EXA_CHECK === undefined || env.AEO_GEMINI_COUNTS === undefined) return null
+  return { exa_check: env.AEO_EXA_CHECK, gemini_counts: env.AEO_GEMINI_COUNTS }
+}
+
+const VARIABLES_AT = 'in this repository\'s settings, under Secrets and variables, Actions, Variables'
+
+/**
+ * Each switch that still waits, what flipping it does and that Krish flips
+ * it: one line each, none once it is on. The tests are the ones the code
+ * makes: exa-check.yml runs on `on` in any case, and Gemini counts on `true`
+ * (src/index.ts, countGated). This engine sets neither.
+ */
+export function switchLines(s: Switches | null | undefined): string[] {
+  if (!s) return []
+  const out: string[] = []
+  if (s.exa_check.toLowerCase() !== 'on') out.push(`Waiting on Krish: the Exa search check is off. It asks once a day whether Exa's search finds each page we want cited, at most 20 searches and about 0.05 USD a day through Control Center. He said yes on 8 December 2026 and it was never switched on, so it needs his yes again: he sets AEO_EXA_CHECK to on ${VARIABLES_AT}.`)
+  if (s.gemini_counts.trim().toLowerCase() !== 'true') out.push(`Waiting on Krish: Gemini is asked and its answers do not count in the share. If he wants them counted, he sets AEO_GEMINI_COUNTS to true ${VARIABLES_AT}. That changes what the number measures, so the first reading after it cannot be compared with the one before.`)
+  return out
 }
 
 /** The verify plan's check-in: behind strategy, naming the plan, his "On track?". */
@@ -1532,6 +1559,7 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
   const objective = carriedObjective(i, next)
   const ahead = forecastAsks(i, objective, next)
   activity.push(...ahead.lines)
+  activity.push(...switchLines(i.switches).map(line))
   carried.push(...ahead.proposals)
   const status: ReportStatus = objective.availability === 'measured' && i.directive ? 'ready' : 'degraded'
 
