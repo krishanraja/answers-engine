@@ -15,7 +15,8 @@
  *    proposed by the daily report on the Thursday to Saturday before an
  *    even-week Sunday while the plan is approved: canonical JSON of
  *    `{amount_usd, date, query_ids, samples}`, the questions the last full
- *    research run tracked as shipped or a kit in flight, the amount the price
+ *    research run tracked as shipped or a kit in flight, then those whose
+ *    page it noticed by itself (src/pipeline/46-noticed.ts), the amount the price
  *    table's estimate rounded up to whole dollars, at most the plan's cap.
  * 3. Live: on that Sunday the research workflow's plan job (src/protocol/verify-cli.ts)
  *    rebuilds the payload it would run from the same research report and
@@ -68,7 +69,7 @@ const sha = (exactPayload: string | null, amountUsd: number | null) => sha256Hex
 
 /** The plan's words, exactly as the brief set them, with the amount filled in. */
 export function verifyPlanText(amountUsd: number = CAPS.VERIFY_MAX_USD, maxQuestions: number = CAPS.VERIFY_MAX_QUESTIONS): string {
-  return `In the off week, re-ask only the questions a venture has declared shipped (or a kit Krish approved), three samples on every engine, at most ${maxQuestions} questions and at most ${amountUsd} dollars a run. Results never count in the North Star share.`
+  return `In the off week, re-ask only the questions a venture has declared shipped, a kit Krish approved, or a page this engine noticed for a win kit, three samples on every engine, at most ${maxQuestions} questions and at most ${amountUsd} dollars a run. Results never count in the North Star share.`
 }
 
 /** The standing verify plan: behind strategy, the plan as its payload and the cap as its amount, so he can change either. */
@@ -226,7 +227,7 @@ export function buildGoLive(date: string, ids: readonly string[], cap: number, s
       parent_proposal_id: VERIFY_PLAN_ID,
       proposal_id: verifyGoLiveId(date),
       title: `Verify run on ${date}: re-ask ${n} shipped ${n === 1 ? 'question' : 'questions'}, up to ${amount} USD`.slice(0, 160),
-      why: `Under the verify plan he approved: re-ask ${n} ${n === 1 ? 'question' : 'questions'} a venture shipped a page for or a kit he approved is in flight on, ${VERIFY_SAMPLES} times on every engine, in the off week. The amount is the price table's estimate of ${estimate.toFixed(2)} USD rounded up, the Claude Code lane free. It runs once, at that Sunday's scheduled slot, only on his yes whose digest matches, and never counts in the share.`.slice(0, 1000),
+      why: `Under the verify plan he approved: re-ask ${n} ${n === 1 ? 'question' : 'questions'} a venture shipped a page for, a kit he approved is in flight on, or this engine noticed a page for, ${VERIFY_SAMPLES} times on every engine, in the off week. The amount is the price table's estimate of ${estimate.toFixed(2)} USD rounded up, the Claude Code lane free. It runs once, at that Sunday's scheduled slot, only on his yes whose digest matches, and never counts in the share.`.slice(0, 1000),
       kind: 'prepared',
       wall: 'spend',
       amount_usd: amount,
@@ -234,7 +235,7 @@ export function buildGoLive(date: string, ids: readonly string[], cap: number, s
       objective_key: null,
       exact_payload: text,
       payload_sha256: digest,
-      evidence: source ? [{ label: `The questions the research run ${source.run_id} tracked as shipped or a kit in flight`, url: null }] : [],
+      evidence: source ? [{ label: `The questions the research run ${source.run_id} tracked as shipped, a kit in flight or a page noticed`, url: null }] : [],
       close_condition: { event: VERIFY_DONE_EVENT, reference: verifyRunId(date) },
       expires_at: new Date(sunday.getTime() + DAY_MS).toISOString(),
     },

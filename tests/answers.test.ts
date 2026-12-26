@@ -23,6 +23,8 @@ import { gapFor } from '../src/pipeline/20-gap.js'
 import { proposeQueries } from '../src/pipeline/30-propose.js'
 import { orderForProbing, probeLimitFor, probeQueries } from '../src/pipeline/40-probe.js'
 import { scoreQueries } from '../src/pipeline/50-score.js'
+import { suggestedPath } from '../src/pipeline/62-kits.js'
+import { verifyIdsIn } from '../src/protocol/verify.js'
 import { requestsFor, runAll, servedBy, type RunDeps } from '../src/pipeline/run.js'
 import type { AeoContext, ContextSubject } from '../src/schema/context.js'
 import { PRODUCT_SLUGS, type AeoPacket } from '../src/schema/packet.js'
@@ -175,7 +177,7 @@ const homeAudit = (status = 200): HostAuditResult => ({ host: 'heartside.example
  * high prior demand. Only the shared spend share, and whether the run's site
  * audit read the venture's site, differ between the cases.
  */
-async function runRequested(capUsd: number, site: 'read' | 'not reached' | 'refused' = 'read') {
+async function runRequested(capUsd: number, site: 'read' | 'not reached' | 'refused' = 'read', path: string | null = null) {
   const asked = Array.from({ length: 25 }, (_, i) => `Which personalised present suits owner kind${i}?`)
   const own = Array.from({ length: 30 }, (_, i) => `How do I choose a dog gift for occasion${i}?`)
   const venture = {
@@ -195,7 +197,9 @@ async function runRequested(capUsd: number, site: 'read' | 'not reached' | 'refu
   const model = new StubModel(req => req.stage === 'propose' ? JSON.stringify({ queries: own.map(query => ({ query, source: 'gap', touchpoint_id: null })) }) : 'THROW')
   const engines = (['perplexity', 'chatgpt', 'claude'] as const).map(e => new StubEngine(e, () => ({ text: 'An answer.', citations: ['https://x.example/a'], searched: true })))
   const ledger = new Ledger(capUsd)
-  const deps: RunDeps = { cc, transcripts: null, engines, model, ledger, usage: new UsageMeter(), mintId: uuidFromKey, now: new Date('2026-11-22T10:00:00Z'), requests: [request({ questions: asked })], sharedAudit: site === 'not reached' ? new Map() : new Map([['heartside.example', homeAudit(site === 'read' ? 200 : 403)]]) }
+  const home = homeAudit(site === 'read' ? 200 : 403)
+  if (path) home.pages.push({ ...home.pages[0], url: `https://heartside.example${path}`, title: 'An answer page', h1: 'An answer page' })
+  const deps: RunDeps = { cc, transcripts: null, engines, model, ledger, usage: new UsageMeter(), mintId: uuidFromKey, now: new Date('2026-11-22T10:00:00Z'), requests: [request({ questions: asked })], sharedAudit: site === 'not reached' ? new Map() : new Map([['heartside.example', home]]) }
   const { result } = await captureStderr(() => runAll(deps, { subject: 'all', weekStart: '2026-11-16', dry: false, outPath: null, commandId: null }))
   return { asked, engines, ledger, result, packet: ingested[0] }
 }
@@ -211,6 +215,19 @@ test('runAll: a request of 25 questions is asked whole and first beside 30 high-
   assert.deepEqual(result.results[0].served, [R1])
   assert.equal(result.results[0].unserved, 0)
   assert.ok(ledger.entries.some(e => e.kind === 'digest'), 'the digest was charged')
+})
+
+test('runAll: a page at the address a kit suggests, declared by nobody, is noticed and put forward for the off-week re-check, and changes nothing else', async () => {
+  const path = suggestedPath('Which personalised present suits owner kind0?')
+  const plain = await runRequested(25)
+  const { asked, engines, ledger, result, packet } = await runRequested(25, 'read', path)
+  assert.deepEqual(result.failures, [])
+  const id = packet.queries.find(q => q.query === asked[0])?.query_id
+  assert.deepEqual(result.results[0].more?.noticed, [{ query_id: id, url: `https://heartside.example${path}`, how: 'address' }])
+  assert.deepEqual([engines[0].asked, ledger.total], [plain.engines[0].asked, plain.ledger.total], 'the same questions, the same spend')
+  const summary = (r: typeof result) => buildRunSummary({ subjectArg: 'heartside', weekStart: '2026-11-16', now: NOW, engines: ['perplexity', 'chatgpt', 'claude'], capUsd: 25, spentUsd: ledger.total, maxProbeUsd: 0.07, results: r.results, failures: [], errorCode: null })
+  assert.deepEqual(verifyIdsIn(buildResearchReport(input({ summaries: [summary(result)] })) as unknown as Record<string, unknown>), [id])
+  assert.equal(plain.result.results[0].more?.noticed, undefined)
 })
 
 test('runAll: a share too small for the request leaves it unserved, says so by count, and still keeps the digest its money', async () => {

@@ -2,6 +2,28 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: a page nobody declared is noticed
+
+Why: a shipped page is asked about first only when its venture declares it
+(`docs/VENTURE-CONTRACT.md`), and no venture has declared one yet. A page
+could go live and wait unseen.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: stage 46 (`src/pipeline/46-noticed.ts`) compares each kit's
+question with the pages the site audit read. A page counts when it stands at
+the address the kit suggested, or when its title covers 60 percent of the
+question's words and it says it was published since the last research run. A
+page that was there before that run is never counted. The report says how many
+per venture, and their questions join the off-week re-check's list after the
+declared ones (`verifyCandidates`).
+
+Limits: the audit reads a bounded number of pages a host, so a page can be
+missed, and a page with another address and no date is not noticed. A title
+is not proof that a page answers. That is why this only proposes: the re-ask
+spends nothing until Krish approves the plan and then the run, at most 3 USD.
+The plan's words changed to name noticed pages, so an approval of his on the
+old words, if there is one, reads as stale and he is asked again.
+
 ## 2026-12-26: the share with and without what we are not chasing
 
 Why: the number counts every question asked, including those of ventures
