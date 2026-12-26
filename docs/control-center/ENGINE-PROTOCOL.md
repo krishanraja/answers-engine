@@ -47,8 +47,8 @@ releases, each with its own receipt (`features.batch_actions`; below, "One
 approval for a day's emails"): false until Control Center's batch executor is
 switched on, and until then taken only in a synthetic report. And the shape
 of `money_counts`, how many module sales and retainers and which way they are
-moving, never an amount (`features.money_counts`, false until it is served;
-below, "Module sales and retainers"). An older report is still taken; a
+moving, never an amount (`features.money_counts`, served since 26 December
+2026; below, "Module sales and retainers"). An older report is still taken; a
 `forecast` or a batch is refused before 1.62.0.
 
 1.61.0 says two silences plainly (`features.lapsed_asks`,
@@ -447,6 +447,16 @@ warmth and consent classification have separate counts and definitions. These
 reads contain no raw correspondence, mailbox addresses, profiles or credentials.
 Correspondence, transcripts and connectors unverified through the engine bearer
 remain visibly unavailable. This is a scoped preparation read, not a new CRM.
+
+**Its weight is fixed** (2026-12-26). A context answer is never over 3,500,000
+bytes. `records.events` carries every live room and any archived in the last 14
+days; its coverage line is `complete: true` with the reason
+`rooms_archived_over_14_days_ago_left_out`. If the answer would still be too
+heavy, parts are shortened, spent rows first, and each shortened part's coverage
+line says `complete: false` with the reason `context_ceiling` and how many rows
+are left. The advisory list, the meetings and the approvals are never shortened.
+A context that cannot be made to fit is an error, never half an answer.
+
 `work_context` reuses the existing version-1 selected-job contract and snapshot
 builder. Jobs come from native Advisory `growth_context.engine_jobs`, with
 their existing source identities; no parallel job table is created. That
@@ -463,6 +473,16 @@ qualification remains human-owned. A paid timestamp without independent payment
 evidence cannot establish a verified paid proof. Missing coverage is unknown.
 Recognition, distribution, efficiency and free-pilot measures remain unknown until
 their native sources record complete evidence; never infer them from drafts.
+
+**What came of each email** (no version, `features.proposal_outcomes`,
+growth-legibility). `GET /api/growth/engines/legibility/outcomes` returns
+`{ ok, outcomes: { observed_at, since, proposals[], coverage[] } }`, one row for
+each of its emails Krish drafted in the last 90 days: `{ proposal_id, contact_id,
+payload_sha256, drafted_at, sent_at, replied_at, meeting_booked_for,
+meeting_held_at, meeting_good }`. The meetings come from the calendar read.
+`sent_at` and `replied_at` are null for now, and the `mail` coverage line says
+why: Control Center does not follow these drafts in his box yet, so null is
+unknown, never "not sent". It is served while the engine is on hold.
 
 The initial adapter is Mindmake only. Other engines receive feature flags false
 and 404 for these reads, with their existing reports and directives unchanged.
@@ -557,7 +577,8 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `trend_values`, `verdict_rulings` | 1.57.0 | the ai-observatory alone: `trend_read` carries `values`, and Krish's approval of its weekly verdicts proposal records one ruling per call (below, "The AI observatory") |
 | `forecast`, `reading_stale` | 1.62.0 | every engine: an objective may carry a `forecast`, and a hold may be `reading_stale` with the reading's age (below, "The forecast beside your number") |
 | `batch_actions` | 1.62.0 | growth-mindmake, once the batch executor is switched on; false for every engine until then: a go-live may carry a day's exact emails (below, "One approval for a day's emails") |
-| `money_counts` | 1.62.0 | growth-mindmake, once it is served; false until then: `GET context` carries `records.money_counts` (below, "Module sales and retainers") |
+| `money_counts` | 1.62.0 | growth-mindmake, where the context is served: `GET context` carries `records.money_counts` (below, "Module sales and retainers") |
+| `proposal_outcomes` | none | growth-legibility: `GET outcomes` says what came of each of its drafted emails (below, "What came of each email") |
 | `lapsed_asks` | 1.61.0 | every engine: `GET decisions` carries `lapsed` |
 | `unnamed_meeting_times` | 1.61.0 | growth-mindmake, where the context is served: the `meetings` coverage line may carry `unnamed_held_at` (below) |
 | `lane_a`, `revenue_by_ref` | 1.60.0 | growth-mindmake alone: `GET context` carries `lane_a` and `records.revenue_events`, a send off the rows may be a Lane A note and a strategy call its batch approval (below, "Lane A: his personal asks") |
@@ -1078,7 +1099,7 @@ Krish pays monthly for credit pools a vendor wipes at its reset; Higgsfield's ow
 
 ### Your own number: the objective Control Center reads (1.14.0)
 
-Each morning Control Center reads your repository's North Star number from your own latest live report (`READERS` in `api/_northStarRefresh.ts`) and writes the state line in your `NOW.md` when it changed. You count; Control Center never counts again. Report the objective your directive's `objectives` names, measured or null with its reason:
+Each morning Control Center reads your repository's North Star number from your own latest live report (`READERS` in `api/_northStarRefresh.ts`) and writes the state line in your `NOW.md` when it changed. You count, and Control Center reads your count; the two it counts first itself from its own records are growth-mindmake's (since 26 December 2026) and growth-makeyourmindup's, with your report as the fallback. Report the objective your directive's `objectives` names, measured or null with its reason:
 
 | Engine | Objective | Window |
 |---|---|---|
@@ -1121,19 +1142,20 @@ A number says where you are. A forecast says whether the way you are working rea
 
 ### Module sales and retainers, counts only (1.62.0, `features.money_counts`)
 
-growth-mindmake's repository is public, so it is told how many and which way, never how much. Once served, `records.money_counts` in `GET context` is:
+growth-mindmake's repository is public, so it is told how many and which way, never how much. `records.money_counts` in `GET context` is:
 
 ```json
 {
-  "as_of": "2027-01-11T05:10:00Z",
-  "module_sales": { "availability": "measured", "reason": null, "current": 2, "previous": 1, "direction": "up" },
-  "retainers": { "availability": "missing", "reason": "source_not_connected", "current": null, "previous": null, "direction": "unknown" }
+  "as_of": "2027-01-14T05:10:00Z",
+  "module_sales": { "availability": "measured", "reason": null, "as_of": "2027-01-11T00:00:00.000Z", "current": 2, "previous": 1, "direction": "up" },
+  "retainers": { "availability": "missing", "reason": "no_record_of_retainers", "as_of": null, "current": null, "previous": null, "direction": "unknown" }
 }
 ```
 
-- `module_sales` counts the sales settled in the last 28 days (`current`) and in the 28 days before (`previous`). `retainers` counts those running now and those running 28 days ago.
-- `direction` is `up`, `down`, `level` or `unknown`. `availability` is `measured` or `missing`, with `reason` when it is missing. Null is unknown, never none.
-- No amount, currency, customer, product name or payment id is ever in it. Your report may carry the count.
+- `module_sales` counts the modules bought with money in the last four finished weeks (`current`) and in the four before (`previous`). A week runs Monday to Sunday, UTC. Its own `as_of` is the end of the last finished week. It is Mindmake's own weekly count (`mindmake_module_counts`, krishanraja/mindmake), the one definition of a module sale: a module taken with a free code is not a sale, and a later refund does not take one away.
+- `retainers` is `missing` with `no_record_of_retainers`: no system holds one yet.
+- `direction` is `up`, `down`, `level` or `unknown`. `availability` is `measured` or `missing`, with `reason` when it is missing: `source_not_connected`, `source_unavailable` or `weeks_missing`. Null is unknown, never none.
+- No amount, currency, customer, module name or payment id is ever in it. Your report may carry the count.
 
 ### An asset in an email: one SendLinks link per person (no version, `features.asset_links`)
 
@@ -1304,6 +1326,8 @@ A read that fails leaves `icp` out of the directive: unknown, never a missing bu
 
 - `daily`: the site's headline totals a day from `growth_metrics` (`<prefix>_sessions_1d`, `_users_1d`, `_pageviews_1d`, `_key_events_1d`): `{ date, sessions, users, pageviews, key_events }`, only the days with at least one figure, oldest first, up to 28 days through the newest day on file (`webDaily` in `src/lib/growthEngines.ts`). A day missing from the list is unknown, and so is a figure that is null on a day that is there; never zero. `[]` when nothing is on file; null as a whole when it could not be read.
 - `health`: the newest daily check of the site (`web_property_insights`): `{ as_of, verdict, flags, line }`, where `verdict` is `ok`, `quiet`, `provisional`, `never_received`, `tag_missing`, `wrong_stream`, `api_disabled` or `no_access`; `flags` holds any of `consent_gated`, `thresholded`, `admin_unverified`, `undercounting`, `host_filter_off` and `read_failed`; and `line` says the verdict and each flag in plain words. Null when it could not be read, has never run, or its verdict is not one of these eight.
+
+**When key events are not what they are named for** (`web_analytics.key_events_unusable`, optional, no version). mindmake.co's Google Analytics property makes a `brief_submit` from every page view, so its key events count pages, not finished briefs. While that lasts the block carries `{ reason, before }`. Use and report no `key_events` figure dated before `before`, in `rows` or `daily`; when `before` is null, none at all. Those days are null in `daily`. `before` is the first day the count is at most half of the page views, and the key goes once every day served is after it.
 
 The site is chosen by the engine's product (`engineSiteFor`), so AEO-Engine, whose product is `mindmake`, gets mindmake.co's block too, `daily` and `health` included. That follows from the code; no test covers it.
 
@@ -1506,7 +1530,7 @@ The schema is [engine-directive.schema.json](engine-directive.schema.json).
 | `taste` | 1.5.0, optional. `{ rule, approved_voice_rules[] }`: Krish's approved voice rules (`taste_profile_form`, lane voice: approved or reworded by him only, form only, his words only while the answer they quote stands), and only those of the engine's own product's venture, never another's (since 2026-10-28), each `{ layer, rule, his_words, what_it_means }`. Follow them for how anything you draft is written, never to choose what it is about, and never to judge, score or rank. An empty list means none approved yet: never invent one. Absent means they could not be read today (krishanraja/taste-engine `docs/TWO_WAY.md`, step 6) When capabilities say `features.taste_floor: true` (a flag with no version, I-14, 2026-11-14), `taste` also carries `floor`, `{ rule, venture, as_of, standards[] }`: his approved or reworded standards (`taste_floor`; a draft never reaches you) for the formats you make, your own venture's only, every one of them (Ruling, Krish, 2026-11-18: serve the whole approved floor, not the top 40; it was the top 40 by support until then), reworded first, then strongest first, each `{ id, layer, formats, statement, how_to_check, his_words, standing, support_n }`; a set of rows with an identical statement is one entry whose `id`, `his_words` and `how_to_check` are its strongest row's, with `ids` (every row in the set), `more_his_words` and `more_how_to_check` (every other distinct quote and check, whole), its formats joined and its support summed; `layers` groups the standards by layer (`{ layer, at }`, positions in `standards`), and `counts` (`approved`, `other_formats`, `rows_served`, `standards`, `reworded`, `duplicate_sets`, `duplicate_rows`, `omitted`, `omitted_reason`) and `note` say how many were served of how many approved, how many duplicates were merged and whether anything was omitted and why (only ever the read's limit of 10,000 rows, said when reached). There is no count cap: read every standard, and if you keep a cap of your own, say so in your report rather than drop standards silently; the floor your makers never go beneath, form only; and `approved_production_rules`, his approved production rules shaped as `approved_voice_rules`. Each is absent when it could not be read, and an empty list means none approved yet: then the slot still runs, and you never invent or borrow a standard. |
 | `week_goals` | 1.6.0, optional. His goals for this week in his own words, newest week, at most three. A row's `serves` quotes one exactly. Empty when he has set none; absent when they could not be read |
 | `rows_rule` | Retired on 2026-10-28 (growth-mindmake plan section 12, M10): no longer sent. The row doctrine is the engine's, and its `taxonomy` carries the bounds Control Center checks |
-| `web_analytics` | 1.10.0, optional. Only for an engine whose product is the venture of a Google Analytics site with the per-post breakdown (`contentBreakdown` in `src/lib/webProperties.ts`, matched by the site's venture; Make Your Mind Up, site `mymu`) or one its engine reads without it (`engineReads`; Mindmake, site `site`, mindmake.co, since 2026-10-27: Ruling, Krish, 2026-10-27, through Control Center, never directly; Legibility, site `legibility`, legibility.io, since 1.13.0). 1.13.0 adds `daily` and `health` (above, "The buyer, the site and the research desk"). For a site without the per-post breakdown there are no `utm_content` rows, `events` is null and no reason is given for it. `consent_gated: true` is present only for a site that counts a visitor once they press Allow (mindmake.co): every count is a floor. `{ property, measurement_id, through, days, events, rows, coverage }`: the last `days` (28) of `web_analytics_daily` through the newest day captured (`through`). `rows` is every breakdown row in the window, oldest day first, each `{ date, dim_type, value, sessions, users, key_events }`, where `dim_type` is `source_medium`, `landing_page` or `utm_content`, and a `utm_content` value is `<utm_content>|<session source>|<event name>` (split it on the first and the last `|`, never on every one, since a source can hold one; `users` on a `utm_content` row is Google's total users for that post, source and event, so never add it across a post's events). `events` is each event name in the per-post rows, `{ name, key_event, count_28d }`: `key_event` is true when its key events add up above zero, and `count_28d` is the sessions it happened in, summed over those rows (sessions, not events). `coverage { complete, reason, dates }` says what is missing, and `dates` lists the days that carry rows of each kind. The per-post part is judged on its own days, never on the source rows that go back further: when the per-post breakdown starts inside the window, or per-post rows are on fewer days than the window, `complete` is false and the reason says how many days `events` and `count_28d` cover. A day without per-post rows had no tagged visits or was not captured, so it is unknown, not zero. A newest day more than 2 days before the directive's day also makes it incomplete. A part that cannot be read is null with its reason, never zero: the table unread or nothing captured makes `through`, `events` and `rows` null; no per-post row in the window makes `events` null. Counts only: no person and no address (a value that reads as an email address is left out). Absent for every other engine |
+| `web_analytics` | 1.10.0, optional. Only for an engine whose product is the venture of a Google Analytics site with the per-post breakdown (`contentBreakdown` in `src/lib/webProperties.ts`, matched by the site's venture; Make Your Mind Up, site `mymu`) or one its engine reads without it (`engineReads`; Mindmake, site `site`, mindmake.co, since 2026-10-27: Ruling, Krish, 2026-10-27, through Control Center, never directly; Legibility, site `legibility`, legibility.io, since 1.13.0; Full Time, site `fulltime`, fulltime.fm, since 2026-12-26, served while its engine is on hold). 1.13.0 adds `daily` and `health` (above, "The buyer, the site and the research desk"). For a site without the per-post breakdown there are no `utm_content` rows, `events` is null and no reason is given for it. `consent_gated: true` is present only for a site that counts a visitor once they press Allow (mindmake.co): every count is a floor. `{ property, measurement_id, through, days, events, rows, coverage }`: the last `days` (28) of `web_analytics_daily` through the newest day captured (`through`). `rows` is every breakdown row in the window, oldest day first, each `{ date, dim_type, value, sessions, users, key_events }`, where `dim_type` is `source_medium`, `landing_page` or `utm_content`, and a `utm_content` value is `<utm_content>|<session source>|<event name>` (split it on the first and the last `|`, never on every one, since a source can hold one; `users` on a `utm_content` row is Google's total users for that post, source and event, so never add it across a post's events). `events` is each event name in the per-post rows, `{ name, key_event, count_28d }`: `key_event` is true when its key events add up above zero, and `count_28d` is the sessions it happened in, summed over those rows (sessions, not events). `coverage { complete, reason, dates }` says what is missing, and `dates` lists the days that carry rows of each kind. The per-post part is judged on its own days, never on the source rows that go back further: when the per-post breakdown starts inside the window, or per-post rows are on fewer days than the window, `complete` is false and the reason says how many days `events` and `count_28d` cover. A day without per-post rows had no tagged visits or was not captured, so it is unknown, not zero. A newest day more than 2 days before the directive's day also makes it incomplete. A part that cannot be read is null with its reason, never zero: the table unread or nothing captured makes `through`, `events` and `rows` null; no per-post row in the window makes `events` null. Counts only: no person and no address (a value that reads as an email address is left out). Absent for every other engine |
 | `credits` | 1.16.0, every engine whose product a pool is placed on (`features.credits`). `{ rule, pools[] }`: each prepaid credit pool, your share, what is left of it and the day it is wiped; spend within `remaining_for_you` needs no proposal (above). Absent when no pool is placed on your product, or the pools could not be read today |
 | `inspiration` | 1.15.0, growth-makeyourmindup only (`features.inspiration`). `{ rule, suggestions[] }`: his own suggestions from his inspiration board, his words and the trials he tagged, as the baseline for what you plan (above). From 1.21.0 a card he ticked as a style to use carries `instruction` and comes first, with `instruction_rule` beside `rule` (`features.inspiration_instructions`). From 1.44.0 a suggestion may carry `engine_read`, `{ origin: engine_read, grounded_in[], style{}, teaches[], teaches_source }`: the taste ledger's labelled read in content-engine's own ids (captions, motion, transitions, camera, energy, script_formats, production_formats, series), never his words; `grounded_in` names the fields of his own words it was built on (Krish, 2026-11-17: "If I put actual feedback in the inspiration board as to why I like something, that is not really a guess is it?"). A card with only that read comes after every card carrying something of his, and a file in a reference set inside an Inspo folder (`facets.collection`) never comes; `engine_read_rule` sits beside `rule` (`features.inspiration_reads`). Absent when they could not be read today |
 | `icp` | 1.13.0, growth-legibility only (`features.icp`). Its own product's buyer from `product_icp`, in the shape it takes as `snapshot.icp` (above). Absent when it could not be read today |

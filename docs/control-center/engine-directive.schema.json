@@ -1061,6 +1061,15 @@
           "const": true,
           "description": "Present only for a site that counts a visitor once they press Allow (mindmake.co): every count is a floor."
         },
+        "key_events_unusable": {
+          "type": "object",
+          "description": "Optional. Present only while the site's key events are not what they are named for: no key_events figure dated before `before`, in rows or daily, may be used or reported. All of them when `before` is null.",
+          "required": ["reason", "before"],
+          "properties": {
+            "reason": { "type": "string" },
+            "before": { "type": ["string", "null"], "format": "date" }
+          }
+        },
         "daily": {
           "type": [
             "array",

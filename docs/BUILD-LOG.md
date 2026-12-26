@@ -2,6 +2,21 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the final text of protocol 1.62.0
+
+Why: Control Center changed the shared text after this engine copied it, and
+kept the version number.
+
+Mechanism: the five files in `docs/control-center/` are copied again, byte for
+byte, from control-center commit a8b8e849. Nothing in the new text changes
+what this engine sends or reads. Krish's decisions were checked too: Control
+Center answers one read with every decision since the date asked, oldest
+first, up to its own limit, and gives no page to ask for, so
+`getDecisions` in `src/clients/growthEngine.ts` already reads all it serves.
+
+Limit: past that limit the newest decisions would be the ones left out, and
+the answer does not say so.
+
 ## 2026-12-26: his yes to the search check and to counting Gemini
 
 Why: Krish answered the open choices.
