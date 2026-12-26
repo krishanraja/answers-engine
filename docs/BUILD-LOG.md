@@ -2,6 +2,22 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: his yes to the search check and to counting Gemini
+
+Why: Krish answered the open choices.
+Ruling (Krish, 2026-12-26): "Yes to all", to switching on the daily search check.
+Ruling (Krish, 2026-12-26): "Yes to all", to counting Gemini's answers from 3 January.
+
+Mechanism: the two repository variables stay his to set, and no default in
+code stands in for them. The daily report no longer asks for his yes: it says
+he gave it and what is left to set. The first research report that counts
+Gemini says so beside the warning about 20 December (`GEMINI_NOTE`), and the
+daily report repeats it. docs/STATE.md said the Gemini key was not set; the
+run of 20 December had it and asked Gemini for all eight ventures.
+
+Limit: a research job's second attempt asks no Gemini, so a venture that
+needs one is read without it.
+
 ## 2026-12-26: protocol 1.62.0, and the forecast on the objective
 
 Why: Control Center now takes a forecast beside an engine's number and a hold
