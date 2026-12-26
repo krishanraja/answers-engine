@@ -11,7 +11,7 @@ import { main as protocolMain } from '../src/protocol/cli.js'
 import type { ProbeDetail } from '../src/lib/probeDetail.js'
 import { RESEARCH_HARD_MAX_USD, runCapUsd } from '../src/config/run.js'
 import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, inResearchWeek, FORTNIGHT_FROM, nextScheduledRun, silentEngines, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
-import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, SPEND_PROPOSAL_ID, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
+import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, shareReadings, SPEND_PROPOSAL_ID, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
 import type { AeoPacket } from '../src/schema/packet.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT, readJson } from './helpers.js'
@@ -292,6 +292,33 @@ test('the 3 January report says it cannot be compared with 20 December, the dail
   assertValid(jan4)
   assert.ok(says(jan4), 'the reading is carried with its warning')
   assert.equal(says(daily(jan17, '2027-01-18')), false)
+})
+
+test('the share with and without the held ventures and the questions not worth chasing: one line, and the number itself unchanged', () => {
+  const gaps = { won: 0, cited_not_first: 0, retrieved_not_cited: 0, not_retrieved: 0, no_page: 0, unknown: 0 }
+  const v = (slug: string, first: number, asked: number, nc: { probed: number; cited_first: number }, held = false) => ({ ...venture(first), slug, product_slug: slug, probed_questions: asked, not_chased: nc, gap_classes: gaps, ...(held ? { held: true } : {}) })
+  const input = (subjects: RunSummary['subjects']) => researchInput({ expected: subjects.map(s => s.slug), summaries: [summary({ subjects })] })
+  const subjects = [v('ctrl', 3, 20, { probed: 4, cited_first: 1 }), v('legibility', 0, 10, { probed: 2, cited_first: 0 }, true), { ...prospect('secret-prospect-co', 1), not_chased: { probed: 0, cited_first: 0 } }]
+  const r = buildResearchReport(input(subjects))
+  assertValid(r)
+  const line = r.activity.find(a => a.line.startsWith('Share of questions asked'))?.line
+  assert.equal(line, 'Share of questions asked where we are cited first, by this run\'s own count: 8.0% (4 of 50). For information: without the held ventures (legibility) 10.0% (4 of 40); without the questions marked not worth chasing 6.8% (3 of 44); without both 8.3% (3 of 36). Only Krish changes what counts.')
+  assert.deepEqual(r.objectives.map(o => o.value), [4, 50], 'the objective and its denominator are as before')
+  // Not known is said, never guessed.
+  const old = buildResearchReport(researchInput())
+  assert.match(old.activity.find(a => a.line.startsWith('Share of questions asked'))?.line ?? '', /without the held ventures, not known this run; without the questions marked not worth chasing, not known this run\./)
+  // No reading, no line.
+  assert.ok(!buildResearchReport(researchInput({ scope: 'one' })).activity.some(a => a.line.startsWith('Share of questions asked')))
+  assert.equal(shareReadings([]), null)
+})
+
+test('a subject counts its questions not worth chasing from its own packet, and only those asked', () => {
+  const packet = ctrlPacket()
+  const s = summariseSubject(packet, CTRL_DOMAINS)
+  const ids = new Set(packet.not_worth_chasing.map(w => w.query_id))
+  assert.ok(ids.size > 0, 'the fixture marks some')
+  const asked = packet.queries.filter(q => ids.has(q.query_id) && q.probes.length)
+  assert.deepEqual(s.not_chased, { probed: asked.length, cited_first: asked.filter(q => q.probes.some(p => firstCitationIsOurs(p.citations, CTRL_DOMAINS))).length })
 })
 
 test('the spend ask never names an amount the code refuses: below the ceiling it stops at it, at the ceiling there is none', () => {

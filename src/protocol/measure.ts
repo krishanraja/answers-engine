@@ -71,6 +71,13 @@ export interface SubjectSummary {
   questions: number | null
   probed_questions: number | null
   cited_first: number | null
+  /**
+   * Of the probed questions, those the digest marked not worth chasing
+   * (packet.not_worth_chasing, at most six a subject), and how many of them
+   * cite us first. Counts only. Absent: not known (a failed subject, or a
+   * summary written before 2026-12-26).
+   */
+  not_chased?: { probed: number; cited_first: number }
   probes: number | null
   probes_failed: number | null
   probes_skipped_cap: number | null
@@ -195,7 +202,7 @@ function byQuery(details: readonly ProbeDetail[]): Map<string, ProbeDetail[]> {
  * without them (a packet read back on its own) falls back to the packet's
  * cleaned citation list, which is all it carries.
  */
-export function countCitedFirst(packet: AeoPacket, domains: readonly string[], details: readonly ProbeDetail[] = []): { probed_questions: number; cited_first: number } {
+export function countCitedFirst(packet: Pick<AeoPacket, 'engines' | 'queries'>, domains: readonly string[], details: readonly ProbeDetail[] = []): { probed_questions: number; cited_first: number } {
   // Only the packet's engines count: a gated engine (gemini) is measured
   // beside the packet and never moves the North Star while it is gated.
   const engines = new Set<string>(packet.engines)
@@ -283,6 +290,8 @@ export function summariseSubject(packet: AeoPacket, domains: readonly string[], 
   const c = countCitedFirst(packet, domains, details)
   const d = countDetails(details, packet.engines)
   const majority = countMajorityFirst(packet, details)
+  const walled = new Set((packet.not_worth_chasing ?? []).map(w => w.query_id))
+  const nc = countCitedFirst({ engines: packet.engines, queries: packet.queries.filter(q => walled.has(q.query_id)) }, domains, details)
   return {
     ...(served.length ? { served: [...served] } : {}),
     ...(unserved > 0 ? { requests_unserved: unserved } : {}),
@@ -293,6 +302,7 @@ export function summariseSubject(packet: AeoPacket, domains: readonly string[], 
     questions: packet.queries.length,
     probed_questions: c.probed_questions,
     cited_first: c.cited_first,
+    not_chased: { probed: nc.probed_questions, cited_first: nc.cited_first },
     probes: packet.stats.probes,
     probes_failed: packet.stats.probes_failed,
     probes_skipped_cap: packet.stats.probes_skipped_cap,

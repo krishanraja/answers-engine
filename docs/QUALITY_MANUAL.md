@@ -37,7 +37,7 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bad.** Until 13 November the first citation recorded for Claude was the first search result it saw, whether or not its answer cited it (commit 99bf7de).
 - **Check.** Blocks the merge: `npm test` runs `tests/panel.test.ts`, `tests/40-probe.test.ts` and `tests/protocol.test.ts`. They prove the counting rule. They do not prove that the assistants' own pages show the same first source.
 - **Judge.** Control Center, which computes the share from the stored answers with its own code.
-- **Last result.** 1.5% on 20 December, without ChatGPT ([NOW.md](../NOW.md)). The reading of 3 January cannot be compared with it: ChatGPT answers again, and the questions nearest a win are asked first, so a run the cap stops can show a higher share with nothing won. Compare the panel moves instead, question by question.
+- **Last result.** 1.5% on 20 December, without ChatGPT ([NOW.md](../NOW.md)). The reading of 3 January cannot be compared with it: ChatGPT answers again, and the questions nearest a win are asked first, so a run the cap stops can show a higher share with nothing won. Compare the panel moves instead, question by question. From that run the report also shows the share without the held ventures and without the questions marked not worth chasing, for information only.
 - **Raise it.** Prove the reading before acting on it: open 20 stored answers in each assistant by hand and record how often the first source agrees. Then add the disagreements to `tests/clients.test.ts` with invented hosts.
 - **Stop when.** The first source agrees in 18 of 20, a proposed line.
 

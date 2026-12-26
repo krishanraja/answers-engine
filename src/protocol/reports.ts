@@ -513,6 +513,35 @@ function refusedSpendAsk(p: Proposal): boolean {
   return p.proposal_id === SPEND_PROPOSAL_ID && typeof p.amount_usd === 'number' && p.amount_usd > RESEARCH_HARD_MAX_USD
 }
 
+/**
+ * The share on four readings, in one line: by the North Star's rule, then
+ * without the held ventures, without the questions the digest marked not worth
+ * chasing, and without both. Information only: leaving either out of the
+ * number itself needs Krish's ruling (GET-GOING Step 17). Null with nothing
+ * asked; a part this run cannot tell is said to be not known, never guessed.
+ */
+export function shareReadings(counted: ReadonlyArray<{ s: SubjectSummary; label: string }>): string | null {
+  type Part = { first: number; asked: number }
+  const add = (list: ReadonlyArray<{ s: SubjectSummary }>, less: boolean): Part => list.reduce((n, { s }) => ({
+    first: n.first + (s.cited_first ?? 0) - (less ? s.not_chased?.cited_first ?? 0 : 0),
+    asked: n.asked + (s.probed_questions ?? 0) - (less ? s.not_chased?.probed ?? 0 : 0),
+  }), { first: 0, asked: 0 })
+  const say = (p: Part) => (p.asked > 0 ? `${((100 * p.first) / p.asked).toFixed(1)}% (${p.first} of ${p.asked})` : 'nothing left to count')
+  const all = add(counted, false)
+  if (!all.asked) return null
+  // `held` is set by the diagnosis, so without one a venture's hold is not known.
+  const heldKnown = counted.every(p => p.s.kind !== 'venture' || p.s.gap_classes !== undefined)
+  const chaseKnown = counted.every(p => p.s.not_chased !== undefined)
+  const held = counted.filter(p => p.s.held)
+  const rest = counted.filter(p => !p.s.held)
+  const parts = [
+    `without the held ventures${heldKnown ? (held.length ? ` (${held.map(p => p.label).join(', ')}) ${say(add(rest, false))}` : ', none is held') : ', not known this run'}`,
+    `without the questions marked not worth chasing${chaseKnown ? ` ${say(add(counted, true))}` : ', not known this run'}`,
+    ...(heldKnown && chaseKnown && held.length ? [`without both ${say(add(rest, true))}`] : []),
+  ]
+  return `Share of questions asked where we are cited first, by this run's own count: ${say(all)}. For information: ${parts.join('; ')}. Only Krish changes what counts.`
+}
+
 /** The spend ask's payload: the amount and the variable it would change. */
 export function spendPayloadSha(amountUsd: number): string {
   return sha256Hex(canonicalJson({ amount_usd: amountUsd, target: SPEND_TARGET }))
@@ -789,6 +818,8 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   const asked: ObjectiveReading = objective.availability === 'measured'
     ? { ...objective, key: ASKED_KEY, value: counted.reduce((n, p) => n + (p.s.probed_questions ?? 0), 0) }
     : { ...objective, key: ASKED_KEY }
+  const readings = objective.availability === 'measured' ? shareReadings(counted) : null
+  if (readings) activity.push(line(readings))
 
   const proposals: Proposal[] = []
   if (skipped > 0) {

@@ -2,6 +2,21 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the share with and without what we are not chasing
+
+Why: the number counts every question asked, including those of ventures
+Krish holds and those the digest marks not worth chasing. Nobody could see
+how much of the gap to the target sits in questions this engine is told not
+to work on. Leaving them out would change what counts, which is his ruling to
+make, so this only shows it.
+
+Mechanism: `summariseSubject` counts a packet's `not_worth_chasing` questions
+that were asked, and those cited first, by the same rule as the share
+(`countCitedFirst`). `shareReadings` puts the four readings on one line, after
+the objective. A hold or a mark this run cannot tell is "not known this run".
+The digest marks at most six questions a subject, so the line shows what was
+marked, not every question that might deserve it.
+
 ## 2026-12-26: the questions nearest a win are asked first
 
 Why: the spend cap stopped the paid assistants about half way through each
