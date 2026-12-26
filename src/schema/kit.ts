@@ -167,6 +167,9 @@ export interface KitCandidate {
 /** The site reader's counts for one subject. */
 export interface SiteCounts { hosts: number; pages: number; requests: number; errors: number; gates_failed: number; cited_read: number }
 
+/** A page of ours that answers a kit's question and that no venture declared, and how it was noticed (src/pipeline/46-noticed.ts). */
+export interface NoticedPage { query_id: string; url: string; how: 'address' | 'title' }
+
 /**
  * What the diagnosis found for one subject, for the sealed summary: counts of
  * each gap class, the site reader's counts, how many kits were prepared, and

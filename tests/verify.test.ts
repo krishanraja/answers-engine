@@ -90,6 +90,21 @@ test('the research report names the questions a verify run would re-ask, in one 
   assert.ok(!none.activity.some(a => a.line.startsWith(VERIFY_LINE_HEAD)))
 })
 
+test('a page noticed without a declaration is put forward after the declared ones, said in counts, and never for a held venture', () => {
+  const seen = (id: string) => ({ query_id: id, url: 'https://ctrl.mindmake.co/answers/noticed', how: 'address' as const })
+  const r = buildResearchReport(researchInput([sub('ctrl', { panel: panelOf([tracked(Q2, ['shipped'])]), noticed: [seen(Q1), seen(Q2)] }), sub('legibility', { held: true, noticed: [seen(Q3)] })]))
+  assertValid(r)
+  assert.deepEqual(verifyIdsIn(r as unknown as Record<string, unknown>), [Q2, Q1])
+  const said = r.activity.map(a => a.line).find(l => l.startsWith('This engine found'))
+  assert.match(said ?? '', /^This engine found 2 pages of ours .* no venture declared: ctrl 2\. /)
+  assert.ok(!JSON.stringify(r).includes('/answers/noticed'), 'counts only: the address stays sealed')
+  assert.deepEqual(r.proposals.filter(p => p.wall === 'spend'), [], 'noticing proposes no spend by itself')
+  // A noticed page alone makes the plan due, and nothing more until he says yes.
+  const only = stored(buildResearchReport(researchInput([sub('ctrl', { panel: panelOf([]), noticed: [seen(Q1)] })])))
+  assert.deepEqual(verifyAsksOf(daily(THURSDAY, [], only)).map(p => p.proposal_id), [VERIFY_PLAN_ID])
+  assert.deepEqual(verifyAsksOf(daily(THURSDAY, [planYes('2026-11-24T09:00:00Z')], only)).map(p => [p.proposal_id, p.wall]), [[`aeo:verify:${SUNDAY}`, 'spend']])
+})
+
 // ---------- step one: the plan ----------
 
 test('the plan: proposed by the daily report once a question is shipped or a kit plan approved, the same each day, never again after his No', () => {
@@ -97,7 +112,7 @@ test('the plan: proposed by the daily report once a question is shipped or a kit
   assertValid(d1)
   const [plan] = verifyAsksOf(d1)
   assert.equal(plan.proposal_id, VERIFY_PLAN_ID)
-  assert.equal(plan.exact_payload, 'In the off week, re-ask only the questions a venture has declared shipped (or a kit Krish approved), three samples on every engine, at most 10 questions and at most 3 dollars a run. Results never count in the North Star share.')
+  assert.equal(plan.exact_payload, 'In the off week, re-ask only the questions a venture has declared shipped, a kit Krish approved, or a page this engine noticed for a win kit, three samples on every engine, at most 10 questions and at most 3 dollars a run. Results never count in the North Star share.')
   assert.deepEqual([plan.stage, plan.wall, plan.kind, plan.amount_usd, plan.parent_proposal_id], ['plan', 'strategy', 'prepared', 3, undefined])
   assert.equal(plan.payload_sha256, sha(plan.exact_payload, 3))
   assert.equal(verifyPlanText(), plan.exact_payload)
@@ -141,7 +156,7 @@ test('the go-live: on the Thursday to Saturday before an even-week Sunday, canon
   assert.deepEqual(go, {
     stage: 'go_live', parent_proposal_id: VERIFY_PLAN_ID, proposal_id: `aeo:verify:${SUNDAY}`, title: `Verify run on ${SUNDAY}: re-ask 3 shipped questions, up to 3 USD`,
     why: go.why, kind: 'prepared', wall: 'spend', amount_usd: 3, channel: 'research_workflow', objective_key: null, exact_payload: text, payload_sha256: sha(text, 3),
-    evidence: [{ label: `The questions the research run ${RESEARCH_RUN} tracked as shipped or a kit in flight`, url: null }],
+    evidence: [{ label: `The questions the research run ${RESEARCH_RUN} tracked as shipped, a kit in flight or a page noticed`, url: null }],
     close_condition: { event: 'verify_ran', reference: `aeo:${SUNDAY}:verify` }, expires_at: '2026-11-30T00:00:00.000Z',
   })
   assert.ok(!/\u2014/.test(go.why))

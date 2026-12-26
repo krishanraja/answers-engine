@@ -617,8 +617,10 @@ export const brandProposalId = (product: string, question: string) => `${BRAND_P
 /**
  * The questions a verify run would re-ask: each venture's tracked questions
  * (shipped, or a kit in flight), held ventures included, since a verify run
- * only measures; those not yet won first, shipped before kit, then by id. At
- * most CAPS.VERIFY_MAX_QUESTIONS.
+ * only measures; those not yet won first, shipped before kit, then by id.
+ * After them, the questions whose page this engine noticed by itself (stage
+ * 46): the venture's own declaration stays the first route. At most
+ * CAPS.VERIFY_MAX_QUESTIONS.
  */
 export function verifyCandidates(placed: ReadonlyArray<{ s: SubjectSummary }>, max: number = CAPS.VERIFY_MAX_QUESTIONS): string[] {
   const rows = placed.flatMap(p => (p.s.ok && p.s.kind === 'venture' ? p.s.panel?.tracked ?? [] : []))
@@ -626,9 +628,17 @@ export function verifyCandidates(placed: ReadonlyArray<{ s: SubjectSummary }>, m
   return rows
     .filter(t => t.tiers.includes('shipped') || t.tiers.includes('kit'))
     .sort((a, b) => Number(a.panel.state === 'won') - Number(b.panel.state === 'won') || Number(!a.tiers.includes('shipped')) - Number(!b.tiers.includes('shipped')) || a.query_id.localeCompare(b.query_id))
-    .map(t => t.query_id.toLowerCase())
+    .map(t => t.query_id)
+    .concat(placed.flatMap(p => (p.s.ok && p.s.kind === 'venture' && !p.s.held ? p.s.noticed ?? [] : [])).map(n => n.query_id))
+    .map(id => id.toLowerCase())
     .filter(id => (seen.has(id) ? false : (seen.add(id), true)))
     .slice(0, max)
+}
+
+/** The pages this engine noticed, by venture, in counts: never a question or an address. */
+export function noticedLine(by: ReadonlyArray<{ label: string; n: number }>): string {
+  const total = by.reduce((n, b) => n + b.n, 0)
+  return `This engine found ${plural(total, 'page')} of ours that ${total === 1 ? 'seems' : 'seem'} to answer a win kit's question and that no venture declared: ${by.map(b => `${b.label} ${b.n}`).join(', ')}. ${total === 1 ? 'Its question is' : 'Their questions are'} put forward for the off-week re-check, which asks nothing until Krish approves it. A venture that declares its page gets it asked in the next research run.`
 }
 
 /** "AI referrals: N sessions to M answer pages in 28 days", GA4 and Clarity apart; unknown when neither was served. */
@@ -799,6 +809,8 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   // on. The daily report and the plan job read this line back, so it goes early.
   const verifyLine = verifyIdsLine(verifyCandidates(placed))
   if (verifyLine) activity.push(line(verifyLine))
+  const noticedBy = placed.filter(p => p.s.ok && p.s.kind === 'venture' && !p.s.held && p.s.noticed?.length)
+  if (noticedBy.length) activity.push(line(noticedLine(noticedBy.map(p => ({ label: p.label, n: p.s.noticed?.length ?? 0 })))))
 
   // The objective: measured only when this was a full run and every subject
   // that counts reported. A partial count would read as a fall, not a gap.
