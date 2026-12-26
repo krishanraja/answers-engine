@@ -349,3 +349,11 @@ test('validator: state fields need 1.20.0, and an ack must be by id, forward-sha
   quoted.priorities[0].rank = 6
   assert.ok((validateReport(quoted) as { errors: string[] }).errors.some(e => /priorities\[0\]\.rank/.test(e)))
 })
+
+test('protocol 1.62.0: the daily run sends the forecast when the live directive says it takes one, and not otherwise', async () => {
+  const run = (features: Record<string, boolean>, wake: string) => standIn(s => { s.directive = { ...s.directive, features, krish_instruction: null } as typeof s.directive }, c => runDirective(c, { mode: 'live', revision: 'abc', attemptId: `a:f${wake}`, now: DAY, wake }))
+  const on = await run({ ...FEATURES, forecast: true, reading_stale: true }, '301.1')
+  assert.equal(on.result.report?.schema_version, '1.62.0')
+  assert.equal(on.result.report?.objectives[0].forecast?.reaches, 'unknown', 'no reading in this stand-in, so nothing is guessed')
+  assert.equal((await run(FEATURES, '302.1')).result.report?.objectives[0].forecast, undefined)
+})

@@ -44,6 +44,7 @@ import {
   type ReportEvent,
   type ReportStatus,
   type SchemaVersion,
+  FORECAST_VERSION, READING_STALE, type DirectiveFeatures,
 } from '../schema/report.js'
 import { fortnightStart, nextScheduledRun, SCHEDULE_LATE_MS, silentEngines, upcomingRun, type RunSummary, type SubjectSummary } from './measure.js'
 import { checkInId, CHECKIN_PREFIX, GAP_CLASSES, KIT_PROPOSAL_PREFIX, kitPlans, kitProposalId, planIdOfCheckIn, type GapClass, type KitCandidate, type KitPlan, type KitsWaiting, type PlanDecision } from '../schema/kit.js'
@@ -56,7 +57,7 @@ import type { CitedPagesCounts } from '../schema/citedPages.js'
 import type { OutcomeCounts } from '../schema/outcome.js'
 import { buildGoLive, checkInSundays, goLiveDecisionAt, goLiveSunday, nextOffWeekSunday, pastOffWeekSundays, planWeek, renderVerifyCheckIn, SKIP_LOOKBACK_DAYS, sundayOutcomes, VERIFY_CHECKIN_ID, VERIFY_DONE_EVENT, VERIFY_PLAN_ID, verifyGoLiveId, verifyIdsIn, verifyIdsLine, verifyPlanProposal, verifyPlanState, type VerifyRunRead } from './verify.js'
 import type { VerifyPayload } from '../schema/verify.js'
-import { answeredOn, forecast, forecastLine, forecastProposal, LADDER_CHECKIN_ID, LADDER_PLAN_ID, ladderCheckIn, RECALIBRATION_ID } from './forecast.js'
+import { answeredOn, forecast, forecastLine, forecastProposal, LADDER_CHECKIN_ID, LADDER_PLAN_ID, ladderCheckIn, objectiveForecast, RECALIBRATION_ID, type ForecastRead } from './forecast.js'
 
 export const SPEND_PROPOSAL_ID = 'aeo:spend:max-usd-per-run'
 // A win kit's plan id, aeo:kit:<product_slug>:<first 8 of query_id>, and its
@@ -210,7 +211,8 @@ export function needsResearch(given: InstructionRef, at: Date, next: Date): stri
  * (the protocol's "Versions" rule). answers_served is 1.22.0, the engine's
  * state 1.20.0, a proposal's stage or parent 1.1.0; otherwise 1.0.0.
  */
-export function versionFor(r: { answers_served?: unknown; state: boolean; proposals: readonly Proposal[] }): SchemaVersion {
+export function versionFor(r: { answers_served?: unknown; state: boolean; proposals: readonly Proposal[]; objectives?: readonly ObjectiveReading[]; holds?: readonly Hold[] }): SchemaVersion {
+  if (r.objectives?.some(o => o.forecast) || r.holds?.some(h => h.reason === READING_STALE)) return FORECAST_VERSION
   if (r.answers_served) return ANSWERS_VERSION
   if (r.state) return STATE_VERSION
   if (r.proposals.some(p => 'stage' in p || 'parent_proposal_id' in p)) return STAGES_VERSION
@@ -227,7 +229,7 @@ function envelope(e: Envelope, status: ReportStatus, objectives: ObjectiveReadin
   if (state?.instruction_acks?.length) extra.instruction_acks = state.instruction_acks
   const sent = proposals.slice(0, 10)
   return sealReport({
-    schema_version: versionFor({ answers_served: extra.answers_served, state: !!state, proposals: sent }),
+    schema_version: versionFor({ answers_served: extra.answers_served, state: !!state, proposals: sent, objectives, holds }),
     engine_id: ENGINE.engine_id,
     product_slug: ENGINE.product_slug,
     run_id: e.runId,
@@ -1191,7 +1193,7 @@ export interface StoredResearch { run_id: string; accepted_at: string; report: R
 
 export interface DirectiveInput extends Envelope {
   /** `instruction` (1.20.0) is Krish's open instruction by id; the report acts on it only through `state`, when the directive serves the engine's state. */
-  directive: { directive_id: string; chosen_by: string; decisions_since: DecisionLite[]; instruction?: InstructionRef | null } | null
+  directive: { directive_id: string; chosen_by: string; decisions_since: DecisionLite[]; instruction?: InstructionRef | null; features?: DirectiveFeatures } | null
   /**
    * His decisions read with a GET before this report, back past the last
    * research report: the directive's decisions_since covers seven days and a
@@ -1413,10 +1415,10 @@ function lastReading(last: StoredResearch | null, objective: ObjectiveReading): 
  * on any version, is not made again, and with his decisions unread none is
  * made, since a No could be hidden.
  */
-function forecastAsks(i: DirectiveInput, objective: ObjectiveReading, next: Date): { lines: ActivityLine[]; proposals: Proposal[] } {
+function forecastAsks(i: DirectiveInput, objective: ObjectiveReading, next: Date): { read: ForecastRead; lines: ActivityLine[]; proposals: Proposal[] } {
   const f = forecast({ repo: i.state?.repo, last: i.last, reading: lastReading(i.last, objective), next })
   const lines = [line(forecastLine(f))]
-  if (f.state === 'unknown' || !i.decisions) return { lines, proposals: [] }
+  if (f.state === 'unknown' || !i.decisions) return { read: f, lines, proposals: [] }
   const decisions = [...(i.directive?.decisions_since ?? []), ...i.decisions] as PlanDecision[]
   const id = f.reaches ? LADDER_PLAN_ID : RECALIBRATION_ID
   const answered = answeredOn(id, decisions)
@@ -1441,7 +1443,7 @@ function forecastAsks(i: DirectiveInput, objective: ObjectiveReading, next: Date
       lines.push(line('A check-in on the ladder Krish approved is on his list.'))
     }
   }
-  return { lines, proposals }
+  return { read: f, lines, proposals }
 }
 
 function carriedObjective(i: DirectiveInput, nextRun: Date): ObjectiveReading {
@@ -1582,7 +1584,12 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
       acks.push(ack(ctx, i.observedAt, 'blocked', needs))
     }
   }
-  return envelope(i, status, [objective], activity, carried, verify.holds, stateFor(i, objective, acks, next))
+  // 1.62.0: the forecast on the objective, and the age of a reading past its limit, each only where Control Center says it takes one.
+  const features = i.directive?.features
+  const sent: ObjectiveReading = features?.forecast ? { ...objective, forecast: objectiveForecast(ahead.read, i.observedAt, next) } : objective
+  const age = objective.availability === 'stale' && objective.window_end ? daysBetween(new Date(objective.window_end), i.observedAt) : NaN
+  const holds: Hold[] = features?.reading_stale && age >= 0 ? [{ reason: READING_STALE, objective_key: OBJECTIVE_KEY, age_days: Math.floor(age), detail: `The newest reading is ${plural(Math.floor(age), 'day')} old. Only a research run measures it; the next is ${utc(next)}.` }, ...verify.holds] : verify.holds
+  return envelope(i, status, [sent], activity, carried, holds, stateFor(i, objective, acks, next))
 }
 
 // ---------- the verify run's report (src/protocol/verify.ts) ----------

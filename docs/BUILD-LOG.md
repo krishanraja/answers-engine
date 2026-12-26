@@ -2,6 +2,23 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: protocol 1.62.0, and the forecast on the objective
+
+Why: Control Center now takes a forecast beside an engine's number and a hold
+that says how old a reading is, so Step 19's sum no longer lives in words alone.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: the bundle is Control Center's, byte for byte, at commit 0ce79d80.
+Where the directive says `features.forecast`, the daily report's objective
+carries the next research run's step, the newest reading and whether the
+present route reaches it (`objectiveForecast`). The most the route can give is
+a ceiling, so it proves a no and never a yes; in between the answer is
+unknown. The share by venture stays in the ladder plan. Where it says
+`features.reading_stale`, a reading past 15 days is a hold with its age.
+
+Limit: when no research run at all is found in 15 days the reading is missing,
+not old, so there is no age to give and no such hold.
+
 ## 2026-12-26: the words for one deadline, ready for Krish to choose
 
 Why: the North Star says 25 January 2027 and the aim Control Center holds says

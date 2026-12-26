@@ -4,7 +4,7 @@ A win kit is this engine's instruction for one buyer question: the page to write
 
 It matters because no kit has yet been shipped as a page and asked again, so nobody knows whether a kit works. Two short messages to Control Center change that: one before the page ships and one after.
 
-Control Center owns the protocol. Every quoted line below is copied word for word from [the copy kept here](control-center/ENGINE-PROTOCOL.md) (version 1.61.0; the fields are from 1.26.0), and `tests/venture-contract.test.ts` fails when a quotation stops matching. Where this page and the protocol differ, the protocol is right.
+Control Center owns the protocol. Every quoted line below is copied word for word from [the copy kept here](control-center/ENGINE-PROTOCOL.md) (version 1.62.0; the fields are from 1.26.0), and `tests/venture-contract.test.ts` fails when a quotation stops matching. Where this page and the protocol differ, the protocol is right.
 
 ## The steps, in order
 

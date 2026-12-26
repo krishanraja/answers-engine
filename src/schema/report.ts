@@ -29,7 +29,12 @@ export interface ObjectiveReading {
   timezone: string | null
   availability: Availability
   reason: string | null
+  /** 1.62.0, only where the directive says features.forecast. */
+  forecast?: ObjectiveForecast
 }
+
+/** 1.62.0: what the next step needs, what is read now, and whether the present route reaches it. Null is not measured, and then reaches is unknown. */
+export interface ObjectiveForecast { from: string; to: string; needed: number | null; happened: number | null; reaches: 'yes' | 'no' | 'unknown'; basis: string }
 
 export interface ActivityLine { line: string; evidence_url: string | null }
 
@@ -58,18 +63,23 @@ export interface Proposal {
 }
 
 export interface ReportEvent { event: string; proposal_id: string | null; at: string; evidence_url: string | null }
-export interface Hold { reason: string; detail: string | null }
+/** 1.62.0: a reading_stale hold names the objective and how many days old its newest reading is (features.reading_stale). */
+export interface Hold { reason: string; detail: string | null; objective_key?: string; age_days?: number | null }
 
 /**
  * The versions this engine sends: 1.0.0; 1.1.0 when a proposal carries a
  * stage (plan, go-live, check-in); 1.20.0 when a report carries the
- * engine's state; 1.22.0 when it also says which venture requests it asked.
+ * engine's state; 1.22.0 when it also says which venture requests it asked;
+ * 1.62.0 when an objective carries a forecast or a hold is reading_stale.
  */
-export type SchemaVersion = '1.0.0' | '1.1.0' | '1.20.0' | '1.22.0'
+export type SchemaVersion = '1.0.0' | '1.1.0' | '1.20.0' | '1.22.0' | '1.62.0'
 export const STAGES_VERSION = '1.1.0'
 export const STATE_VERSION = '1.20.0'
 /** 1.22.0: AEO-Engine is the one AI-answers specialist every venture's engine calls (Ruling, Krish, 2026-11-12). */
 export const ANSWERS_VERSION = '1.22.0'
+/** 1.62.0: a forecast on an objective, and a hold that says how old a reading is (Ruling, Krish, 2026-12-26). */
+export const FORECAST_VERSION = '1.62.0'
+export const READING_STALE = 'reading_stale'
 export const ANSWERS_SERVED_MAX = 50
 
 /** 1.20.0: what the engine is chasing, most important first (at most 5). */
@@ -133,7 +143,7 @@ export interface InstructionRef { id: string; given_at: string; supersedes: stri
  * shipped pages) and `aeo_kits_delivered` (the venture engines carry the win
  * kits, so AEO stops proposing kit plans itself and keeps its check-ins).
  */
-export interface DirectiveFeatures { engine_state: boolean; krish_instruction: boolean; answer_requests?: boolean; answer_requests_v2?: boolean; aeo_kits_delivered?: boolean }
+export interface DirectiveFeatures { engine_state: boolean; krish_instruction: boolean; answer_requests?: boolean; answer_requests_v2?: boolean; aeo_kits_delivered?: boolean; forecast?: boolean; reading_stale?: boolean }
 
 /**
  * 1.22.0: a venture engine's open request to this specialist (directive
@@ -255,6 +265,8 @@ export function parseFeatures(raw: unknown): DirectiveFeatures | null {
     ...(f.answer_requests === true ? { answer_requests: true } : {}),
     ...(f.answer_requests_v2 === true ? { answer_requests_v2: true } : {}),
     ...(f.aeo_kits_delivered === true ? { aeo_kits_delivered: true } : {}),
+    ...(f.forecast === true ? { forecast: true } : {}),
+    ...(f.reading_stale === true ? { reading_stale: true } : {}),
   }
 }
 
@@ -460,7 +472,7 @@ export function validateReport(r: unknown): { ok: true } | { ok: false; errors: 
   const v = typeof r.schema_version === 'string' ? r.schema_version : '1.0.0'
   if (versionBefore(v, STATE_VERSION)) for (const k of stateKeys) if (k in r) errs.push(`report.${k}: needs schema_version ${STATE_VERSION}`)
   if ('answers_served' in r) {
-    if (r.schema_version !== ANSWERS_VERSION) errs.push(`report.answers_served: needs schema_version ${ANSWERS_VERSION}`)
+    if (versionBefore(v, ANSWERS_VERSION)) errs.push(`report.answers_served: needs schema_version ${ANSWERS_VERSION}`)
     list('report.answers_served', r.answers_served, ANSWERS_SERVED_MAX, errs).forEach((x, i) => { if (typeof x !== 'string' || !REQUEST_ID_RE.test(x)) errs.push(`report.answers_served[${i}]: a request id`) })
   }
   str('report.engine_id', r.engine_id, errs, { max: 64 })
@@ -476,7 +488,7 @@ export function validateReport(r: unknown): { ok: true } | { ok: false; errors: 
 
   list('report.objectives', r.objectives, 20, errs).forEach((o, i) => {
     const p = `report.objectives[${i}]`
-    const keys = ['key', 'value', 'unit', 'window_start', 'window_end', 'timezone', 'availability', 'reason']
+    const keys = ['key', 'value', 'unit', 'window_start', 'window_end', 'timezone', 'availability', 'reason', 'forecast']
     if (!closed(p, o, keys, ['key', 'value', 'unit', 'availability'], errs)) return
     str(`${p}.key`, o.key, errs, { re: KEY_RE })
     if (o.value !== null && (typeof o.value !== 'number' || !Number.isFinite(o.value))) errs.push(`${p}.value: number or null`)
@@ -489,6 +501,7 @@ export function validateReport(r: unknown): { ok: true } | { ok: false; errors: 
     if (o.availability !== 'measured' && !(typeof o.reason === 'string' && o.reason.trim())) errs.push(`${p}.reason: required when not measured`)
     if (o.availability === 'missing' && o.value !== null) errs.push(`${p}.value: unknown is null, never a number`)
     if (o.availability === 'measured' && o.value === null) errs.push(`${p}.value: measured needs a number`)
+    if (o.forecast !== undefined) forecastErrors(`${p}.forecast`, o.forecast, String(r.schema_version), errs)
   })
 
   list('report.activity', r.activity, 40, errs).forEach((a, i) => {
@@ -540,7 +553,13 @@ export function validateReport(r: unknown): { ok: true } | { ok: false; errors: 
 
   list('report.holds', r.holds, 40, errs).forEach((h, i) => {
     const p = `report.holds[${i}]`
-    if (!closed(p, h, ['reason', 'detail'], ['reason'], errs)) return
+    const stale = !!h && typeof h === 'object' && (h as Record<string, unknown>).reason === READING_STALE
+    if (!closed(p, h, stale ? ['reason', 'detail', 'objective_key', 'age_days'] : ['reason', 'detail'], stale ? ['reason', 'objective_key', 'age_days'] : ['reason'], errs)) return
+    if (stale) {
+      if (versionBefore(String(r.schema_version), FORECAST_VERSION)) errs.push(`${p}: ${READING_STALE} needs schema_version ${FORECAST_VERSION}`)
+      str(`${p}.objective_key`, h.objective_key, errs, { re: KEY_RE })
+      if (h.age_days !== null && !(typeof h.age_days === 'number' && h.age_days >= 0)) errs.push(`${p}.age_days: zero or more, or null when never read`)
+    }
     str(`${p}.reason`, h.reason, errs, { max: 200 })
     str(`${p}.detail`, h.detail ?? null, errs, { max: 1000, nullable: true })
   })
@@ -552,8 +571,22 @@ export function validateReport(r: unknown): { ok: true } | { ok: false; errors: 
   return errs.length ? { ok: false, errors: errs } : { ok: true }
 }
 
+/** A 1.62.0 forecast: a null number means not measured, and then reaches can only be unknown. */
+function forecastErrors(p: string, raw: unknown, v: string, errs: string[]): void {
+  if (versionBefore(v, FORECAST_VERSION)) errs.push(`${p}: needs schema_version ${FORECAST_VERSION}`)
+  const keys = ['from', 'to', 'needed', 'happened', 'reaches', 'basis']
+  if (!closed(p, raw, keys, keys, errs)) return
+  const f = raw as Record<string, unknown>
+  for (const k of ['from', 'to']) str(`${p}.${k}`, f[k], errs, { re: /^\d{4}-\d{2}-\d{2}$/ })
+  if (typeof f.from === 'string' && typeof f.to === 'string' && f.from > f.to) errs.push(`${p}.to: not before from`)
+  for (const k of ['needed', 'happened']) if (f[k] !== null && !(typeof f[k] === 'number' && Number.isFinite(f[k]) && (f[k] as number) >= 0)) errs.push(`${p}.${k}: zero or more, or null when not measured`)
+  if (!['yes', 'no', 'unknown'].includes(f.reaches as string)) errs.push(`${p}.reaches: yes, no or unknown`)
+  if ((f.needed === null || f.happened === null) && f.reaches !== 'unknown') errs.push(`${p}.reaches: unknown while a number is not measured`)
+  str(`${p}.basis`, f.basis, errs, { max: 1000 })
+}
+
 /** Every version this engine may send. */
-export const SENT_VERSIONS: readonly SchemaVersion[] = ['1.0.0', STAGES_VERSION, STATE_VERSION, ANSWERS_VERSION]
+export const SENT_VERSIONS: readonly SchemaVersion[] = ['1.0.0', STAGES_VERSION, STATE_VERSION, ANSWERS_VERSION, FORECAST_VERSION]
 
 /** True when version a is older than b (both x.y.z). */
 export function versionBefore(a: string, b: string): boolean {
