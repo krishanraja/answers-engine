@@ -43,6 +43,8 @@ export interface NorthStar { metric: string; target: string; unit: string; deadl
 export interface RepoState {
   northStar: NorthStar | null
   urgency: { level: number; reason: string | null } | null
+  /** This week's place on the North Star's ladder, from the state line Control Center writes in NOW.md: the week (a Monday) and the share due in it. Absent or null: not read. */
+  ladder?: { week_of: string; week_target: number } | null
   /** The quoted aim in docs/NORTH_STAR.md, and the day Krish set it. */
   aim: { quote: string; since: string | null } | null
   /** Krish's quoted autonomy ruling in AGENTS.md, and its day. */
@@ -122,6 +124,20 @@ export function parseUrgency(nowMd: string | null): RepoState['urgency'] {
   }
 }
 
+/** This week's place on the ladder, from the same state line. Null when it is missing or misshapen, never guessed. */
+export function parseLadder(nowMd: string | null): { week_of: string; week_target: number } | null {
+  const json = nowMd ? /<!-- north-star-state (\{[^\n]*?\}) -->/.exec(nowMd)?.[1] : null
+  if (!json) return null
+  try {
+    const s = JSON.parse(json) as { week_of?: unknown; week_target?: unknown }
+    if (typeof s.week_of !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.week_of) || Number.isNaN(Date.parse(`${s.week_of}T00:00:00Z`))) return null
+    if (typeof s.week_target !== 'number' || !Number.isFinite(s.week_target) || s.week_target < 0) return null
+    return { week_of: s.week_of, week_target: s.week_target }
+  } catch {
+    return null
+  }
+}
+
 export function parseAutonomy(agents: string | null): RepoState['autonomy'] {
   const m = agents ? /^## Autonomy \(Ruling, Krish, (\d{4}-\d{2}-\d{2})\)\s*\n+Krish: "([^"\n]+)"/m.exec(agents) : null
   return m ? { quote: m[2].trim(), since: m[1] } : null
@@ -150,6 +166,7 @@ export function readRepoState(root: string = process.cwd()): RepoState {
   return {
     northStar,
     urgency: parseUrgency(nowMd),
+    ladder: parseLadder(nowMd),
     aim,
     autonomy: parseAutonomy(read(root, 'AGENTS.md')),
     firstUnticked: parseFirstUnticked(read(root, 'docs/GET-GOING.md')),

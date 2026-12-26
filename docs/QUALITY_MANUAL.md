@@ -81,7 +81,7 @@ This repository is public. Examples here come from the invented fixtures in `tes
 - **Bad.** Until 21 December kits for ctrl.mindmake.co and krishraja.com were addressed to a repository that does not ship those sites (commit addae2c).
 - **Check.** Blocks the merge: `npm test` runs `tests/diagnosis.test.ts` (what a kit holds and who gets none), `tests/kits.test.ts`, `tests/host-repos.test.ts` (who ships it) and `tests/venture-contract.test.ts` (how a shipped page is declared). They cannot say whether the page would win.
 - **Judge.** The assistants, asked again after the page ships. The venture's own growth engine proposes the kit and Krish decides.
-- **Last result.** No kit has been measured after shipping. Since 26 December the research run also notices a page no venture declared; none has been noticed live yet. Verify runs, which re-ask a shipped question, have never gone live.
+- **Last result.** No kit has been measured after shipping. Since 26 December the research run also notices a page no venture declared; none has been noticed live yet. The daily report also says how many first citations each research run still needs, by venture, and says unknown when an input was not read (`tests/forecast.test.ts`; not yet seen in a live report). Verify runs, which re-ask a shipped question, have never gone live.
 - **Raise it.** Ship one kit through a venture's engine, which follows [VENTURE-CONTRACT.md](VENTURE-CONTRACT.md) to name the page before it ships and declare it after. Then propose the verify run Krish must approve (at most 3 USD each; [README](../README.md), "The verify lane"). Then run the test at the top of this page.
 - **Stop when.** A cause fails three kits in a row: stop making kits for it until the method changes.
 
