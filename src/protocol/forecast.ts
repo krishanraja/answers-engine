@@ -11,7 +11,8 @@
  * `unknown`, with its reason, and nothing is proposed from it.
  *
  * The sum. The ladder is linear, so the share due in a week lies on the
- * straight line from this week's target to the target at the deadline. The
+ * straight line from this week's target to the target at the deadline, and a
+ * run on the deadline day itself is due the whole target. The
  * first citations needed are that share of the questions the last run asked,
  * rounded up; it assumes the next runs ask as many. One page wins one
  * question, so each further win needs a page: first the pages that exist,
@@ -137,6 +138,8 @@ export function forecast(i: ForecastInput): ForecastRead {
   const from = Date.parse(`${ladder.week_of}T00:00:00Z`)
   if (!(end > from)) return unknown('the deadline is not after this week\'s place on the ladder')
   const shareOn = (day: Date) => {
+    // A run on the deadline day itself is asked for the whole target, not its Monday's share.
+    if (day.getTime() >= end) return target
     const t = Math.min(end, Math.max(from, monday(day).getTime()))
     return Math.round((ladder.week_target + ((target - ladder.week_target) * (t - from)) / (end - from)) * 10) / 10
   }

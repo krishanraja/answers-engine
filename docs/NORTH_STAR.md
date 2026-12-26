@@ -14,7 +14,7 @@ Job: get Mindmake and its products named first when a buyer asks an AI assistant
 
 ## The number
 
-**Share of tracked buyer questions where Mindmake or one of its products is the first citation**: 50% by 25 January 2027, on a linear weekly ladder. The first honest reading becomes week one, and the ladder is drawn from it.
+**Share of tracked buyer questions where Mindmake or one of its products is the first citation**: 50% by 31 January 2027, on a linear weekly ladder. The first honest reading becomes week one, and the ladder is drawn from it.
 
 **What the share counts** (Ruling, Krish, 2026-11-12): "the share counts the questions asked that fortnight (1 of 100 = 1% on 8 Nov); questions not asked stay unknown rather than lost." The denominator is the questions this engine actually put to the AI assistants in its newest research fortnight, across every venture and prospect it researched; a question it did not ask (a subject that failed, a pair the spend cap stopped) is unknown, never counted as a question lost. An aspiration is another company's site and is never counted. Control Center measures it from the probes this engine's packets wrote (`READERS['aeo-engine']` in Control Center's `api/_northStarRefresh.ts`) and writes the state line below.
 
@@ -25,7 +25,7 @@ metric: "Share of tracked buyer questions where Mindmake or one of its products 
 unit: %
 direction: up
 target: 50
-deadline: 2027-01-25
+deadline: 2027-01-31
 ladder_shape: linear
 source: "The newest research fortnight: questions cited first over questions asked, read by Control Center from this engine's probes"
 status: active

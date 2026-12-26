@@ -71,6 +71,15 @@ test('the sum: first citations by 3 and 17 January, each venture\'s part and pag
   assert.deepEqual([f.reach, f.reaches], [10, false])
 })
 
+test('a run on the deadline day itself is counted, and is due the whole target', () => {
+  const last = research(FAR)
+  const late = repo({ northStar: { metric: 'm', target: '50', unit: '%', deadline: '2027-01-31' } })
+  const f = forecast({ repo: late, last: { run_id: last.run_id, report: last as unknown as Record<string, unknown> }, reading: { first: 2, asked: 60, day: '2026-12-20' }, next: NEXT }) as Forecast
+  assert.equal(f.state, 'forecast')
+  // Straight from 25.5 on 21 December to 50 on 31 January, then 50 on the day.
+  assert.deepEqual(f.runs, [{ date: '2027-01-03', share: 29.7, needed: 18 }, { date: '2027-01-17', share: 38, needed: 23 }, { date: '2027-01-31', share: 50, needed: 30 }])
+})
+
 test('the daily report: one line, and a recalibration behind strategy when the route cannot reach the target', () => {
   const r = daily(research(FAR))
   assertValid(r)

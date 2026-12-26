@@ -2,6 +2,20 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the North Star's deadline is 31 January 2027
+
+Ruling (Krish, 2026-12-26): "Move it to 31 January", the North Star's deadline, from 25 January. It replaces his "Yes to all" to 25 January earlier the same day.
+
+Mechanism: two dates in `docs/NORTH_STAR.md`, on his yes to exactly that, and
+the Objectives row of `docs/CONTROL-CENTER-BRIEF.md`. The Aim row already said
+31 January. The target stays 50%. `docs/DEADLINE-CHOICE.md`, which held the
+choice, is removed. The daily forecast (`src/protocol/forecast.ts`) counts the
+research run on the deadline day and asks it for the whole 50%.
+
+Limit: 31 January is itself a research Sunday, and GitHub often starts the run
+hours late, so its reading may arrive only at the very end of the day. Until
+Control Center's registry row is changed back it says 25 January.
+
 ## 2026-12-26: the final text of protocol 1.62.0
 
 Why: Control Center changed the shared text after this engine copied it, and
