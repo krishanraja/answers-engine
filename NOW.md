@@ -26,6 +26,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 31 January 2027. A bold swing every day; work that does not move the number waits.
 
+- The documents agree with the day's decisions: the deadline is 31 January 2027 everywhere, the protocol copy is 1.62.0, and the engine no longer asks Krish whether Gemini counts, only to set the two repository variables he said yes to. (2026-12-26)
 - Krish moved the North Star's deadline from 25 to 31 January 2027. The target stays 50 percent. The North Star file and this repository's brief say so, and `docs/DEADLINE-CHOICE.md` is gone because he has chosen. (2026-12-26)
 - The copy of Control Center's protocol 1.62.0 is its final text, byte for byte. Nothing this engine sends or reads changed. (2026-12-26)
 - Krish said yes to the daily Exa search check and to counting Gemini's answers from the research run of 3 January 2027. Each starts when he sets its repository variable. The first reading with Gemini cannot be compared with 20 December, and its report says so. (2026-12-26)
@@ -65,7 +66,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): Control Center's registry row for this engine goes back from 25 to 31 January 2027.
+- Next (2026-12-26): Step 23 of `docs/GET-GOING.md`, the check of 20 stored answers by hand, then read the research run of Sunday 3 January 2027.
 - Waiting on Krish: set the repository variable `AEO_GEMINI_COUNTS` to `true` before the research run of Sunday 3 January 2027 (he said yes on 26 December 2026); set the repository variable `AEO_EXA_CHECK` to `on` (he said yes on 8 and 26 December 2026).
 - Closed: the hold on Control Center migration 20261204320000 (2026-12-19). The run of 20 December stored all eight packets with the status the old table refused.
 - North Star check (2026-12-26): holds.
