@@ -287,6 +287,16 @@ test('state: read from this repository, every obsession is Krish\'s own words fo
   assertValid(report)
 })
 
+test('state: whichever GET-GOING step is open first, its line fits the report', () => {
+  const doc = readFileSync(join(ROOT, 'docs/GET-GOING.md'), 'utf8')
+  const open = [...doc.matchAll(/^- \[ \] \*\*Step (\d+)\.\*\* .+$/gm)]
+  for (const m of open) {
+    const repo = { ...readRepoState(ROOT), firstUnticked: parseFirstUnticked(m[0]) }
+    const st = buildEngineState({ repo, objective: MISSING, nextRun: new Date('2027-01-03T04:00:00Z') })
+    assert.ok(st.next_steps?.some(n => n.line.startsWith(`GET-GOING step ${m[1]}: `)), `step ${m[1]}: open with a clause that fits, then a colon`)
+  }
+})
+
 test('state: parsed from synthetic docs, a missing source leaves its lines out and nothing is invented', () => {
   const ns = parseNorthStar('# North Star\n\n> A synthetic aim in his words.\n\nSet by Krish on 3 March 2026.\n\n```yaml north-star-metric\nmetric: "Synthetic share"\nunit: %\ntarget: 40\ndeadline: 2027-02-01\n```\n')
   assert.deepEqual(ns, { northStar: { metric: 'Synthetic share', target: '40', unit: '%', deadline: '2027-02-01' }, aim: { quote: 'A synthetic aim in his words.', since: '2026-03-03' } })
