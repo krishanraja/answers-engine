@@ -52,4 +52,7 @@ jobs:
           CONTROL_CENTER_URL: ${{ vars.CONTROL_CENTER_URL }}
           CONTROL_CENTER_ENGINE_TOKEN: ${{ secrets.CONTROL_CENTER_ENGINE_TOKEN }}
           MODE: ${{ inputs.mode || 'live' }}
+          # Read only, so the report can name each switch that waits on Krish.
+          AEO_EXA_CHECK: ${{ vars.AEO_EXA_CHECK }}
+          AEO_GEMINI_COUNTS: ${{ vars.AEO_GEMINI_COUNTS }}
         run: npm run --silent protocol -- directive --mode "$MODE"

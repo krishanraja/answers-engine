@@ -11,7 +11,7 @@ import { main as protocolMain } from '../src/protocol/cli.js'
 import type { ProbeDetail } from '../src/lib/probeDetail.js'
 import { RESEARCH_HARD_MAX_USD, runCapUsd } from '../src/config/run.js'
 import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, inResearchWeek, FORTNIGHT_FROM, nextScheduledRun, silentEngines, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
-import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, shareReadings, SPEND_PROPOSAL_ID, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
+import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, shareReadings, SPEND_PROPOSAL_ID, switchesFrom, switchLines, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
 import type { AeoPacket } from '../src/schema/packet.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT, readJson } from './helpers.js'
@@ -319,6 +319,23 @@ test('a subject counts its questions not worth chasing from its own packet, and 
   assert.ok(ids.size > 0, 'the fixture marks some')
   const asked = packet.queries.filter(q => ids.has(q.query_id) && q.probes.length)
   assert.deepEqual(s.not_chased, { probed: asked.length, cited_first: asked.filter(q => q.probes.some(p => firstCitationIsOurs(p.citations, CTRL_DOMAINS))).length })
+})
+
+test('the daily report names each switch that waits on Krish, once, and says nothing of one it cannot read', () => {
+  const daily = (switches: ReturnType<typeof switchesFrom>) => buildDirectiveReport({ runId: 'aeo:2026-12-28:directive', mode: 'synthetic', observedAt: new Date('2026-12-28T05:12:00Z'), revision: 'abc', capturedAt: new Date('2026-12-28T05:11:00Z'), directive: null, directiveError: 'directive_unavailable', last: null, lastError: null, switches })
+  const waiting = (r: EngineReport) => r.activity.map(a => a.line).filter(l => l.startsWith('Waiting on Krish: '))
+  // GitHub passes an unset variable as an empty string.
+  const both = daily(switchesFrom({ AEO_EXA_CHECK: '', AEO_GEMINI_COUNTS: '' }))
+  assertValid(both)
+  assert.deepEqual(waiting(both).map(l => l.includes('AEO_EXA_CHECK') ? 'exa' : 'gemini'), ['exa', 'gemini'])
+  assert.ok(switchLines({ exa_check: '', gemini_counts: '' }).every(l => l.length <= 500), 'whole, never cut')
+  assert.deepEqual(waiting(daily(switchesFrom({ AEO_EXA_CHECK: 'on', AEO_GEMINI_COUNTS: 'True' }))), [])
+  assert.equal(waiting(daily(switchesFrom({ AEO_EXA_CHECK: 'yes', AEO_GEMINI_COUNTS: 'true' }))).length, 1, 'a value the check does not run on is still off')
+  assert.equal(switchesFrom({}), null)
+  assert.deepEqual(waiting(daily(null)), [])
+  const yml = readFileSync(join(ROOT, '.github/workflows/cc-growth-directive.yml'), 'utf8')
+  for (const v of ['AEO_EXA_CHECK', 'AEO_GEMINI_COUNTS']) assert.ok(yml.includes(`${v}: \${{ vars.${v} }}`), `the daily workflow passes ${v}`)
+  assert.deepEqual([...yml.matchAll(/secrets\.([A-Z_]+)/g)].map(m => m[1]), ['CONTROL_CENTER_ENGINE_TOKEN'], 'and still holds no paid key')
 })
 
 test('the spend ask never names an amount the code refuses: below the ceiling it stops at it, at the ceiling there is none', () => {

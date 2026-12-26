@@ -41,6 +41,7 @@ import { GrowthEngineHttp, ProtocolError } from '../clients/growthEngine.js'
 import { errText, log } from '../lib/log.js'
 import { unseal } from '../lib/seal.js'
 import { ID_RE } from '../schema/report.js'
+import { switchesFrom } from './reports.js'
 import { finishResearch, finishVerify, runDirective, startResearch } from './loop.js'
 import { RESEARCH_HARD_MAX_USD } from '../config/run.js'
 import { runIndexChecks } from './indexCheck.js'
@@ -158,7 +159,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
   try {
     if (command === 'directive') {
       const date = new Date().toISOString().slice(0, 10)
-      const out = await runDirective(client, { mode: mode(flags), revision, attemptId: `aeo:${date}:directive:${runRef}`, wake: runRef, evidenceUrl })
+      const out = await runDirective(client, { mode: mode(flags), revision, attemptId: `aeo:${date}:directive:${runRef}`, wake: runRef, evidenceUrl, switches: switchesFrom(env) })
       return out.status === 'succeeded' ? 0 : 1
     }
 

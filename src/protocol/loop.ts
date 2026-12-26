@@ -22,7 +22,7 @@ import { GrowthEngineHttp, ProtocolError } from '../clients/growthEngine.js'
 import { errText, log } from '../lib/log.js'
 import { validateReport, type Attempt, type Decision, type Directive, type EngineReport } from '../schema/report.js'
 import { bundleProblems, protocolCopyState, readBundle, servedBundle } from './bundle.js'
-import { buildDirectiveReport, buildResearchReport, buildVerifyReport, CHECKIN_PREFIX, DECISIONS_LOOKBACK_DAYS, KIT_PROPOSAL_PREFIX, pendingKitOf, researchRunId, runFailure, STALE_DAYS, type Envelope, type ResearchInput, type StateContext, type StoredResearch, type VerifyReportInput } from './reports.js'
+import { buildDirectiveReport, buildResearchReport, buildVerifyReport, CHECKIN_PREFIX, DECISIONS_LOOKBACK_DAYS, KIT_PROPOSAL_PREFIX, pendingKitOf, researchRunId, runFailure, STALE_DAYS, type Envelope, type ResearchInput, type StateContext, type StoredResearch, type Switches, type VerifyReportInput } from './reports.js'
 import { isVerifyDecisionId, VERIFY_EPOCH, VERIFY_PREFIX, verifyRunId, verifySundaysToRead, type VerifyRunRead } from './verify.js'
 import type { PlanDecision } from '../schema/kit.js'
 import { readRepoState } from './state.js'
@@ -213,6 +213,8 @@ export interface DirectiveOpts extends StateOpts {
    * run_id must be its own, or the second report is refused as a conflict.
    */
   wake?: string
+  /** The switches that wait on Krish (switchesFrom); absent, nothing is said of them. */
+  switches?: Switches | null
 }
 
 /** The daily wake-up. Free reads only; never a research run. */
@@ -278,7 +280,7 @@ export async function runDirective(c: Client, o: DirectiveOpts): Promise<LoopOut
 
     phase = 'report'
     const env: Envelope = { runId, mode: o.mode, observedAt: now(), revision: o.revision, capturedAt: started, state, protocolCopy: await protocolCopyOf(c) }
-    const report = buildDirectiveReport({ ...env, directive, directiveError, last, lastError, decisions, verifyDecisions, verifyRuns, kitsDelivered: served?.features?.aeo_kits_delivered === true })
+    const report = buildDirectiveReport({ ...env, directive, directiveError, last, lastError, decisions, verifyDecisions, verifyRuns, kitsDelivered: served?.features?.aeo_kits_delivered === true, switches: o.switches ?? null })
     const { replayed } = await deliver(c, report)
 
     phase = 'decisions'

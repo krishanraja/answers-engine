@@ -2,6 +2,19 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the daily report names the switches that wait on Krish
+
+Why: the Exa search check has been skipped every day since it was built
+because one repository variable is unset, and whether Gemini counts has waited
+on a ruling. Both were written only in this repository's documents.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: the daily workflow passes the two variables to the report, which
+says one line for each that is off: what it does, what it costs or changes,
+and where he sets it (`switchLines`). A run that cannot read them says
+nothing. His yes to the Exa check is from 8 December and approval does not
+carry forward, so the line asks for it again. Neither switch was touched.
+
 ## 2026-12-26: check-ins on the ladder, and the kits that wait
 
 Why: this engine checked in only on kit plans Krish had approved, and the
