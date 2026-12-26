@@ -3,7 +3,7 @@
  * (.github/workflows/aeo-weekly.yml), as a command:
  *
  *   tsx src/protocol/verify-cli.ts decide --date YYYY-MM-DD --out <file> [--mode live|synthetic]
- *       On an even-week Sunday: reads Krish's decisions (free GETs), rebuilds
+ *       On an off-week Sunday: reads Krish's decisions (free GETs), rebuilds
  *       the go-live payload it would run from the last full research report,
  *       and decides (src/protocol/verify.ts, decideVerify). Runs only on his
  *       approved decision whose payload_sha256 matches, once; in his words

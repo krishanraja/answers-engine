@@ -13,7 +13,7 @@
  *    plan he approved, and never again after his No.
  * 2. The go-live, `aeo:verify:<the Sunday>`, behind `spend`, naming the plan,
  *    proposed by the daily report on the Thursday to Saturday before an
- *    even-week Sunday while the plan is approved: canonical JSON of
+ *    off-week Sunday while the plan is approved: canonical JSON of
  *    `{amount_usd, date, query_ids, samples}`, the questions the last full
  *    research run tracked as shipped or a kit in flight, then those whose
  *    page it noticed by itself (src/pipeline/46-noticed.ts), the amount the price
