@@ -1,10 +1,10 @@
 {
   "version": "1.62.0",
   "files": {
-    "ENGINE-PROTOCOL.md": "c8c789a7df728b22e222c1e144254fb4630440a619748e6dbff1b16c4edd8342",
-    "engine-directive.schema.json": "585b5086404c1dd34d1b10236271624d37b5716d6ea8df3e97cca2ead575031f",
+    "ENGINE-PROTOCOL.md": "5a73f4637a7f9d7fe68b6ed5b6c3b82fa25433985520e7ec2420151d0d3d27f2",
+    "engine-directive.schema.json": "14e6b000012025b07840e561a1ad20bf12ac85cd6282265edbe41b00e454f237",
     "engine-report.schema.json": "bc550cd2fb65c76df3b9c72446a3e7ea2ca3fc103bc6fd54528ec1613439ff72",
     "engine-report.example.json": "40d1dd3005392f7f9e2907f166863327aed913363bfffc82312a66e704b498ce"
   },
-  "bundle_sha256": "7883dcc911a9ef276d829393bd784e0881ac23aed65fbfbf0dee721720d56e91"
+  "bundle_sha256": "3f32d6b864fc6123e0f7be5bc0748be04a72996893e865422202aafb4f4d1b7b"
 }
