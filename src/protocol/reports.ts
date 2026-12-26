@@ -153,6 +153,18 @@ export interface StateContext {
 export const METHOD_NOTE_BEFORE_WEEK = '2026-12-07'
 export const METHOD_NOTE = 'Measurement changed after the 8 November run: first citation is now the first source an answer cites in its text, and ChatGPT is required to search.'
 
+/**
+ * Since 2026-12-26 a research run asks each venture's questions nearest a win
+ * first (src/pipeline/55-panel.ts, nearness). The cap stops whatever is asked
+ * last, and a question not asked is not counted, so the share can rise with
+ * nothing won. The last run in the old order was 20 December 2026 (week of 14
+ * December), so the reports of the weeks after it, up to the scheduled run of
+ * 3 January 2027, say so; the run of 17 January compares with that one.
+ */
+export const ORDER_NOTE_AFTER_WEEK = '2026-12-14'
+export const ORDER_NOTE_BEFORE_WEEK = '2027-01-11'
+export const ORDER_NOTE = 'Do not compare this reading with the research of 20 December 2026. The questions nearest a win are now asked first, and the spending cap stops the ones asked last, so the share can rise without a single new win. ChatGPT also answers again. To see what really changed, read the line that starts "Panel moves", which compares the same questions with last time. If there is no such line, no question was won or lost.'
+
 /** Control Center stores an instruction `expired` once it is this many days old (ENGINE-PROTOCOL.md, 1.20.0). */
 export const INSTRUCTION_LIFE_DAYS = 7
 
@@ -657,6 +669,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   const activity: ActivityLine[] = []
   const holds: Hold[] = []
 
+  if (weekStart && weekStart > ORDER_NOTE_AFTER_WEEK && weekStart < ORDER_NOTE_BEFORE_WEEK) activity.push(line(ORDER_NOTE))
   if (input.planError) {
     activity.push(line(`Could not read the subject list from Control Center (${input.planError}), so no subject was researched.`))
     holds.push({ reason: input.planError.slice(0, 200), detail: 'The plan job could not list the subjects; nothing was probed and nothing was guessed.' })
@@ -1318,6 +1331,8 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
   if (i.last) activity.push(line(`Last full research run reported at ${utc(new Date(String(i.last.report.observed_at ?? i.last.accepted_at)))} (${i.last.run_id}).`))
   else if (i.lastError) activity.push(line(`Could not read back the last research report (${i.lastError}).`))
   else activity.push(line(`No full research run has reported in the last ${STALE_DAYS} days.`))
+  // The reading carried below is that run's, so its warning goes with it.
+  if (i.last && Array.isArray(i.last.report.activity) && (i.last.report.activity as ActivityLine[]).some(a => a?.line === ORDER_NOTE)) activity.push(line(ORDER_NOTE))
   activity.push(line(pendingToday
     ? `Today's scheduled research run (the ${utc(next)} slot) has not reported yet; GitHub starts scheduled runs hours late.`
     : `Next scheduled research run: ${utc(next)} (every second Sunday at 04:00 UTC).`))

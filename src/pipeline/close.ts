@@ -27,34 +27,23 @@ import { DAILY_CLOSE_MAX_USD, SUBSCRIPTION_KINDS } from '../config/run.js'
 import type { AskContext, EngineAnswer, EngineClient } from '../clients/types.js'
 import { Ledger } from '../lib/cost.js'
 import { errText, log } from '../lib/log.js'
-import type { ContextSubject, PriorQuery } from '../schema/context.js'
+import type { ContextSubject } from '../schema/context.js'
 import { packetFeatures } from '../schema/packet.js'
 import { verifyOwners, type VerifyPayload } from '../schema/verify.js'
 import { loadContext } from './00-context.js'
 import { costKindOf } from './40-probe.js'
+import { CLOSE_GAP_CLASSES, CLOSE_STATES, closeRank } from './55-panel.js'
 import { ship, writePacket } from './70-ship.js'
 import { defaultOutPath, type RunDeps, type RunFailure, type RunOpts, type RunResult, type SubjectResult } from './run.js'
 import { verifyQuestions, verifySubject } from './verify.js'
 
+// How close a question is to a win is one rule, read by the research run's order too (src/pipeline/55-panel.ts).
+export { CLOSE_GAP_CLASSES, CLOSE_STATES, closeRank }
+
 /** The most questions one daily check asks, across every subject. */
 export const CLOSE_MAX_QUESTIONS = 10
-/** The prior panel states that make a question close. */
-export const CLOSE_STATES = ['contested', 'cited'] as const
-/** The diagnosis gap classes that make a question close. */
-export const CLOSE_GAP_CLASSES = ['cited_not_first', 'retrieved_not_cited'] as const
 /** The engines a close check may ask, by engine; any other is never asked. */
 export const CLOSE_ENGINES = ['claude', 'perplexity', 'chatgpt'] as const
-
-/** How close a served question is: 0 contested, 1 cited, 2 a close gap class, null not close. Read loosely. */
-export function closeRank(q: PriorQuery | null | undefined): number | null {
-  if (!q || typeof q !== 'object') return null
-  const state = (q.panel && typeof q.panel === 'object') ? (q.panel as { state?: unknown }).state : undefined
-  if (state === 'contested') return 0
-  if (state === 'cited') return 1
-  const gap = (q as { diagnosis?: { gap_class?: unknown } | null }).diagnosis?.gap_class
-  if (typeof gap === 'string' && (CLOSE_GAP_CLASSES as readonly string[]).includes(gap)) return 2
-  return null
-}
 
 /**
  * The day's close questions, as query ids: every subject's served questions

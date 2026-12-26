@@ -6,7 +6,9 @@
  * selectPanel orders what is probed, by tier (src/schema/panel.ts,
  * PANEL_TIERS): a venture's requests, the questions it shipped a page for,
  * the questions of a kit plan Krish approved, the questions won last run,
- * those cited anywhere last run, then the rest in today's order. The first
+ * those cited anywhere last run, then the rest. Inside each tier the questions
+ * nearest a win go first (nearness), then today's order (orderForProbing), so
+ * what the spend cap leaves out is what was least likely to be won. The first
  * three tiers are never cut by the general probe limit; the hard ceiling
  * still bounds them.
  *
@@ -131,6 +133,39 @@ export function shippedOf(subject: Pick<ContextSubject, 'shipped'>, extra: reado
   return out
 }
 
+/** The prior panel states that make a question close to a win. */
+export const CLOSE_STATES = ['contested', 'cited'] as const
+/** The diagnosis gap classes that make a question close to a win. */
+export const CLOSE_GAP_CLASSES = ['cited_not_first', 'retrieved_not_cited'] as const
+
+/** How close a served question is to a win: 0 contested, 1 cited, 2 a close gap class, null not close. Read loosely. */
+export function closeRank(q: PriorQuery | null | undefined): number | null {
+  if (!q || typeof q !== 'object') return null
+  const state = (q.panel && typeof q.panel === 'object') ? (q.panel as { state?: unknown }).state : undefined
+  if (state === 'contested') return 0
+  if (state === 'cited') return 1
+  const gap = (q as { diagnosis?: { gap_class?: unknown } | null }).diagnosis?.gap_class
+  if (typeof gap === 'string' && (CLOSE_GAP_CLASSES as readonly string[]).includes(gap)) return 2
+  return null
+}
+
+/** The last place of nearness: nothing served says the question is near a win. */
+export const NOT_NEAR = 4
+
+/**
+ * How near a win a question stands, by what the last research run left of it,
+ * nearest first: 0 a win it still holds, 1 contested, 2 cited, 3 a close gap
+ * class (closeRank, the daily close check's own rule), else NOT_NEAR. A
+ * question with no served panel that the last run's probes cited reads as
+ * cited. What was not served is never guessed nearer than it is.
+ */
+export function nearness(q: ProposedQuery, served: PriorQuery | null | undefined, panel: Panel | null | undefined, cited: { ids: ReadonlySet<string>; norms: ReadonlySet<string> }): number {
+  if (panel && heldWin(panel) === true) return 0
+  const close = closeRank(served)
+  const seen = !panel && (cited.ids.has(q.query_id) || cited.norms.has(q.norm)) ? 2 : NOT_NEAR
+  return close === null ? seen : Math.min(close + 1, seen)
+}
+
 /** One question's tier. */
 export function tierOf(q: ProposedQuery, ctx: PanelContext, panels: ReadonlyMap<string, Panel>, cited: { ids: Set<string>; norms: Set<string> }): PanelTier {
   if (q.requested) return 'requested'
@@ -143,7 +178,7 @@ export function tierOf(q: ProposedQuery, ctx: PanelContext, panels: ReadonlyMap<
 }
 
 export interface PanelSelection {
-  /** Every proposed question, in probing order: tier by tier, today's order within each. */
+  /** Every proposed question, in probing order: tier by tier, and within each the nearest a win first, then today's order. */
   ordered: ProposedQuery[]
   tiers: Map<string, PanelTier>
   /** How many of `ordered` are probed: the usual limit, stretched to hold every protected question, never above the hard ceiling. */
@@ -171,7 +206,11 @@ export function selectPanel(proposed: readonly ProposedQuery[], ctx: PanelContex
   const today = orderForProbing(proposed)
   const tiers = new Map<string, PanelTier>()
   for (const q of today) tiers.set(q.query_id, tierOf(q, ctx, panels, cited))
-  const ordered = PANEL_TIERS.flatMap(t => today.filter(q => tiers.get(q.query_id) === t))
+  const served = new Map((ctx.prior?.queries ?? []).filter(q => q && typeof q.query_id === 'string').map(q => [q.query_id, q]))
+  const near = new Map(today.map(q => [q.query_id, nearness(q, served.get(q.query_id) ?? q.prior, panels.get(q.query_id), cited)]))
+  const nearOf = (q: ProposedQuery) => near.get(q.query_id) ?? NOT_NEAR
+  // The sort is stable, so questions equally near keep today's order.
+  const ordered = PANEL_TIERS.flatMap(t => today.filter(q => tiers.get(q.query_id) === t).sort((a, b) => nearOf(a) - nearOf(b)))
   const counts = Object.fromEntries(PANEL_TIERS.map(t => [t, 0])) as Record<PanelTier, number>
   for (const t of tiers.values()) counts[t]++
   const requested = counts.requested

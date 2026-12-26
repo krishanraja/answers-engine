@@ -28,7 +28,8 @@ export type PanelStateName = (typeof PANEL_STATES)[number]
  * What is probed first, in this order (src/pipeline/55-panel.ts, selectPanel):
  * a venture's requests, the questions a venture said it shipped a page for,
  * the questions of a kit plan Krish approved, the questions won last run, the
- * questions cited anywhere last run, and the rest.
+ * questions cited anywhere last run, and the rest. Inside each, the questions
+ * nearest a win go first (nearness).
  */
 export const PANEL_TIERS = ['requested', 'shipped', 'kit', 'won', 'contested', 'exploratory'] as const
 export type PanelTier = (typeof PANEL_TIERS)[number]
