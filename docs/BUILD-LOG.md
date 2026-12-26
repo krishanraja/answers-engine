@@ -2,6 +2,16 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the words for one deadline, ready for Krish to choose
+
+Why: the North Star says 25 January 2027 and the aim Control Center holds says
+31 January 2027. A forecast needs one date.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: `docs/DEADLINE-CHOICE.md` says where each date is written, what each
+choice changes and the exact edits in order. Neither date was changed, and
+Step 22 stays open until he picks.
+
 ## 2026-12-26: the daily report names the switches that wait on Krish
 
 Why: the Exa search check has been skipped every day since it was built
