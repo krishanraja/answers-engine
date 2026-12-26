@@ -167,6 +167,16 @@ export interface KitCandidate {
 /** The site reader's counts for one subject. */
 export interface SiteCounts { hosts: number; pages: number; requests: number; errors: number; gates_failed: number; cited_read: number }
 
+/**
+ * A venture's win kits that were already due at the research run a fortnight
+ * or more ago and still have no page declared or noticed: the first 8 of
+ * their query ids, highest priority first, and the repository of the growth
+ * engine that holds them (config/subjects.json), or null when none is named.
+ * `known` false: Control Center did not serve last run's diagnosis, so how
+ * long they have waited is not known.
+ */
+export interface KitsWaiting { q8: string[]; owner: string | null; since: string | null; known: boolean }
+
 /** A page of ours that answers a kit's question and that no venture declared, and how it was noticed (src/pipeline/46-noticed.ts). */
 export interface NoticedPage { query_id: string; url: string; how: 'address' | 'title' }
 

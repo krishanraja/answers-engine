@@ -22,9 +22,11 @@
  * then to each run (src/protocol/verify.ts). It never enters the share, the
  * panel's tiers or a declaration. Pure.
  */
-import type { NoticedPage } from '../schema/kit.js'
+import type { PriorWeek } from '../schema/context.js'
+import type { KitsWaiting, NoticedPage } from '../schema/kit.js'
 import type { AuditPage } from './15-site.js'
 import { livePages, type PageMatch } from './45-pages.js'
+import { KIT_CLASSES, type GapClass } from './52-diagnose.js'
 import { suggestedPath } from './62-kits.js'
 
 /** The share of a question's distinctive words a page's title and H1 must cover to be noticed: well above PAGE_MATCH_MIN, which only picks the best page to improve. */
@@ -76,4 +78,26 @@ export function noticePages(i: NoticedInput): NoticedPage[] {
     if (when !== null && when >= since) out.push({ query_id: k.query_id, url: m.page.url, how: 'title' })
   }
   return out
+}
+
+/** The kits a venture's engine is served, highest priority first (docs/VENTURE-CONTRACT.md): only those can be said to wait on it. */
+export const KITS_SERVED = 5
+/** How long a kit waits before the report names it. */
+export const WAIT_DAYS = 14
+
+/**
+ * The served kits that were due at the last research run too, WAIT_DAYS or
+ * more ago, by the diagnosis Control Center serves back for their questions
+ * (read loosely), and that no page answers yet. Null when none waited, or
+ * when the last run is less than a fortnight back.
+ */
+export function kitsWaiting(i: { kits: ReadonlyArray<{ query_id: string }>; prior: PriorWeek | null | undefined; week: string; answered: ReadonlySet<string>; owner: string | null }): KitsWaiting | null {
+  const since = i.prior?.week_start ?? null
+  if (!since || !(Date.parse(i.week) - Date.parse(since) >= WAIT_DAYS * 86_400_000)) return null
+  const was = new Map((i.prior?.queries ?? []).filter(q => q && typeof q.query_id === 'string').map(q => [q.query_id, (q as { diagnosis?: { gap_class?: unknown } | null }).diagnosis?.gap_class] as const))
+  const known = [...was.values()].some(g => typeof g === 'string')
+  const open = i.kits.slice(0, KITS_SERVED).filter(k => !i.answered.has(k.query_id))
+  const q8 = open.filter(k => KIT_CLASSES.includes(was.get(k.query_id) as GapClass)).map(k => k.query_id.slice(0, 8))
+  if (known && !q8.length) return null
+  return open.length ? { q8, owner: i.owner, since, known } : null
 }

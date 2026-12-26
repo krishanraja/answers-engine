@@ -25,7 +25,7 @@
  * North Star: this file reads it and proposes. Pure.
  */
 import { canonicalJson, sha256Hex } from '../lib/canonical.js'
-import type { PlanDecision } from '../schema/kit.js'
+import { amendedVersion, type PlanDecision } from '../schema/kit.js'
 import type { Proposal } from '../schema/report.js'
 import { nextScheduledRun } from './measure.js'
 import { inWords, type RepoState } from './state.js'
@@ -34,9 +34,13 @@ import { inWords, type RepoState } from './state.js'
 export const LADDER_PLAN_ID = 'aeo:ladder-plan:v1'
 /** The ask when the present route cannot reach the target by its deadline. */
 export const RECALIBRATION_ID = 'aeo:recalibration:v1'
+/** The check-in on whichever of the two he approved: one id, its words changing with each reading and each week. */
+export const LADDER_CHECKIN_ID = 'aeo:ladder-checkin:v1'
 /** The events that would close either: his answer does, and nothing else. */
 export const LADDER_PLAN_EVENT = 'ladder_plan_stopped'
 export const RECALIBRATION_EVENT = 'north_star_recalibrated'
+/** What closes a check-in: his answer, as on every check-in this engine makes. */
+export const LADDER_CHECKIN_EVENT = 'check_in_answered'
 
 const DAY_MS = 86_400_000
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -228,4 +232,44 @@ export function answeredOn(id: string, decisions: ReadonlyArray<PlanDecision | n
   // A No stops it for good, whatever came after.
   const no = mine.find(d => d.decision === 'declined')
   return no ?? (mine.length ? mine.reduce((a, b) => (Date.parse(b.decided_at) > Date.parse(a.decided_at) ? b : a)) : null)
+}
+
+/**
+ * The check-in on the plan he approved: how it is going, measured, and what
+ * comes next. Due as soon as a research run has read since his yes, then once
+ * a week; null before either, so his yes is not followed by a question the
+ * next morning. The week is counted from the later of the run and his yes, so
+ * the words hold still inside it and the ask waits as one.
+ */
+export function ladderCheckIn(f: Forecast, plan: PlanDecision, at: Date, expiresAt: Date): Proposal | null {
+  const approved = plan.decided_at.slice(0, 10)
+  const readSince = f.from.day > approved
+  const from = Date.parse(`${readSince ? f.from.day : approved}T00:00:00Z`)
+  const week = Math.floor((at.getTime() - from) / (7 * DAY_MS))
+  if (!readSince && week < 1) return null
+  const due = f.runs[0]
+  const change = amendedVersion(plan)
+  const lines = [
+    `Check-in on ${plan.proposal_id}, which you approved on ${day(approved)}.`,
+    `Week from ${day(ymd(new Date(from + week * 7 * DAY_MS)))}.`,
+    '',
+    readSince
+      ? `The research run of ${day(f.from.day)} read ${f.first} of ${f.asked} questions with one of our sites cited first (${pct(f.first, f.asked)}).`
+      : `Nothing has been measured since your yes. The last reading is from ${day(f.from.day)}: ${f.first} of ${f.asked} (${pct(f.first, f.asked)}).`,
+    `The next research run, on ${day(due.date)}, needs ${due.needed} (${due.share.toFixed(1)}%): ${due.needed > f.first ? `${due.needed - f.first} more` : 'already there'}.`,
+    `The most the present route can give is ${f.reach}. By the last run before the deadline ${f.runs[f.runs.length - 1].needed} are needed, so the route ${f.reaches ? 'can still reach it' : 'cannot reach it without new wins from other pages'}.`,
+    '',
+    'What comes next, by venture:',
+    ...f.ventures.map(words),
+  ]
+  if (change?.ok && change.text) lines.push('', 'Your change, as you wrote it:', change.text)
+  if (change && !change.ok) lines.push('', 'Your change to it did not match its digest, so it is not quoted or acted on here.')
+  const text = lines.join('\n').replace(/\u2014|\u2013/g, ',')
+  const body = text.length <= 8000 ? text : `${text.slice(0, 8000 - 20)}\n(cut to fit)`
+  return {
+    ...ask(LADDER_CHECKIN_ID, 'On track? The ladder to the North Star', 'How the plan he approved is going against the ladder, in counts. His yes keeps it going, his change redirects it, and his No stops the plan for good.', body, LADDER_CHECKIN_EVENT, f, expiresAt),
+    stage: 'check_in',
+    parent_proposal_id: plan.proposal_id,
+    close_condition: { event: LADDER_CHECKIN_EVENT, reference: plan.proposal_id },
+  }
 }

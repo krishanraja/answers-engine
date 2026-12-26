@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { AuditPage } from '../src/pipeline/15-site.js'
 import { matchPages } from '../src/pipeline/45-pages.js'
-import { NOTICED_MAX, noticePages, type NoticedInput } from '../src/pipeline/46-noticed.js'
+import { kitsWaiting, KITS_SERVED, NOTICED_MAX, noticePages, type NoticedInput } from '../src/pipeline/46-noticed.js'
+import type { PriorWeek } from '../src/schema/context.js'
 import { suggestedPath } from '../src/pipeline/62-kits.js'
 
 const QUESTION = 'How should a synthetic bakery price sourdough loaves?'
@@ -47,4 +48,16 @@ test('a declared or in-flight question is left to that route, and a venture with
   assert.deepEqual(run([p], { kits: [] }), [])
   const kits = Array.from({ length: NOTICED_MAX + 3 }, (_, n) => ({ query_id: `q${n}`, question: QUESTION }))
   assert.equal(run([p], { kits }).length, NOTICED_MAX)
+})
+
+test('kits waiting: due at the last run a fortnight ago, among the served five, with no page; unknown when the diagnosis was not served', () => {
+  const kits = Array.from({ length: 7 }, (_, n) => ({ query_id: `d000000${n}-0000-4000-8000-000000000000` }))
+  const prior = (gap: string | null, week_start = PRIOR) => ({ week_start, watch_list: [], recommendations: [], queries: kits.map(k => ({ query_id: k.query_id, query: 'x', demand_score: 1, status: 'watch', trend: 'flat', ...(gap ? { diagnosis: { gap_class: gap } } : {}) })) }) as unknown as PriorWeek
+  const at = (p: PriorWeek | null, answered = new Set<string>()) => kitsWaiting({ kits, prior: p, week: '2026-12-28', answered, owner: 'synthetic/shop' })
+  assert.deepEqual(at(prior('no_page')), { q8: kits.slice(0, KITS_SERVED).map(k => k.query_id.slice(0, 8)), owner: 'synthetic/shop', since: PRIOR, known: true })
+  assert.equal(at(prior('no_page'), new Set([kits[0].query_id]))?.q8.length, KITS_SERVED - 1, 'one with a page is not waiting')
+  assert.equal(at(prior('won')), null, 'won last time, so its kit is new')
+  assert.equal(at(prior('no_page', '2026-12-21')), null, 'a week is not a fortnight')
+  assert.equal(at(null), null)
+  assert.deepEqual(at(prior(null)), { q8: [], owner: 'synthetic/shop', since: PRIOR, known: false })
 })

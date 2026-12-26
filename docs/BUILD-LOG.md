@@ -2,6 +2,25 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: check-ins on the ladder, and the kits that wait
+
+Why: this engine checked in only on kit plans Krish had approved, and the
+venture engines carry the kits now, so there was nothing to check in on. And
+nothing said which kits had sat with a venture engine since the last run.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: once he approves the ladder plan or the recalibration, the daily
+report proposes one check-in the morning after each research run and once a
+week after it (`ladderCheckIn`). The words hold still inside a week, so it
+waits as one ask. His No stops the plan. With no plan approved there is no
+check-in, as AGENTS.md has it. A kit waits when it is among the five its
+venture is served, its question was already unwon at a run fourteen days or
+more ago, and no page is declared or noticed for it (`kitsWaiting`). The line
+gives ids, never questions.
+
+Limit: the wait is read from last run's diagnosis as Control Center serves it
+back. If it does not, the report says the wait is not known.
+
 ## 2026-12-26: a forecast against the ladder
 
 Why: the report gave the share and the target, and never the sum between
