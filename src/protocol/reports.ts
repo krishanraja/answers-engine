@@ -50,7 +50,7 @@ import { checkInId, CHECKIN_PREFIX, GAP_CLASSES, KIT_PROPOSAL_PREFIX, kitPlans, 
 import { emptyStates, engineWon, PANEL_STATES, SAMPLES_PER_CONTESTED, WIN_SAMPLES, type TrackedQuestion } from '../schema/panel.js'
 import { buildEngineState, inWords, type RepoState } from './state.js'
 import { sha8 } from '../lib/text.js'
-import { CAPS } from '../config/run.js'
+import { CAPS, CLOSE_CHECKS_PER_FORTNIGHT, DAILY_CLOSE_MAX_USD, HARD_MAX_USD_PER_RUN, RESEARCH_HARD_MAX_USD } from '../config/run.js'
 import type { BrandCheckResult } from '../schema/brand.js'
 import type { CitedPagesCounts } from '../schema/citedPages.js'
 import type { OutcomeCounts } from '../schema/outcome.js'
@@ -486,6 +486,21 @@ function trackedFor(plan: KitPlan, placed: readonly Placed[]): { tracked: Tracke
   return tracked ? { tracked, why: null } : { tracked: null, why: 'this run\'s research did not track its question (it was not asked, or the plan was not read before the research)' }
 }
 
+/**
+ * What stands in the way when the cap is already the most the code allows a
+ * research run: the fortnight's ceiling Krish set, which no variable moves
+ * (runCapUsd). Said in the hold, so he reads the choice that is his instead of
+ * an amount his yes could not buy.
+ */
+export function capAtCeiling(): string {
+  return `The cap is already the most a research run may spend: ${RESEARCH_HARD_MAX_USD} USD, which is the ${HARD_MAX_USD_PER_RUN} USD Krish allows a fortnight less ${CLOSE_CHECKS_PER_FORTNIGHT} daily checks at ${DAILY_CLOSE_MAX_USD.toFixed(2)} each. Asking more would need his ruling to raise the fortnight's ${HARD_MAX_USD_PER_RUN} USD or to drop the daily checks, and then a change to the code.`
+}
+
+/** Whether a stored ask is for a cap the code would refuse (an ask made before 2026-12-26 could be). */
+function refusedSpendAsk(p: Proposal): boolean {
+  return p.proposal_id === SPEND_PROPOSAL_ID && typeof p.amount_usd === 'number' && p.amount_usd > RESEARCH_HARD_MAX_USD
+}
+
 /** The spend ask's payload: the amount and the variable it would change. */
 export function spendPayloadSha(amountUsd: number): string {
   return sha256Hex(canonicalJson({ amount_usd: amountUsd, target: SPEND_TARGET }))
@@ -716,7 +731,7 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
   const skipped = placed.reduce((n, p) => n + (p.s.probes_skipped_cap ?? 0), 0)
   if (skipped > 0) {
     activity.push(line(`The spend cap stopped ${plural(skipped, 'question and assistant pair')} from being asked.`))
-    holds.push({ reason: 'spend_cap_reached', detail: `${plural(skipped, 'question and assistant pair')} were not asked because the run reached its cap; the cap is a ceiling the run counts against.` })
+    holds.push({ reason: 'spend_cap_reached', detail: `${plural(skipped, 'question and assistant pair')} were not asked because the run reached its cap; the cap is a ceiling the run counts against.${input.totalCapUsd >= RESEARCH_HARD_MAX_USD ? ` ${capAtCeiling()}` : ''}` })
   }
   // 1.22.0: the venture engines' requests this run asked, by count and product only (never a question).
   const served = [...new Set(input.summaries.flatMap(s => s.subjects.flatMap(x => (x.ok ? x.served ?? [] : []))))]
@@ -773,11 +788,14 @@ export function buildResearchReport(input: ResearchInput): EngineReport {
     const failedAsks = placed.reduce((n, p) => n + (p.s.probes_failed ?? 0), 0)
     const page = input.runPage && /^https:\/\/\S+$/.test(input.runPage) ? input.runPage.slice(0, 500) : null
     const spendEvidence = [{ label: `This run under its ${input.totalCapUsd} USD cap: ${plural(answered, 'answer')}, ${failedAsks} failed, ${skipped} not asked because of the cap.`, url: page }]
-    const amount = Math.max(Math.ceil(share * Math.max(jobs, 1)), Math.floor(input.totalCapUsd) + 1)
-    proposals.push({
+    const needed = Math.max(Math.ceil(share * Math.max(jobs, 1)), Math.floor(input.totalCapUsd) + 1)
+    // Never an amount runCapUsd would cut back: his yes to it would change nothing.
+    const amount = Math.min(needed, RESEARCH_HARD_MAX_USD)
+    if (input.totalCapUsd >= RESEARCH_HARD_MAX_USD) activity.push(line(`Asking every question of every assistant would have taken a cap of about ${needed} USD at the price table's estimates. ${capAtCeiling()} No spend ask is made.`))
+    else proposals.push({
       proposal_id: SPEND_PROPOSAL_ID,
       title: `Raise the research spend cap to ${amount} USD a run`,
-      why: `The cap stopped ${plural(skipped, 'question and assistant pair')} on this run. At the price table's estimates, a cap of ${amount} USD would have asked every one. Only Krish changes ${SPEND_TARGET}; this engine never spends past it.`,
+      why: `The cap stopped ${plural(skipped, 'question and assistant pair')} on this run. ${needed > amount ? `At the price table's estimates it would take ${needed} USD to ask every one; ${amount} USD is the most the code allows a research run, so this asks more of them, not all.` : `At the price table's estimates, a cap of ${amount} USD would have asked every one.`} Only Krish changes ${SPEND_TARGET}; this engine never spends past it.`,
       kind: 'advice',
       wall: 'spend',
       amount_usd: amount,
@@ -1337,11 +1355,16 @@ export function buildDirectiveReport(i: DirectiveInput): EngineReport {
       const same = d.payload_sha256 === p.payload_sha256
       const isKit = p.proposal_id.startsWith(KIT_PROPOSAL_PREFIX)
       activity.push(line(same
-        ? `Krish ${d.decision} "${p.title}" on ${d.decided_at.slice(0, 10)}. This engine still changes nothing behind a wall; ${p.wall === 'spend' ? `the cap moves only when he sets ${SPEND_TARGET}` : isKit ? 'a kit ships through the product\'s build session or its growth engine, never from here' : 'the action stays his'}.`
+        ? `Krish ${d.decision} "${p.title}" on ${d.decided_at.slice(0, 10)}. This engine still changes nothing behind a wall; ${p.wall === 'spend' ? `the cap moves only when he sets ${SPEND_TARGET}, and never past ${RESEARCH_HARD_MAX_USD} USD a research run` : isKit ? 'a kit ships through the product\'s build session or its growth engine, never from here' : 'the action stays his'}.`
         : `Krish ${d.decision} an earlier version of "${p.title}"; the current payload differs, so it is still his to decide.`))
       if (same) continue
     }
     if (p.expires_at && Date.parse(p.expires_at) <= i.observedAt.getTime()) continue
+    // His yes to an amount the code refuses would change nothing, so it is not put to him again.
+    if (refusedSpendAsk(p)) {
+      activity.push(line(`The last research report asked for a cap of ${p.amount_usd} USD, which the code would refuse, so the ask is withdrawn. ${capAtCeiling()}`))
+      continue
+    }
     carried.push(p)
   }
 

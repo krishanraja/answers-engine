@@ -2,6 +2,22 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the spend ask stops where the code does
+
+Why: a run whose cap stopped questions asked Krish for whatever amount would
+have asked them all, always above the cap in force. `runCapUsd` holds a
+research run to 23 USD whatever the variable says, and 23 is the default, so
+at the default every such ask named an amount the code would refuse. His yes
+would have changed nothing, and nothing would have told him so.
+
+Mechanism, in `src/protocol/reports.ts`: below the ceiling the ask is cut to
+23 and says when that asks more questions but not all; at the ceiling there is
+no ask. The `spend_cap_reached` hold stays and says what stands in the way
+(`capAtCeiling`): the 30 USD he allows a fortnight, less fourteen daily checks
+at 0.50, which only his ruling and then a code change can move. The daily
+report withdraws a stored ask above 23 instead of carrying it. No ceiling
+moved.
+
 ## 2026-12-26: the contract a venture's engine follows to ship a kit
 
 Why: no win kit has ever been shipped as a page and asked again, so nobody

@@ -124,10 +124,15 @@ test('research report: a kit whose words a report may not carry is held back, an
   assert.equal(r.objectives[0].availability, 'measured', 'the reading still lands')
 })
 
-test('research report: a kit beside a spend ask, both valid, the spend first', () => {
-  const r = buildResearchReport(input([sub('ctrl', 'venture', { probes_skipped_cap: 12, kits: 2, kit_candidate: candidate('ctrl', 2.4) })]))
+test('research report: a kit beside a spend ask, both valid, the spend first; at the cap\'s ceiling the kit alone', () => {
+  const capped = [sub('ctrl', 'venture', { probes_skipped_cap: 12, kits: 2, kit_candidate: candidate('ctrl', 2.4) })]
+  const r = buildResearchReport(input(capped, { totalCapUsd: 15 }))
   assertValid(r)
   assert.deepEqual(r.proposals.map(p => p.wall), ['spend', 'strategy'])
+  const at = buildResearchReport(input(capped))
+  assertValid(at)
+  assert.deepEqual(at.proposals.map(p => p.wall), ['strategy'], 'no ask the code would refuse')
+  assert.ok(at.holds.some(h => h.reason === 'spend_cap_reached'), 'the hold stays')
 })
 
 const dayBase = (observedAt: Date) => ({ runId: `aeo:${observedAt.toISOString().slice(0, 10)}:directive`, mode: 'synthetic' as const, observedAt, revision: 'abc', capturedAt: observedAt, directiveError: null, lastError: null })
