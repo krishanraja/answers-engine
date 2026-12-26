@@ -8,7 +8,7 @@ import { normaliseQuery } from '../src/lib/text.js'
 import type { ProposedQuery } from '../src/pipeline/30-propose.js'
 import { probeQueries } from '../src/pipeline/40-probe.js'
 import { resample } from '../src/pipeline/41-samples.js'
-import { advancePanel, citedLastRun, panelFor, panelQuestions, readPanel, sampleSet, selectPanel, shippedOf, stepPanel } from '../src/pipeline/55-panel.js'
+import { advancePanel, citedLastRun, nearness, NOT_NEAR, panelFor, panelQuestions, readPanel, sampleSet, selectPanel, shippedOf, stepPanel } from '../src/pipeline/55-panel.js'
 import { countCitedFirst, countMajorityFirst } from '../src/protocol/measure.js'
 import type { PriorQuery, PriorWeek } from '../src/schema/context.js'
 import type { AeoPacket, Engine } from '../src/schema/packet.js'
@@ -112,7 +112,7 @@ test('a served panel is read loosely: anything misshapen is unknown, never repai
 
 // ---------- what is probed, in what order ----------
 
-test('selectPanel: requested, shipped, kit in flight, won last run, contested, then the rest in today\'s order', () => {
+test('selectPanel: requested, shipped, kit in flight, won last run, contested, then the rest, the nearest a win first in each', () => {
   const proposed = [
     pq(1, 'An exploratory question about something?', { prior: prior(1, 'x') }),
     pq(2, 'A question that was won last run?', { prior: prior(2, 'x') }),
@@ -131,8 +131,43 @@ test('selectPanel: requested, shipped, kit in flight, won last run, contested, t
     kitPrefixes: [qid(6).slice(0, 8)],
   })
   assert.deepEqual(sel.ordered.map(q => sel.tiers.get(q.query_id)), ['requested', 'shipped', 'shipped', 'kit', 'won', 'contested', 'contested', 'exploratory'])
-  assert.deepEqual(sel.ordered.map(q => q.query_id), [qid(4), qid(5), qid(8), qid(6), qid(2), qid(3), qid(7), qid(1)])
+  assert.deepEqual(sel.ordered.map(q => q.query_id), [qid(4), qid(5), qid(8), qid(6), qid(2), qid(7), qid(3), qid(1)], 'contested before cited, though today\'s order had it later')
   assert.equal(sel.limit, CAPS.MAX_PROBED_QUERIES_PER_SUBJECT)
+})
+
+const withGap = (n: number, gap_class: string, p: Panel | null = panel('absent')): PriorQuery => ({ ...prior(n, `Question ${n} of the tier?`, p), diagnosis: { gap_class } } as unknown as PriorQuery)
+
+test('nearness: a held win, contested, cited, a close gap class, then the rest; what was not served is never near', () => {
+  const none = { ids: new Set<string>(), norms: new Set<string>() }
+  const at = (served: PriorQuery | null, p: Panel | null, cited = none) => nearness(pq(1, 'Question 1 of the tier?'), served, p, cited)
+  assert.equal(at(prior(1, 'x', panel('won', { won_at: P })), panel('won', { won_at: P })), 0)
+  assert.equal(at(prior(1, 'x', panel('contested')), panel('contested')), 1)
+  assert.equal(at(prior(1, 'x', panel('cited')), panel('cited')), 2)
+  for (const g of ['cited_not_first', 'retrieved_not_cited']) assert.equal(at(withGap(1, g), panel('absent')), 3, g)
+  for (const g of ['no_page', 'not_retrieved', 'unknown']) assert.equal(at(withGap(1, g), panel('absent')), NOT_NEAR, g)
+  assert.equal(at(null, null), NOT_NEAR)
+  assert.equal(at(null, null, { ids: new Set([qid(1)]), norms: new Set() }), 2, 'no panel served, cited in the last run\'s probes')
+  assert.equal(at(prior(1, 'x', panel('absent')), panel('absent'), { ids: new Set([qid(1)]), norms: new Set() }), NOT_NEAR, 'a served panel outranks the probe history')
+})
+
+test('selectPanel: inside every tier the nearest a win goes first, and equals keep today\'s order', () => {
+  const list = (requested: boolean) => [11, 12, 13, 14, 15].map(n => pq(n, `Question ${n} of the tier?`, { requested }))
+  const priorWeek: PriorWeek = { week_start: P, watch_list: [], recommendations: [], queries: [withGap(11, 'no_page'), withGap(12, 'retrieved_not_cited'), prior(13, 'x', panel('cited')), prior(14, 'x', panel('contested')), withGap(15, 'no_page')] }
+  const want = [qid(14), qid(13), qid(12), qid(11), qid(15)]
+  assert.deepEqual(selectPanel(list(true), { prior: priorWeek }).ordered.map(q => q.query_id), want, 'a venture\'s requests')
+  const kits = [11, 12, 13, 14, 15].map(n => qid(n).slice(0, 8))
+  assert.deepEqual(selectPanel(list(false), { prior: priorWeek, kitPrefixes: kits }).ordered.map(q => q.query_id), want, 'kits in flight')
+  assert.deepEqual(selectPanel(list(true)).ordered.map(q => q.query_id), [11, 12, 13, 14, 15].map(qid), 'with nothing served, the order they were asked for')
+})
+
+test('when the cap stops a venture half way, what it leaves out is what was furthest from a win', async () => {
+  const proposed = [21, 22, 23, 24].map(n => pq(n, `Question ${n} of the tier?`, { requested: true }))
+  const priorWeek: PriorWeek = { week_start: P, watch_list: [], recommendations: [], queries: [withGap(21, 'no_page'), withGap(22, 'no_page'), prior(23, 'x', panel('contested')), prior(24, 'x', panel('cited'))] }
+  const sel = selectPanel(proposed, { prior: priorWeek })
+  const engine = new StubEngine('perplexity', () => ({ text: 'An answer.', citations: ['https://x.example/a'], searched: true }))
+  const ledger = new Ledger(0.02)
+  await probeQueries([engine], sel.ordered, ['ours.example'], ledger, [], sel.limit, 0, { preordered: true })
+  assert.deepEqual(engine.asked, ['Question 23 of the tier?', 'Question 24 of the tier?'])
 })
 
 test('selectPanel: the protected tiers stretch the limit past the usual one, never past the hard ceiling', () => {

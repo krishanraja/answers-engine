@@ -2,6 +2,28 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-26: the questions nearest a win are asked first
+
+Why: the spend cap stopped the paid assistants about half way through each
+venture's questions on 20 December. Within a group, questions went in the
+order they were requested or by old demand, so a question one step from a
+win could be the one left out while a long shot was asked.
+Ruling (Krish, 2026-12-26): "All at once.", chosen from the planning session's options.
+
+Mechanism: `nearness` in `src/pipeline/55-panel.ts` ranks a question by what
+the last research run left of it: a win still held, contested, cited, a close
+gap class, then the rest. `selectPanel` sorts each tier by it, stably, so
+equals keep the old order. The tiers do not change: a venture's requests
+still go first. `closeRank` moved there from the daily close check, which
+reads the same rule.
+
+What it costs, said plainly: a question not asked is not counted (Ruling,
+Krish, 2026-11-12), so asking the near ones first and stopping early raises
+the share with nothing won. The report of 3 January opens with that
+(`ORDER_NOTE`) and points to the panel moves, which compare the same question
+with itself. The run of 17 January is read against 3 January, both in the new
+order.
+
 ## 2026-12-26: the spend ask stops where the code does
 
 Why: a run whose cap stopped questions asked Krish for whatever amount would

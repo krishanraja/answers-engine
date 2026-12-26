@@ -11,7 +11,7 @@ import { main as protocolMain } from '../src/protocol/cli.js'
 import type { ProbeDetail } from '../src/lib/probeDetail.js'
 import { RESEARCH_HARD_MAX_USD, runCapUsd } from '../src/config/run.js'
 import { buildRunSummary, countCitedFirst, countDetails, firstCitationIsOurs, inResearchWeek, FORTNIGHT_FROM, nextScheduledRun, silentEngines, summariseSubject, type RunSummary } from '../src/protocol/measure.js'
-import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, runFailure, SPEND_PROPOSAL_ID, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
+import { buildDirectiveReport, buildResearchReport, METHOD_NOTE, METHOD_NOTE_BEFORE_WEEK, ORDER_NOTE, runFailure, SPEND_PROPOSAL_ID, spendPayloadSha, type DecisionLite, type ResearchInput } from '../src/protocol/reports.js'
 import type { AeoPacket } from '../src/schema/packet.js'
 import { validateReport, type EngineReport } from '../src/schema/report.js'
 import { ROOT, readJson } from './helpers.js'
@@ -274,6 +274,24 @@ test('research report: a spend proposal only when the cap stopped probes, with a
   assert.equal(p.payload_sha256, spendPayloadSha(p.amount_usd as number))
   assert.equal(p.expires_at, '2026-11-08T04:00:00.000Z')
   assert.equal(r.holds[0].reason, 'spend_cap_reached')
+})
+
+test('the 3 January report says it cannot be compared with 20 December, the daily report repeats it, and 17 January does not', () => {
+  const on = (sunday: string, week_start: string) => buildResearchReport(researchInput({ observedAt: new Date(`${sunday}T10:00:00Z`), runId: `aeo:${sunday}:research`, expected: ['ctrl'], summaries: [summary({ week_start, subjects: [venture()] })] }))
+  const says = (r: EngineReport) => r.activity.some(a => a.line === ORDER_NOTE)
+  // Each Sunday's packets carry the Monday before it as week_start.
+  const jan3 = on('2027-01-03', '2026-12-28')
+  assertValid(jan3)
+  assert.equal(jan3.activity[0].line, ORDER_NOTE, 'the first line, whole')
+  assert.match(ORDER_NOTE, /^Do not compare this reading with the research of 20 December 2026\./)
+  assert.equal(says(on('2026-12-20', '2026-12-14')), false)
+  const jan17 = on('2027-01-17', '2027-01-11')
+  assert.equal(says(jan17), false)
+  const daily = (r: EngineReport, day: string) => buildDirectiveReport({ runId: `aeo:${day}:directive`, mode: 'synthetic', observedAt: new Date(`${day}T05:12:00Z`), revision: 'abc', capturedAt: new Date(`${day}T05:11:00Z`), directive: { directive_id: `aeo:${day}`, chosen_by: 'rule', decisions_since: [] }, directiveError: null, last: { run_id: r.run_id, accepted_at: r.observed_at, report: r as unknown as Record<string, unknown> }, lastError: null })
+  const jan4 = daily(jan3, '2027-01-04')
+  assertValid(jan4)
+  assert.ok(says(jan4), 'the reading is carried with its warning')
+  assert.equal(says(daily(jan17, '2027-01-18')), false)
 })
 
 test('the spend ask never names an amount the code refuses: below the ceiling it stops at it, at the ceiling there is none', () => {
