@@ -1408,7 +1408,7 @@ Ruling (Krish, 2026-10-27): "Legibility drafts land in Krish's mindmake.co mailb
 
 **His press.** Clear on his one list (the list says "draft it in Gmail", shows the subject and words, and has no amend: he changes the words in the draft) runs `api/_rowPress.ts`, the press a Mindmake row uses, and holds with a code, drafting nothing, when:
 
-- the words' files moved (`stale`) or cannot be checked (`source_unreadable`); the person is missing (`contact_missing`), marked do not contact or closed (`do_not_contact`), or was emailed in the last 14 days (`written_to_lately`); no good address is on record (`no_route`);
+- the words' files moved (`stale`) or cannot be checked (`source_unreadable`); the person is missing (`contact_missing`), marked do not contact or closed (`do_not_contact`), may have asked for no more email in an earlier reply (`opted_out`), or was emailed in the last 14 days (`written_to_lately`); no good address is on record (`no_route`);
 - the action names Jonny's box (`not_krish_box`), is not an email (`not_an_email`), names an asset, whose tracked link is made only for Mindmake's own emails (`asset_link_unsupported`), or cannot be read (`unreadable_action`); its subject is someone other than its recipient (`prior_outreach_unlinked`);
 - it carries no basis (`prior_outreach_undeclared`);
 - the record, read again now by the one reader, is unknown (`mindmake_history_unknown`, any failed read included), open (`mindmake_thread_open`) or a client (`mindmake_client`);
