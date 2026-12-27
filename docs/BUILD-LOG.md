@@ -2,6 +2,18 @@
 
 Dated entries, newest first. Each one says why it was done, what failed or would have failed without it, and the mechanism. Control Center's build-signal ingest reads this file; keep names of people, prospects and secrets out of it.
 
+## 2026-12-27: one more sentence in the copy of the protocol
+
+Why: the daily report of 27 December was accepted, and said the copy was
+behind. Control Center had added one reason to its list of why a person is not
+emailed (`opted_out`), at the same version, 1.62.0.
+
+Mechanism: the bundle is copied again, byte for byte. This engine emails
+nobody, so nothing it sends or reads changed.
+
+Limit: Control Center changes the text without changing the version, so only
+the hash shows it. A copy that is behind never holds a run.
+
 ## 2026-12-26: the documents say what is true after a day of decisions
 
 Why: a fresh reader found lines the day's decisions had overtaken. The one that
