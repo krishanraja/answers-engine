@@ -44,11 +44,11 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 - ChatGPT answers again. The daily checks of 22, 23, 24 and 25 December each asked it one question and got an answer, with no `openai_404`. It has not yet been asked a full research run's questions. The next build steps (14 to 24) are written in `docs/GET-GOING.md`. (2026-12-26)
 - ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January. (2026-12-21)
 - **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`, the first research stored since 8 November. The 1.5% above comes from it. **ChatGPT is not in that reading:** every ChatGPT ask came back 404 because OpenAI had retired the model, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
-- **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini is asked and left out of the share until its repository variable is set; Krish said yes to counting it on 26 December.
+- **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini was asked on 20 December and not counted; Krish set `AEO_GEMINI_COUNTS` on 27 December, so its answers count from the research of 3 January 2027.
 - **Daily close check: working since 21 December.** It asked its first question that day ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)), stored the result and stayed inside its cap. Perplexity and Claude answered; ChatGPT came back 404 here too, before the model was replaced that night, so the next daily check is the first to ask the new one.
 - **Win kits belong to the ventures' own growth engines** (`aeo_kits_delivered` is on), so this engine proposes none. Verify runs are built and have never gone live: they need a shipped question or an approved plan, then Krish's yes to the spend. Held: Legibility and Full Time get no kit until Krish releases them (`config/subjects.json`).
 - **The daily directive** has succeeded every day read, 10 to 21 December. The protocol copy is Control Center's 1.62.0 bundle (copied 26 December). Any 1.x still works; each run says when Control Center serves a newer one (`protocol_copy`), and a session clears that by copying the bundle again byte for byte (`tests/bundle.test.ts`).
-- **The Exa check is shut by one switch.** Control Center now offers the search, but every scheduled run to 21 December was skipped because the variable `AEO_EXA_CHECK` is not `on`, although Krish's yes to it is recorded on 8 December. It opens when Krish, or a session with access to this repository's Actions variables, sets it to `on`.
+- **The Exa check is switched on, not yet seen running.** Every scheduled run to 26 December was skipped because the variable `AEO_EXA_CHECK` was not `on`. Krish set it on 27 December 2026.
 
 ## What changed recently
 
@@ -68,7 +68,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 ## What is next and what is waiting on Krish
 
 - Next (2026-12-27): Step 23 of `docs/GET-GOING.md`, the check of 20 stored answers by hand, then read the research run of Sunday 3 January 2027.
-- Waiting on Krish: set the repository variable `AEO_GEMINI_COUNTS` to `true` before the research run of Sunday 3 January 2027 (he said yes on 26 December 2026); set the repository variable `AEO_EXA_CHECK` to `on` (he said yes on 8 and 26 December 2026).
+- Nothing waits on Krish before the research run of Sunday 3 January 2027: he set `AEO_GEMINI_COUNTS` and `AEO_EXA_CHECK` on 27 December 2026.
 - Closed: the hold on Control Center migration 20261204320000 (2026-12-19). The run of 20 December stored all eight packets with the status the old table refused.
 - North Star check (2026-12-27): holds.
 
