@@ -56,7 +56,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 - Next (2026-12-27): Step 23 of `docs/GET-GOING.md`, the check of 20 stored answers by hand, then read the research run of Sunday 3 January 2027.
 - Waiting on Krish: add `AEO_GEMINI_COUNTS` with the value `true` on the Variables tab of this repository's Actions settings, before Sunday 3 January 2027; add `AEO_EXA_CHECK` with the value `on` on the same tab.
 - Closed: the hold on Control Center migration 20261204320000 (2026-12-19). The run of 20 December stored all eight packets with the status the old table refused.
-- North Star check (2026-12-27): holds.
+- North Star check (2026-12-28): holds.
 
 ## Read next
 
