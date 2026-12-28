@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-27
-head: 42848da
+as_of: 2026-12-28
+head: 997e061
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
@@ -22,28 +22,12 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-27)
+## Where it is right now (as of 2026-12-28)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":25.5,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"at 6% of this week's target"} --> **North Star number: U4, far behind.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 25.5% this week, on the way to 50% by 31 January 2027. A bold swing every day; work that does not move the number waits.
 
 - Krish has set the two repository variables. Gemini's answers count from the research run of 3 January 2027, and the daily Exa search check is switched on. The first daily report's log to show both is due on 28 December. (2026-12-27)
 - Control Center accepted the first daily report on protocol 1.62.0, on 27 December. Our copy of the protocol was one sentence behind and is copied again. (2026-12-27)
-- The documents agree with the day's decisions: the deadline is 31 January 2027 everywhere, the protocol copy is 1.62.0, and the engine no longer asks Krish whether Gemini counts, only to set the two repository variables he said yes to. (2026-12-26)
-- Krish moved the North Star's deadline from 25 to 31 January 2027. The target stays 50 percent. The North Star file and this repository's brief say so, and `docs/DEADLINE-CHOICE.md` is gone because he has chosen. (2026-12-26)
-- The copy of Control Center's protocol 1.62.0 is its final text, byte for byte. Nothing this engine sends or reads changed. (2026-12-26)
-- Krish said yes to the daily Exa search check and to counting Gemini's answers from the research run of 3 January 2027. Each starts when he sets its repository variable. The first reading with Gemini cannot be compared with 20 December, and its report says so. (2026-12-26)
-- The protocol copy is 1.62.0. The daily report's objective carries the forecast, and a reading past 15 days is a hold that says its age, each only where Control Center says it takes one. (2026-12-26)
-- Steps 14 to 21 of `docs/GET-GOING.md` are built. The next paid research run is Sunday 3 January 2027. (2026-12-26)
-- The daily report now names the two switches that wait on Krish, the Exa search check and whether Gemini's answers count in the share, with what each does and where to set it. Neither was changed. (2026-12-26)
-- Once Krish approves the ladder plan or the recalibration, the daily report asks him "On track?" the morning after each research run and once a week. The research report also names each win kit that has waited a fortnight with no page, and which venture's engine holds it. (2026-12-26)
-- The daily report now says how many first citations the North Star needs by each research run left up to and including 31 January 2027, and what each venture must do. When even the questions one step from a win would not be enough, it asks Krish to recalibrate. It never changes the North Star itself. (2026-12-26)
-- The research run now notices a page of ours that answers a win kit's question even when no venture declared it, and puts the question forward for the off-week re-check. Nothing is asked again until Krish approves the plan and then the run. (2026-12-26)
-- From 3 January 2027 the research report shows the share of questions where we are cited first in four ways on one line: as counted now, without the ventures Krish holds, without the questions marked not worth chasing, and without both. The number that counts is unchanged. (2026-12-26)
-- The next paid research run, on 3 January 2027, asks each venture's questions nearest a win first, so the spending cap leaves out the long shots. That can raise the share with nothing won, so the report of that day opens by saying it cannot be compared with 20 December. (2026-12-26)
-- The engine no longer asks Krish to raise the research spending cap to an amount its own code refuses. At the 23 USD ceiling it makes no such ask and says what would have to change instead. No ceiling moved. (2026-12-26)
-- `docs/VENTURE-CONTRACT.md` tells a venture's growth engine how to ship a win kit: name the page before it ships, declare it the day it is live. Its quotations are held to the protocol copy by a test. No venture has shipped a kit yet. (2026-12-26)
-- ChatGPT answers again. The daily checks of 22, 23, 24 and 25 December each asked it one question and got an answer, with no `openai_404`. It has not yet been asked a full research run's questions. The next build steps (14 to 24) are written in `docs/GET-GOING.md`. (2026-12-26)
-- ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January. (2026-12-21)
 - **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`, the first research stored since 8 November. The 1.5% above comes from it. **ChatGPT is not in that reading:** every ChatGPT ask came back 404 because OpenAI had retired the model, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
 - **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini was asked on 20 December and not counted; Krish set `AEO_GEMINI_COUNTS` on 27 December, so its answers count from the research of 3 January 2027.
 - **Daily close check: working since 21 December.** It asked its first question that day ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)), stored the result and stayed inside its cap. Perplexity and Claude answered; ChatGPT came back 404 here too, before the model was replaced that night, so the next daily check is the first to ask the new one.
@@ -53,6 +37,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 ## What changed recently
 
+- 2026-12-21 ChatGPT is asked on a current model again (`MODELS.openai`, `src/config/run.ts`), not yet proven live. An ask a provider refuses unbilled gives its estimate back to the cap, so one dead assistant no longer stops the others, and an assistant that answers nothing degrades the report, is held as `assistant_silent` and fails the run. Research runs on 3 and 17 January 2027 and not on 10 January.
 - 2026-12-25 The North Star file now names the goal of Krish's that this repository serves, says in one line what the repository is for, and both lines were then rewritten as plain sentences that make sense to someone who has never seen the project. The North Star, its number, target and date are unchanged.
 - 2026-12-24 `docs/QUALITY_MANUAL.md` says how good each part is, what checks it and how to raise it, and CI checks that every file and command it names is real. Two faults are closed in code, tested offline and first live on 3 January 2027: a site nobody could read is `unknown`, where it used to be reported as a missing page to write; and a question the model writes may not name our own product.
 - 2026-12-23 The nightly docs steward is pinned to ai-harness #424, so its work lands even when main moves while it writes. Before, such a night went to a fallback branch. (2026-12-23)

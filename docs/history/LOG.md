@@ -5,8 +5,27 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-28
+
+- NOW.md audit fix at `997e061`: "Where it is right now" cut from 22 bullets to 8 and under 16000 characters. Fifteen 26 December bullets rolled out, below. Five commits since `42848da` were a canon sync, protocol copy refresh, the settings record and two closeout folds, already in `NOW.md`; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
+
 ## 2026-12-26
 
+- rolled from NOW.md: 2026-12-26 The documents agree with the day's decisions: the deadline is 31 January 2027 everywhere, the protocol copy is 1.62.0, and the engine no longer asks Krish whether Gemini counts, only to set the two repository variables he said yes to.
+- rolled from NOW.md: 2026-12-26 Krish moved the North Star's deadline from 25 to 31 January 2027. The target stays 50 percent. The North Star file and this repository's brief say so, and `docs/DEADLINE-CHOICE.md` is gone because he has chosen.
+- rolled from NOW.md: 2026-12-26 The copy of Control Center's protocol 1.62.0 is its final text, byte for byte. Nothing this engine sends or reads changed.
+- rolled from NOW.md: 2026-12-26 Krish said yes to the daily Exa search check and to counting Gemini's answers from the research run of 3 January 2027. Each starts when he sets its repository variable. The first reading with Gemini cannot be compared with 20 December, and its report says so.
+- rolled from NOW.md: 2026-12-26 The protocol copy is 1.62.0. The daily report's objective carries the forecast, and a reading past 15 days is a hold that says its age, each only where Control Center says it takes one.
+- rolled from NOW.md: 2026-12-26 Steps 14 to 21 of `docs/GET-GOING.md` are built. The next paid research run is Sunday 3 January 2027.
+- rolled from NOW.md: 2026-12-26 The daily report now names the two switches that wait on Krish, the Exa search check and whether Gemini's answers count in the share, with what each does and where to set it. Neither was changed.
+- rolled from NOW.md: 2026-12-26 Once Krish approves the ladder plan or the recalibration, the daily report asks him "On track?" the morning after each research run and once a week. The research report also names each win kit that has waited a fortnight with no page, and which venture's engine holds it.
+- rolled from NOW.md: 2026-12-26 The daily report now says how many first citations the North Star needs by each research run left up to and including 31 January 2027, and what each venture must do. When even the questions one step from a win would not be enough, it asks Krish to recalibrate. It never changes the North Star itself.
+- rolled from NOW.md: 2026-12-26 The research run now notices a page of ours that answers a win kit's question even when no venture declared it, and puts the question forward for the off-week re-check. Nothing is asked again until Krish approves the plan and then the run.
+- rolled from NOW.md: 2026-12-26 From 3 January 2027 the research report shows the share of questions where we are cited first in four ways on one line: as counted now, without the ventures Krish holds, without the questions marked not worth chasing, and without both. The number that counts is unchanged.
+- rolled from NOW.md: 2026-12-26 The next paid research run, on 3 January 2027, asks each venture's questions nearest a win first, so the spending cap leaves out the long shots. That can raise the share with nothing won, so the report of that day opens by saying it cannot be compared with 20 December.
+- rolled from NOW.md: 2026-12-26 The engine no longer asks Krish to raise the research spending cap to an amount its own code refuses. At the 23 USD ceiling it makes no such ask and says what would have to change instead. No ceiling moved.
+- rolled from NOW.md: 2026-12-26 `docs/VENTURE-CONTRACT.md` tells a venture's growth engine how to ship a win kit: name the page before it ships, declare it the day it is live. Its quotations are held to the protocol copy by a test. No venture has shipped a kit yet.
+- rolled from NOW.md: 2026-12-26 ChatGPT answers again. The daily checks of 22, 23, 24 and 25 December each asked it one question and got an answer, with no `openai_404`. It has not yet been asked a full research run's questions. The next build steps (14 to 24) are written in `docs/GET-GOING.md`.
 - NOW.md audit fix at `b20d794`: "Where it is right now" cut to 7 bullets (limit 8) by moving the two North Star wording bullets and the quality manual bullet to "What changed recently" with their dates, and merging the 20 December research and ChatGPT bullets. Five commits since `8010f80` were North Star wording, closeout folds and a canon sync, already in `NOW.md`; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
 
 ## 2026-12-25
