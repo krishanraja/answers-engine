@@ -5,6 +5,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2026-12-29
+
+- NOW.md audit fix at `64975aa`: three "What changed recently" bullets (8 and 15 December) rolled out, below, taking the list from 13 to 10 (limit 12); a repeated bullet about the two repository variables removed from "Where it is right now". Five commits since `997e061` were a canon sync, a North Star reading, the settings record, a closeout fold and a repository administration refresh, already in `NOW.md` or touching no documented behaviour; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
+
 ## 2026-12-28
 
 - NOW.md audit fix at `997e061`: "Where it is right now" cut from 22 bullets to 8 and under 16000 characters. Fifteen 26 December bullets rolled out, below. Five commits since `42848da` were a canon sync, protocol copy refresh, the settings record and two closeout folds, already in `NOW.md`; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
@@ -49,6 +53,10 @@ keep their body verbatim under a Historical banner.
 - rolled from NOW.md: 2026-11-15 Camoufox was weighed for the site reader and refused after a bounded comparison; check:config now refuses it (#60).
 - rolled from NOW.md: 2026-11-15 Page reads ask for HTML only (#61, Ruling, Krish, 2026-11-15).
 
+## 2026-12-15
+
+- rolled from NOW.md: 2026-12-15 Krish's "do all the rest" approved both open decisions here, so the close check no longer waits on a variable and the objective's target is the ladder, with no fixed number kept in this repository.
+
 ## 2026-12-14
 
 - reconciled at `8c0927c`: no non-steward commit since the last run; `as_of` advanced. One "What changed recently" bullet older than 30 days rolled out of `NOW.md` to meet the audit, verbatim below. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps; neither was re-checked.
@@ -60,6 +68,11 @@ keep their body verbatim under a Historical banner.
 - rolled from NOW.md: Krish, 2026-11-12: "make sure everything's a cohesive system and that the project documentation is 100% up to date with absolutely nothing old or misleading left in there". (2026-11-12)
 - rolled from NOW.md: **An instruction is told when the research will reach it, and the calls cover the fortnight.** Why: Control Center carries an instruction for 7 days and the research runs fortnightly, and the daily run's ack said "press Run now", a press no Control Center page draws; one given in an off week would have lapsed unanswered. The same pass found that a seven-day calls window had left the off week's calls unread since the run went fortnightly, that the daily report on a research Sunday named the run a fortnight on before GitHub had started that day's, and that the docs still said nothing of 1.20.0 being live. `src/protocol/reports.ts`, `src/protocol/measure.ts`, `src/config/run.ts`, `docs/BUILD-LOG.md`. (2026-11-12)
 - rolled from NOW.md: Ruling (Krish, 2026-11-11): every growth engine's state, priorities, obsessions, next steps and outstanding items are live on every place, and Krish instructs each engine through the one door and it starts at once. Each daily wake's run_id now ends in the workflow run and attempt, so a second wake the same day is not refused as a conflict. (2026-11-11)
+
+## 2026-12-08
+
+- rolled from NOW.md: 2026-12-08 The Brave index check and the Exa check now send a null `subject_ref`. Control Center's desk refuses `product:<slug>` for the whole batch, so every index check so far was refused. The Exa check also reads a search's results from `evidence`, the field Control Center sends. 410 tests pass. Krish said yes to the Exa check that day.
+- rolled from NOW.md: 2026-12-08 Built and tested offline on branch `claude/kind-pasteur-lr07rf`. A daily check asks Control Center's research desk (`search`, Exa) whether each page a venture shipped or targets comes back for its buyer question, and logs counts only. It does not run yet: it needs Krish to set `AEO_EXA_CHECK` to `on`, and Control Center to offer `search` to `aeo-engine` (today it offers `index_check` only). Never counted in the North Star share. From the strategist's memo of that day.
 
 ## 2026-12-01
 

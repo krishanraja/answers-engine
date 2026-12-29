@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-28
-head: 997e061
+as_of: 2026-12-29
+head: 64975aa
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
@@ -22,11 +22,10 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-28)
+## Where it is right now (as of 2026-12-29)
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":30.4,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"the reading is 8 days old"} --> **North Star number: U4, the reading is old.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 30.4% this week, on the way to 50% by 31 January 2027. Suggest one big idea every day. The next step that moves this number goes first, and other work carries on after it.
 
-- The two repository variables are not visible to the runs yet, although Krish said on 27 December that they are set. The daily report of 28 December was accepted and read both empty. (2026-12-28)
 - Krish said on 27 December that both repository variables are set, but the runs do not see them yet: the daily report of 28 December read both empty, and the Exa check was skipped on 27 December. (2026-12-28)
 - Control Center accepted the first daily report on protocol 1.62.0, on 27 December. Our copy of the protocol was one sentence behind and is copied again. (2026-12-27)
 - **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`, the first research stored since 8 November. The 1.5% above comes from it. **ChatGPT is not in that reading:** every ChatGPT ask came back 404 because OpenAI had retired the model, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
@@ -47,10 +46,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 - 2026-12-21 The fortnight is counted from a fixed Sunday in the workflow and the code, held equal by a test, because a 53 week year made two odd weeks in a row. The spend ask carries its run page and counts. Fixes for ctrl.mindmake.co and krishraja.com are addressed to the repositories those sites ship from now. The protocol copy is Control Center's 1.60.0 bundle.
 - 2026-12-21 The documents were checked against the run logs, and three things they said no longer hold: the 20 December research was not lost, Grok's key is set, and the Exa check is not on. The logs also showed what no document did: a green run in which ChatGPT answered nothing.
 - 2026-12-19 Branch claude/false-green-sweep: the daily close check exits 1 when no venture holds research or the newest is older than 28 days (AEO close daily ran green asking nothing on 2026-12-16 to 2026-12-19); closeout-fold.yml no longer copies the hook's hash (CI on #63 failed every push since 2026-12-12).
-- 2026-12-15 Krish's "do all the rest" approved both open decisions here, so the close check no longer waits on a variable and the objective's target is the ladder, with no fixed number kept in this repository.
 - 2026-12-15 Built and tested offline (Ruling, Krish, 2026-12-15): the site reader checks each answer page's Markdown copy says the same words as the page and whether `/llms.txt` lists it; a daily close-question check (at most ten questions, 0.50 USD, gated on `AEO_CLOSE_CHECK`), with the research run held to 23 so the fortnight stays inside 30; off-site routes per lost question (packet feature `off_site_routes`); AI crawler counts in kit evidence (`never_fetched_by_ai`); Grok on the xAI Responses API (`grok-4.7`). Nothing has run live.
-- 2026-12-08 The Brave index check and the Exa check now send a null `subject_ref`. Control Center's desk refuses `product:<slug>` for the whole batch, so every index check so far was refused. The Exa check also reads a search's results from `evidence`, the field Control Center sends. 410 tests pass. Krish said yes to the Exa check that day.
-- 2026-12-08 Built and tested offline on branch `claude/kind-pasteur-lr07rf`. A daily check asks Control Center's research desk (`search`, Exa) whether each page a venture shipped or targets comes back for its buyer question, and logs counts only. It does not run yet: it needs Krish to set `AEO_EXA_CHECK` to `on`, and Control Center to offer `search` to `aeo-engine` (today it offers `index_check` only). Never counted in the North Star share. From the strategist's memo of that day.
 
 ## What is next and what is waiting on Krish
 
