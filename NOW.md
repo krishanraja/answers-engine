@@ -26,6 +26,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":30.4,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"the reading is 8 days old"} --> **North Star number: U4, the reading is old.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 30.4% this week, on the way to 50% by 31 January 2027. Suggest one big idea every day. The next step that moves this number goes first, and other work carries on after it.
 
+- Both repository variables are confirmed in the logs. Gemini's answers count from the research run of 3 January 2027, and the daily Exa check runs: its first run found our site for none of three buyer questions we have a page for. (2026-12-29)
 - Both repository variables Krish set on 28 December are confirmed: the daily report of 29 December read `AEO_EXA_CHECK` as `on` and `AEO_GEMINI_COUNTS` as `true`. (2026-12-29)
 - Control Center accepted the first daily report on protocol 1.62.0, on 27 December. Our copy of the protocol was one sentence behind and is copied again. (2026-12-27)
 - **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`, the first research stored since 8 November. The 1.5% above comes from it. **ChatGPT is not in that reading:** every ChatGPT ask came back 404 because OpenAI had retired the model, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
@@ -50,7 +51,7 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-28): Krish adds the two settings on the Variables tab, then the next daily report's log is read to confirm both before the research run of Sunday 3 January 2027.
+- Next (2026-12-29): Step 23 of `docs/GET-GOING.md`, the check of 20 stored answers by hand, then read the research run of Sunday 3 January 2027.
 - Nothing waits on Krish before the research run of Sunday 3 January 2027.
 - Closed: the hold on Control Center migration 20261204320000 (2026-12-19). The run of 20 December stored all eight packets with the status the old table refused.
 - North Star check (2026-12-29): holds.
