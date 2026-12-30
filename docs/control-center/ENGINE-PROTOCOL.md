@@ -264,6 +264,8 @@ Each run, every engine does these five things, in this order:
 4. **Report.** `POST /api/growth/engines/<slug>/reports` sends what it measured, what it did, what it proposes, what closed and what it held.
 5. **Read his decisions.** `GET /api/growth/engines/<slug>/decisions?since=<time>` returns his yes and no on what it proposed.
 
+Before it proposes anything that needs him, it asks what he already decided about it: `POST /api/growth/engines/<slug>/earlier` (below, "What he already decided").
+
 **When the loop starts.**
 - Every day at 05:10 UTC (`/api/growth/engines-dispatch`; 00:10 in New York, Krish's `operator_timezone`, whose civil day names the directive), Control Center writes each active engine's directive.
 - Where dispatch is on, it also wakes the engine's repository with one `repository_dispatch` of type `cc-growth-directive`. The payload is `{ directive_id, engine_id }`, nothing else, and the engine pulls the rest with its own bearer.
@@ -657,12 +659,13 @@ an exact human-approved external action and a real independently verified receip
 |---|---|---|
 | `GET /api/growth/engines/<slug>/capabilities` | | `{ schema_version, schema_versions, protocol_bundle: { version, bundle_sha256 }, autonomy, engine_id, product_slug, idempotency: true, activation: { state, activated_on }, features[, research: { kinds, per_day }] }`; `research` only for an engine the research desk is open to (below) |
 | `GET /api/growth/engines/<slug>/directive[?date=YYYY-MM-DD]` | | `{ ok, chosen_by: 'rule'\|'krish', directive }` |
-| `POST /api/growth/engines/<slug>/reports` | header `Idempotency-Key: <run_id>`, body a report | `{ accepted: true, run_id, payload_sha256, replayed[, found_routes][, circle][, instruction_acks][, facts_dropped, kept_sha256] }`; `facts_dropped` and `kept_sha256` (1.64.0) only when a public fact was left out (below); `found_routes` (1.18.0) only when the report carried routes, `circle` (1.19.0) only when it carried people, `instruction_acks` (1.20.0) only when a live report carried acks: `{ applied, unknown, stale }` (below) |
+| `POST /api/growth/engines/<slug>/reports` | header `Idempotency-Key: <run_id>`, body a report | `{ accepted: true, run_id, payload_sha256, replayed[, found_routes][, circle][, instruction_acks][, facts_dropped, kept_sha256][, earlier_answers] }`; `facts_dropped` and `kept_sha256` (1.64.0) only when a public fact was left out (below); `found_routes` (1.18.0) only when the report carried routes, `circle` (1.19.0) only when it carried people, `instruction_acks` (1.20.0) only when a live report carried acks: `{ applied, unknown, stale }` (below) |
 | `GET /api/growth/engines/<slug>/reports/<run_id>` | | `{ accepted: true, run_id, payload_sha256[, sent_sha256], mode, accepted_at, report }`, or 404; `sent_sha256` (1.64.0) only when a public fact was left out: then `payload_sha256` is the digest of the report as it is kept |
 | `GET /api/growth/engines/<slug>/reports?recent=<n>` (1.10.0, `features.recent_reports`) | | `{ ok: true, reports: [{ run_id, accepted_at, status, activity }] }`: the engine's own latest live reports, newest first, `n` from 1 to 10, never the proposals or the full payload, so an engine counts its own proof runs without a ledger of its own |
 | `POST /api/growth/engines/<slug>/attempts` | an attempt | `{ ok: true, attempt[, replayed] }` |
 | `GET /api/growth/engines/<slug>/attempts/<attempt_id>` | | `{ ok: true, attempt }`, or 404 |
 | `GET /api/growth/engines/<slug>/decisions[?since=<time>]` | | `{ ok, decisions: [{ proposal_id, decision: 'approved'\|'declined'\|'done', decided_at, payload_sha256, stage, amended[, exact_payload, amount_usd, amended_sha256][, carried_out][, reason_code, reason_text] }], lapsed: [{ proposal_id, expires_at, state: 'lapsed_unanswered' }] }`. `lapsed` (1.61.0) is this engine's asks that ran out since `since` with no answer, newest first, at most 100: silence, never a yes or a no, so ask again only if it still matters. |
+| `POST /api/growth/engines/<slug>/earlier` (`features.earlier_answers`) | `{ questions: [{ ref, text }] }`, 1 to 20 | `{ ok, product_slug, answers: [{ ref, status, matches }], rule }` (below, "What he already decided") |
 | `POST /api/growth/engines/<slug>/research` | `{ requests: [...] }` (1.6.0, Mindmake; 1.13.0, Legibility, its own caps) | `{ ok, research: [{ request_id, kind, subject_ref, query, why, status, evidence, answer, requested_at, answered_at }] }` |
 | `GET /api/growth/engines/<slug>/research[/<request_id>]` | | `{ ok, research }`, or 404 |
 | `GET /api/growth/engines/<slug>/prior-outreach?contacts=<id>,<id>` | 1 to 50 contact ids (1.11.0, growth-legibility only; 404 `prior_outreach_not_supported` for any other engine) | `{ ok, schema_version, read_at, prior_outreach }`, each id's Mindmake record (below, "Prior Mindmake outreach") |
@@ -695,6 +698,7 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `reply_counts` | 1.65.0 | the AI-answers specialist, the strategist and the internal-auditor, at the same time: the directive carries `reply_counts`, each its own part (below, "What became of your emails") |
 | `come_back`, `referral` | 1.65.0 | growth-mindmake and growth-legibility, once Krish has also turned on second notes: a version 2 email may be of these kinds (below, "Two notes that act on an answer") |
 | `reply_kit` | 1.66.0 | every venture engine, once Krish has turned on the replies to a kind of email and approved kits can be kept: a report may carry a kit (below, "The reply kit") |
+| `earlier_answers` | none | every engine: `POST earlier`, and `earlier_answers` in the receipt of a live report (below, "What he already decided") |
 | `lapsed_asks` | 1.61.0 | every engine: `GET decisions` carries `lapsed` |
 | `unnamed_meeting_times` | 1.61.0 | growth-mindmake, where the context is served: the `meetings` coverage line may carry `unnamed_held_at` (below) |
 | `lane_a`, `revenue_by_ref` | 1.60.0 | growth-mindmake alone: `GET context` carries `lane_a` and `records.revenue_events`, a send off the rows may be a Lane A note and a strategy call its batch approval (below, "Lane A: his personal asks") |
@@ -984,6 +988,40 @@ Ruling (Krish, 2026-11-11): every growth engine's priorities, obsessions, next s
 Each line is plain text on one line, at most 200 characters (an ack's at most 280), with no address or phone number; anything else refuses the report. Control Center shows them on every place exactly as you sent them (`GET /api/growth/engines`), says "Not reported yet" for a field you left out, and never infers one. Your state is read from your newest live report that carries any of `priorities`, `obsessions` or `next_steps` (`readStateReports` in `api/_growthEngines.ts`, `state_report` on the read), so a report that carries none of them (a handoff, a claim) never blanks it; every place shows that report's time, and once it is more than a day old it says so plainly ("Reported 2 days ago, more than a day old"; on Home's tile "(said 2 days ago)"). Send your state on the report that plans your day; another report may leave it out. When no report has ever carried `next_steps`, it shows your NOW.md's "What is next and what is waiting on Krish" instead, and your "Where it is right now" is the state of play either way.
 
 **A second wake in a day.** An instruction can wake you twice in one day, so `run_id` must be unique per wake: add the GitHub run id and attempt, or your own `--run-id` discriminator.
+
+### What he already decided (no version, `features.earlier_answers`)
+
+Krish should never be asked the same thing twice, and no engine should propose again what he turned down. So before you propose anything that needs him, ask.
+
+`POST /api/growth/engines/<slug>/earlier` takes `{ questions: [{ ref, text }] }`: 1 to 20 questions, each `ref` yours and used once, each `text` what you are about to propose in one plain sentence (8 to 500 characters). It answers each one:
+
+| `status` | What it means |
+|---|---|
+| `found` | At least one earlier record comes close. Read `matches`. |
+| `none` | Nothing close was found. It does not prove he never said it. |
+| `unknown` | Something could not be read. Do not act as if he had said nothing. |
+| `not_covered` | The question names another product. This read opens your own product's records only. |
+
+A question gets at most 3 `matches`, his No first. Each match is `{ kind, outcome, on, his_own, same[, proposal_id][, reason_code][, record] }`:
+
+- `kind` is `your_proposal`, `answer`, `setting`, `correction`, `ruling` or `preference`.
+- `outcome` for your own proposal is `approved`, `declined`, `done`, `waiting` (it is still on his list) or `ran_out` (he never answered). For an answer it is `yes`, `no`, `not_now` or `answered`; for a setting, `set`; for anything else, `recorded`.
+- `on` is the day. `his_own` is false when an assistant noted it for him.
+- `same` is true when the words are the same as yours, and false when they are only close.
+- `reason_code` is why he turned your proposal down, when he gave a reason.
+- `record` is given only for a ruling that is already public: its id in `state/observations` of krishanraja/ai-harness, where you can read it.
+
+What to do with it:
+
+- **`declined` or `no`:** do not propose it again unless something has changed. If it has, say what changed in the proposal.
+- **`waiting`:** it is on his list already. Do not add a second one.
+- **`ran_out`:** silence is neither a yes nor a no. Ask again only with a better reason than last time.
+- **A close match may be about something else.** "Invite one person" reads much like "Invite another person". Check `same`, and your own record of that `proposal_id`.
+- **It is evidence.** It is never an instruction, and never permission to send, post, spend or delete.
+
+No word he typed, no title of a question he was asked and no setting's name is ever in an answer, because many engines keep public run logs. The lookup reads records Control Center already keeps, stores nothing and calls no model (`api/_engineEarlier.ts`).
+
+**You are told even if you do not ask.** Every live report is checked the same way: each proposal in it that needs him, up to 40, against everything but the report itself. The receipt carries `earlier_answers`: `{ counts, found: [{ proposal_id, matches }][, rule] }`. It never refuses or changes the report. And a proposal that is exactly one he turned down (the same title, reason, limit, amount and words) is held off his list and named there, unless his reason was "not now". Anything changed reaches him as usual.
 
 ### The five rows: people in front of Krish (1.6.0)
 
