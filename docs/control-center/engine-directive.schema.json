@@ -49,12 +49,19 @@
         "aeo_kits_delivered": { "type": "boolean", "description": "1.26.0, the AI-answers specialist: the venture engines carry AEO's win kits to Krish, so propose no kit of your own." },
         "subscriber_sources": { "type": "boolean", "description": "growth-makeyourmindup (fleet integration I-09): the directive carries new subscribers by Substack source (subscribers)." },
         "library": { "type": "boolean", "description": "1.35.0 (fleet integration I-25), growth-mindmake, growth-heartside, growth-legibility: the directive carries library, the folders and file titles under the folders it declares." },
-        "ai_trends": { "type": "boolean", "description": "1.56.0, every engine where the reading is served: the directive carries ai_trends." }
+        "ai_trends": { "type": "boolean", "description": "1.56.0, every engine where the reading is served: the directive carries ai_trends." },
+        "reply_counts": { "type": "boolean", "description": "1.65.0, the AI-answers specialist, the strategist and the internal-auditor, once Krish has turned on the replies to a kind of email: the directive carries reply_counts." }
       }
+    },
+    "reply_counts": {
+      "type": "object",
+      "description": "1.65.0 (features.reply_counts): counts of the answers to outreach, never a word, a name or an address. available false when they could not be read. topics for the AI-answers specialist, classes and reasons for the strategist, how the desk runs for the internal-auditor. A count of people under five is the string under_5.",
+      "required": ["available"],
+      "properties": { "available": { "type": "boolean" } }
     },
     "ai_trends": {
       "type": "object",
-      "description": "1.56.0 (features.ai_trends): the ai-observatory's newest weekly reading. status ok with scope full (the whole reading, only to an engine whose repository is checked private) or scope counts (as_of, domains and movers without their text, series, and the calls_summary counts only), status none before its first reading, or status not_read with why. Never an empty reading.",
+      "description": "1.56.0 (features.ai_trends): the ai-observatory's newest weekly reading. status ok with scope full (the whole reading, only to an engine whose repository is checked private) or scope counts (as_of, domains and movers without their text, series, calls_summary counts and optional news and discovery counts), status none before its first reading, or status not_read with why. Never an empty reading.",
       "required": ["status"],
       "properties": {
         "status": { "enum": ["ok", "none", "not_read"] },
@@ -62,7 +69,7 @@
         "run_id": { "type": "string" },
         "reported_at": { "type": "string" },
         "reason": { "type": "string" },
-        "reading": { "type": "object", "description": "The report's reading (engine-report.schema.json, reading), or its counts-only form for a public engine." }
+        "reading": { "type": "object", "description": "The report's reading (engine-report.schema.json, reading), or its counts-only form for a public engine. Control Center may add live discovery counts to either and research with evidence and changes to full scope only. See ENGINE-PROTOCOL.md." }
       }
     },
     "library": {
