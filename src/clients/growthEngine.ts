@@ -179,6 +179,13 @@ export class GrowthEngineHttp {
     return researchRows(r.json)
   }
 
+  /** What Krish already decided about these questions (`features.earlier_answers`): codes, dates and own proposal ids, never his words. */
+  async postEarlier(body: { questions: Array<{ ref: string; text: string }> }): Promise<unknown> {
+    const r = await this.call('earlier', '/earlier', { method: 'POST', body })
+    if (!r.ok) throw new ProtocolError(codeFor('earlier', r), r.status)
+    return r.json
+  }
+
   async getDecisions(since: string): Promise<Decision[]> {
     const r = await this.call('decisions', `/decisions?since=${encodeURIComponent(since)}`)
     if (!r.ok) throw new ProtocolError(codeFor('decisions', r), r.status)

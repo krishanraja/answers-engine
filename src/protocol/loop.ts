@@ -20,14 +20,16 @@
  */
 import { GrowthEngineHttp, ProtocolError } from '../clients/growthEngine.js'
 import { errText, log } from '../lib/log.js'
-import { validateReport, type Attempt, type Decision, type Directive, type EngineReport } from '../schema/report.js'
+import { asRecord } from '../clients/http.js'
+import { askEarlier } from './earlier.js'
+import { sealReport, validateReport, type Attempt, type Decision, type Directive, type EngineReport } from '../schema/report.js'
 import { bundleProblems, protocolCopyState, readBundle, servedBundle } from './bundle.js'
 import { buildDirectiveReport, buildResearchReport, buildVerifyReport, CHECKIN_PREFIX, DECISIONS_LOOKBACK_DAYS, KIT_PROPOSAL_PREFIX, pendingKitOf, researchRunId, runFailure, STALE_DAYS, type Envelope, type ResearchInput, type StateContext, type StoredResearch, type Switches, type VerifyReportInput } from './reports.js'
 import { isVerifyDecisionId, VERIFY_EPOCH, VERIFY_PREFIX, verifyRunId, verifySundaysToRead, type VerifyRunRead } from './verify.js'
 import type { PlanDecision } from '../schema/kit.js'
 import { readRepoState } from './state.js'
 
-export type Client = Pick<GrowthEngineHttp, 'postAttempt' | 'getDirective' | 'postReport' | 'getReport' | 'getDecisions' | 'getRecentReports'> & Partial<Pick<GrowthEngineHttp, 'getCapabilities'>>
+export type Client = Pick<GrowthEngineHttp, 'postAttempt' | 'getDirective' | 'postReport' | 'getReport' | 'getDecisions' | 'getRecentReports'> & Partial<Pick<GrowthEngineHttp, 'getCapabilities' | 'postEarlier'>>
 
 /**
  * protocol_copy for this run's report (protocol 1.28.0): this copy's
@@ -80,6 +82,22 @@ export interface LoopOutcome { status: 'succeeded' | 'failed'; error_code: strin
 const DAY_MS = 86_400_000
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 const codeOf = (e: unknown, fallback: string) => (e instanceof ProtocolError ? e.code : fallback)
+
+/**
+ * The report after asking what Krish already decided about each question in it (src/protocol/earlier.ts), sealed again. A
+ * report with no question, or a Control Center that does not serve the route, goes exactly as it was. Never throws.
+ */
+export async function checked(c: Client, report: EngineReport): Promise<EngineReport> {
+  const post = c.postEarlier?.bind(c)
+  if (!post || !c.getCapabilities || !report.proposals.some(p => p.wall !== 'none')) return report
+  let features: Record<string, unknown> | null = null
+  try { features = asRecord(asRecord(await c.getCapabilities()).features) } catch { return report }
+  const { kept, held, line } = await askEarlier(report.proposals, { features, post })
+  if (!line) return report
+  log('protocol_earlier', { asked: report.proposals.filter(p => p.wall !== 'none').length, left_out: held.length })
+  const { payload_sha256: _old, ...body } = report
+  return sealReport({ ...body, proposals: kept, activity: [...body.activity.slice(0, 39), { line, evidence_url: null }] })
+}
 
 /**
  * POST once, then read back. A 409 is never retried: the stored report is
@@ -280,7 +298,7 @@ export async function runDirective(c: Client, o: DirectiveOpts): Promise<LoopOut
 
     phase = 'report'
     const env: Envelope = { runId, mode: o.mode, observedAt: now(), revision: o.revision, capturedAt: started, state, protocolCopy: await protocolCopyOf(c) }
-    const report = buildDirectiveReport({ ...env, directive, directiveError, last, lastError, decisions, verifyDecisions, verifyRuns, kitsDelivered: served?.features?.aeo_kits_delivered === true, switches: o.switches ?? null })
+    const report = await checked(c, buildDirectiveReport({ ...env, directive, directiveError, last, lastError, decisions, verifyDecisions, verifyRuns, kitsDelivered: served?.features?.aeo_kits_delivered === true, switches: o.switches ?? null }))
     const { replayed } = await deliver(c, report)
 
     phase = 'decisions'
@@ -357,7 +375,7 @@ export async function finishResearch(c: Client, ids: ResearchIds, input: Omit<Re
     const kitsDelivered = served?.features?.aeo_kits_delivered === true
     log('protocol_kit_inputs', { decisions: decisions ? decisions.length : null, kit_decisions: decisions ? decisions.filter(d => d.proposal_id.startsWith(KIT_PROPOSAL_PREFIX)).length : null, kit_waiting: !!pendingKit, kits_delivered: kitsDelivered })
     phase = 'report'
-    const report = buildResearchReport({ ...input, runId: ids.runId, state, protocolCopy: await protocolCopyOf(c), answers: served?.features?.answer_requests === true, decisions, pendingKit, lastReport, kitsDelivered, runPage: input.runPage ?? o.evidenceUrl ?? null })
+    const report = await checked(c, buildResearchReport({ ...input, runId: ids.runId, state, protocolCopy: await protocolCopyOf(c), answers: served?.features?.answer_requests === true, decisions, pendingKit, lastReport, kitsDelivered, runPage: input.runPage ?? o.evidenceUrl ?? null }))
     const { replayed } = await deliver(c, report)
     phase = 'decisions'
     await readDecisions(c, report, now())
@@ -399,7 +417,7 @@ export async function finishVerify(c: Client, ids: ResearchIds, input: Omit<Veri
     const ctx = await stateContext(c, served, o)
     const state = ctx ? { ...ctx, instruction: null } : null
     phase = 'report'
-    const report = buildVerifyReport({ ...input, runId: ids.runId, state, protocolCopy: await protocolCopyOf(c), runPage: input.runPage ?? o.evidenceUrl ?? null })
+    const report = await checked(c, buildVerifyReport({ ...input, runId: ids.runId, state, protocolCopy: await protocolCopyOf(c), runPage: input.runPage ?? o.evidenceUrl ?? null }))
     const { replayed } = await deliver(c, report)
     phase = 'decisions'
     await readDecisions(c, report, now())
