@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-30
-head: 49cfb76
+as_of: 2026-12-31
+head: 53f0515
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
@@ -22,14 +22,13 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-30)
+## Where it is right now (as of 2026-12-31)
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":30.4,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"the reading is 8 days old"} --> **North Star number: U4, the reading is old.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 30.4% this week, on the way to 50% by 31 January 2027. Suggest one big idea every day. The next step that moves this number goes first, and other work carries on after it.
 
 - Before each report goes, this engine asks Control Center what Krish already decided about its questions. A strategy question he said No to under the same title, or one already waiting for him, is not asked again. Everything else goes as before, and one line in the report says what was left out and what could not be checked. (2026-12-30)
 - The shared protocol copy now describes weekly Observatory coverage, current research and the public counts boundary. (2026-12-30)
 - Both repository variables are confirmed in the logs. Gemini's answers count from the research run of 3 January 2027, and the daily Exa check runs: its first run found our site for none of three buyer questions we have a page for. (2026-12-29)
-- Both repository variables Krish set on 28 December are confirmed: the daily report of 29 December read `AEO_EXA_CHECK` as `on` and `AEO_GEMINI_COUNTS` as `true`. (2026-12-29)
 - Control Center accepted the first daily report on protocol 1.62.0, on 27 December. Our copy of the protocol was one sentence behind and is copied again. (2026-12-27)
 - **Research landed again on Sunday 20 December** ([run](https://github.com/krishanraja/answers-engine/actions/runs/50609762205)): eight ventures asked, eight packets accepted by Control Center, one report delivered `ready`, the first research stored since 8 November. The 1.5% above comes from it. **ChatGPT is not in that reading:** every ChatGPT ask came back 404 because OpenAI had retired the model, and the failed asks used up part of the run's cap, so every assistant but Claude stopped about half way through each venture's questions. The code is fixed (the line above); the share gets a ChatGPT answer again from the research of 3 January 2027 at the earliest.
 - **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini was asked on 20 December and not counted; its answers count from the research run of 3 January 2027, because `AEO_GEMINI_COUNTS` is `true`.
