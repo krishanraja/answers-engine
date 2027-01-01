@@ -5,6 +5,10 @@ Newest first. Entries are written by the docs steward (see the steward link in
 describes current behaviour; `NOW.md` and `docs/STATE.md` do. Files moved here
 keep their body verbatim under a Historical banner.
 
+## 2027-01-01
+
+- NOW.md audit fix at `2483ef4`: "Where it is right now" cut from 10 bullets to 8 (limit 8). Removed the daily directive bullet (its protocol copy and any-1.x facts are in the README and the 2026-12-27 bullet beside it) and the Exa bullet (the 2026-12-29 bullet already says the daily Exa check runs and found our site for none of three questions). One commit since `53f0515` was a canon sync, touching no documented behaviour; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.
+
 ## 2026-12-31
 
 - NOW.md audit fix at `53f0515`: "Where it is right now" cut from 9 bullets to 8 (limit 8) by removing a bullet repeating that both repository variables were confirmed, which the bullet beside it already says. Four commits since `49cfb76` were two protocol and report changes, already in `NOW.md`, and two closeout folds; `head` and `as_of` advanced. `docs/STATE.md` and `docs/NORTH_STAR.md` keep their stamps, neither re-checked.

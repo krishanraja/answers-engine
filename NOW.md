@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/answers-engine
 product: answers-engine (formerly AEO-Engine)
-as_of: 2026-12-31
-head: 53f0515
+as_of: 2027-01-01
+head: 2483ef4
 lifecycle: building
 production_url: none
 state_doc: docs/STATE.md
@@ -22,7 +22,7 @@ answers-engine (formerly AEO-Engine) is the fortnightly answer-engine research m
 
 The job is a first citation on more of the questions buyers ask. The packet answers, per venture, "which buyer question are we invisible on, and who is cited instead"; per prospect, "what would this company's leaders see if they asked an assistant about their own problem, and is Mindmake in it"; per aspiration, "which of their pages get cited, and why". For the room_face buyer (a senior leader at a PE or VC backed media, adtech, publishing or data business, quietly behind on what is coming) the machine is proof that one person can run demand research on AI agents with the evidence left in: every number in a digest is measured that run, every unknown stays unknown, and a failed engine call writes nothing rather than a guess. Angles a writer can use: the OS reads its own calls and refuses to name anyone in them; the demand score says out loud that there is no prompt-volume corpus and scores from proxies; the run has a price cap it counts against, not a bill it discovers.
 
-## Where it is right now (as of 2026-12-31)
+## Where it is right now (as of 2027-01-01)
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":30.4,"current":1.5,"current_as_of":"2026-12-20","current_source":"AEO-Engine's research as Control Center holds it (growth_geo_probes and growth_aeo_subjects): questions where a product of ours is the first citation, over the questions asked in the newest research fortnight; a question not asked stays unknown, never lost (Ruling, Krish, 2026-11-12), read by Control Center","urgency":4,"urgency_reason":"the reading is 8 days old"} --> **North Star number: U4, the reading is old.** Share of tracked buyer questions where Mindmake or one of its products is the first citation: 1.5%, against 30.4% this week, on the way to 50% by 31 January 2027. Suggest one big idea every day. The next step that moves this number goes first, and other work carries on after it.
 
@@ -34,8 +34,6 @@ The job is a first citation on more of the questions buyers ask. The packet answ
 - **Answering:** Perplexity, Claude (on the subscription) and, since 20 December, Grok. Gemini was asked on 20 December and not counted; its answers count from the research run of 3 January 2027, because `AEO_GEMINI_COUNTS` is `true`.
 - **Daily close check: working since 21 December.** It asked its first question that day ([run](https://github.com/krishanraja/answers-engine/actions/runs/50906506746)), stored the result and stayed inside its cap. Perplexity and Claude answered; ChatGPT came back 404 here too, before the model was replaced that night, so the next daily check is the first to ask the new one.
 - **Win kits belong to the ventures' own growth engines** (`aeo_kits_delivered` is on), so this engine proposes none. Verify runs are built and have never gone live: they need a shipped question or an approved plan, then Krish's yes to the spend. Held: Legibility and Full Time get no kit until Krish releases them (`config/subjects.json`).
-- **The daily directive** has succeeded every day read, 10 to 21 December. The protocol copy is Control Center's 1.62.0 bundle (copied 26 December). Any 1.x still works; each run says when Control Center serves a newer one (`protocol_copy`), and a session clears that by copying the bundle again byte for byte (`tests/bundle.test.ts`).
-- **The Exa check runs daily since 28 December.** Its first run asked three buyer questions we have a page for, and Exa returned our site for none of them. It is never counted in the North Star share.
 
 ## What changed recently
 
